@@ -3,25 +3,8 @@ using UnityEngine;
 
 namespace PanicKitchen.Stations
 {
-    public class CounterTop : MonoBehaviour, IInteractable, IHighlightable, ICarrier
+    public class CounterTop : MonoBehaviour, IHighlightable, ICarrier
     {
-
-        #region IInteractable Implementation
-        public bool CanInteract(ulong clientId)
-        {
-            return true;
-        }
-
-        public void Server_Interact(ulong clientId)
-        {
-            throw new System.NotImplementedException();
-        }
-
-        public void Server_PickDrop(ICarrier playerCarrier)
-        {
-            throw new System.NotImplementedException();
-        }
-        #endregion
 
         #region IHighlightable Implementation
         [Header("Highlight")]
@@ -67,6 +50,12 @@ namespace PanicKitchen.Stations
         {
             return _holdPoint;
         }
+
+        public bool CanCarry(ulong clientId)
+        {
+            return true;
+        }
+
         public Transform Transform => transform; //Lấy transform của Carrier
         #endregion
     }
