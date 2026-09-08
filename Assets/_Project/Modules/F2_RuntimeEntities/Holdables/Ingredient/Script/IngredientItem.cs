@@ -15,6 +15,7 @@ namespace PanicKitchen.Holdable
 
         [Header("Highlight")]
         [SerializeField] private Renderer _renderer;
+        [SerializeField] private Color _highlightColor = Color.yellow;
         private MaterialPropertyBlock _propBlock;
         private static readonly int EmissionColorID = Shader.PropertyToID("_EmissionColor");
 
@@ -28,7 +29,7 @@ namespace PanicKitchen.Holdable
         {
             _renderer.GetPropertyBlock(_propBlock);
 
-            Color emissionColor = Color.yellow * 2f;
+            Color emissionColor = _highlightColor;
             _propBlock.SetColor(EmissionColorID, emissionColor);
 
             _renderer.SetPropertyBlock(_propBlock);

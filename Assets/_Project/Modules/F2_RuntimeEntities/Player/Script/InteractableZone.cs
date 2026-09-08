@@ -8,12 +8,12 @@ namespace PanicKitchen.Player
     /// <summary>
     /// Trả về IHoldable đầu tiên được phát hiện trong danh sách các Holdable trong vùng
     /// </summary>
-    public class InteractZone : MonoBehaviour
+    public class InteractableZone : MonoBehaviour
     {
-        public IHoldable CurrentHoldable => holdableItemsInZone.Count > 0 ? holdableItemsInZone[0] : null;
+        public IInteractable CurrentInteractable => interactableItemsInZone.Count > 0 ? interactableItemsInZone[0] : null;
 
-        private IHoldable _currentHoldable; //Đối tượng IHoldable hiện tại đang được giữ, nếu không có thì là null
-        private List<IHoldable> holdableItemsInZone = new List<IHoldable>();
+        private IInteractable _currentInteractable; //Đối tượng IInteractable hiện tại đang được giữ, nếu không có thì là null
+        private List<IInteractable> interactableItemsInZone = new List<IInteractable>();
         private bool isEnableHighlight = true;
 
         public void ToggleHighlight(bool isEnable)
@@ -24,13 +24,13 @@ namespace PanicKitchen.Player
 
         void OnTriggerEnter(Collider other)
         {
-            //Nếu va chạm với đối tượng IHoldable, thêm vào danh sách
-            if (other.TryGetComponent<IHoldable>(out IHoldable holdableItem))
+            //Nếu va chạm với đối tượng IInteractable, thêm vào danh sách
+            if (other.TryGetComponent<IInteractable>(out IInteractable interactableItem))
             {
                 // Kiểm tra tránh trùng lặp nếu item có nhiều collider con
-                if (!holdableItemsInZone.Contains(holdableItem))
+                if (!interactableItemsInZone.Contains(interactableItem))
                 {
-                    holdableItemsInZone.Add(holdableItem);
+                    interactableItemsInZone.Add(interactableItem);
                     RefreshHighlight();
                 }
             }
@@ -38,11 +38,11 @@ namespace PanicKitchen.Player
 
         void OnTriggerExit(Collider other)
         {
-            if (other.TryGetComponent<IHoldable>(out IHoldable holdableItem))
+            if (other.TryGetComponent<IInteractable>(out IInteractable interactableItem))
             {
-                if (holdableItemsInZone.Contains(holdableItem))
+                if (interactableItemsInZone.Contains(interactableItem))
                 {
-                    holdableItemsInZone.Remove(holdableItem);
+                    interactableItemsInZone.Remove(interactableItem);
                     RefreshHighlight();
                 }
             }
@@ -56,28 +56,28 @@ namespace PanicKitchen.Player
             }
 
             // Nếu có ít nhất một item trong vùng, chọn item đầu tiên và bật highlight
-            if (holdableItemsInZone.Count > 0)
+            if (interactableItemsInZone.Count > 0)
             {
-                IHoldable firstHoldable = GetFirstHoldableInZone();
-                if(firstHoldable == null)
+                IInteractable firstInteractable = GetFirstInteractableInZone();
+                if(firstInteractable == null)
                 {
                     return;
                 }
 
                 //Nếu chưa có item nào đang được chọn trước đó -> chọn nó và thử bật highlight
-                if (_currentHoldable == null)
+                if (_currentInteractable == null)
                 {
-                    _currentHoldable = firstHoldable;
+                    _currentInteractable = firstInteractable;
                     TryToggleHighlight(true);
                 }
                 //nếu có item khác đang được chọn trước đó rồi
                 else
                 {
                     //Nếu item mới khác item cũ --> bỏ highlight item cũ và highlight item mới
-                    if (_currentHoldable != firstHoldable)
+                    if (_currentInteractable != firstInteractable)
                     {
                         TryToggleHighlight(false);
-                        _currentHoldable = firstHoldable;
+                        _currentInteractable = firstInteractable;
                         TryToggleHighlight(true);
                     }
                 }
@@ -86,41 +86,41 @@ namespace PanicKitchen.Player
             else
             {
                 TryToggleHighlight(false);
-                _currentHoldable = null;
+                _currentInteractable = null;
             }
         }
 
-        private IHoldable GetFirstHoldableInZone()
+        private IInteractable GetFirstInteractableInZone()
         {
-            for (int i = 0; i < holdableItemsInZone.Count; i++)
+            for (int i = 0; i < interactableItemsInZone.Count; i++)
             {
-                if (holdableItemsInZone[i] != null && holdableItemsInZone[i].CanBePickedUp(0)) // Thay 0 bằng clientId nếu cần
+                if (interactableItemsInZone[i] != null && interactableItemsInZone[i].CanInteract(0)) // Kiểm tra CanInteract với clientId = 0 (hoặc có thể thay bằng clientId thực tế nếu cần)
                 {
-                    return holdableItemsInZone[i];
+                    return interactableItemsInZone[i];
                 }
             }
             return null;
         }
 
         /// <summary>
-        /// Kiểm tra xem IHoldable có implement IHighlightable hay không, nếu có thì gọi OnHighlight()
+        /// Kiểm tra xem IInteractable có implement IHighlightable hay không, nếu có thì gọi OnHighlight()
         /// </summary>
-        /// <param name="holdable"></param>
+        /// <param name="interactable"></param>
         private void TryToggleHighlight(bool isEnable)
         {
-            if(_currentHoldable == null)
+            if(_currentInteractable == null)
             {
                 return;
             }
 
-            if (_currentHoldable is IHighlightable highlightable)
+            if (_currentInteractable is IHighlightable highlightable)
             {
                 if (isEnable) highlightable.OnHighlight();
                 else highlightable.OnUnhighlight();
             }
             else
             {
-                Debug.LogWarning($"CurrentHoldable {(_currentHoldable as MonoBehaviour)?.name} does not implement IHighlightable.");
+                Debug.LogWarning($"CurrentInteractable {(_currentInteractable as MonoBehaviour)?.name} does not implement IHighlightable.");
             }
         }
     }

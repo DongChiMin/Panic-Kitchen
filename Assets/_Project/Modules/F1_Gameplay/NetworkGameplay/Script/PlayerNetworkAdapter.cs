@@ -123,8 +123,8 @@ namespace PanicKitchen.Network.Gameplay
             ulong senderClientId = rpcParams.Receive.SenderClientId;
             
             //Xử lý logic
-            InteractZone interactZone = _playerAction.InteractZone;
-            IHoldable holdable = interactZone.CurrentHoldable;
+            HoldableZone holdableZone = _playerAction.HoldableZone;
+            IHoldable holdable = holdableZone.CurrentHoldable;
             if (holdable != null)
             {
                 if (holdable.IsPickedUp)

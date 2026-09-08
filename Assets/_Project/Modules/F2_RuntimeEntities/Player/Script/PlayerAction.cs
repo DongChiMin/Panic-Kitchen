@@ -7,10 +7,12 @@ namespace PanicKitchen.Player
 {
     public class PlayerAction : MonoBehaviour, ICarrier
     {   
-        public InteractZone InteractZone => _interactZone;
+        public HoldableZone HoldableZone => _holdableZone;
+        public InteractableZone InteractableZone => _interactableZone;
         public bool IsCarrying => _isCarrying;
 
-        [SerializeField] private InteractZone _interactZone;
+        [SerializeField] private HoldableZone _holdableZone;
+        [SerializeField] private InteractableZone _interactableZone;
         [SerializeField] private Transform _holdPoint;
 
         [Header("DEBUG")]
@@ -28,8 +30,12 @@ namespace PanicKitchen.Player
         public void SetIsOwner(bool isOwner)
         {
             _isOwner = isOwner;
-            _interactZone.ToggleHighlight(isOwner);
-            _interactZone.enabled = isOwner;
+
+            _holdableZone.ToggleHighlight(isOwner);
+            _holdableZone.enabled = isOwner;
+
+            _interactableZone.ToggleHighlight(isOwner);
+            _interactableZone.enabled = isOwner;
         }
 
         public Transform GetHoldPoint()
@@ -54,7 +60,7 @@ namespace PanicKitchen.Player
             _isCarrying = isCarrying;
 
             // Nếu đang cầm vật phẩm, tắt highlight của vùng tương tác để tránh nhầm lẫn
-            if(_isOwner) _interactZone.ToggleHighlight(!isCarrying);
+            if(_isOwner) _holdableZone.ToggleHighlight(!isCarrying);
         } 
     }
 }
