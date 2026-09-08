@@ -6,9 +6,31 @@ using UnityEngine.InputSystem;
 namespace PanicKitchen.Player
 {
     public class PlayerAction : MonoBehaviour, ICarrier
-    {
+    {   
+        public InteractZone InteractZone => _interactZone;
+        public bool IsCarrying => _isCarrying;
+
         [SerializeField] private InteractZone _interactZone;
         [SerializeField] private Transform _holdPoint;
+
+        [Header("DEBUG")]
+        [SerializeField] private bool _isCarrying;
+        [SerializeField] private bool _isOwner;
+        private ulong _networkId;
+        public ulong NetworkId => _networkId;
+        public Transform Transform => transform;
+
+        public void SetNetworkId(ulong networkId)
+        {
+            _networkId = networkId;
+        }
+
+        public void SetIsOwner(bool isOwner)
+        {
+            _isOwner = isOwner;
+            _interactZone.ToggleHighlight(isOwner);
+            _interactZone.enabled = isOwner;
+        }
 
         public Transform GetHoldPoint()
         {
@@ -17,30 +39,22 @@ namespace PanicKitchen.Player
 
         public void PerformInteract(ulong clientId)
         {
+            _networkId = clientId;
             Debug.Log($"Client {clientId} performed interact action.");
         }
 
+        //Chạy trên Server
         public void PerformPickDrop(ulong clientId)
         {
-            IHoldable holdable = _interactZone.CurrentHoldable;
-            if (holdable != null)
-            {
-                if (holdable.IsPickedUp)
-                {
-                    // Nếu vật phẩm đang được cầm, thực hiện hành động thả
-                    holdable.OnDropped();
-                    _interactZone.ToggleHighlight(true);
-                }
-                else
-                {
-                    // Nếu vật phẩm chưa được cầm, thực hiện hành động nhặt
-                    if (holdable.CanBePickedUp(clientId))
-                    {
-                        holdable.OnPickedUp(this);
-                        _interactZone.ToggleHighlight(false);
-                    }
-                }
-            }
+            _networkId = clientId;
         }
+
+        public void SetCarryingState(bool isCarrying)
+        {
+            _isCarrying = isCarrying;
+
+            // Nếu đang cầm vật phẩm, tắt highlight của vùng tương tác để tránh nhầm lẫn
+            if(_isOwner) _interactZone.ToggleHighlight(!isCarrying);
+        } 
     }
 }

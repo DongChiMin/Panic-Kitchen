@@ -1,3 +1,4 @@
+using PanicKitchen.Core;
 using PanicKitchen.Player;
 using Unity.Netcode;
 using UnityEngine;
@@ -10,10 +11,11 @@ namespace PanicKitchen.Network.Gameplay
     {
         [SerializeField] private PlayerInputHandler inputHandler;
         [SerializeField] private PlayerMover playerMover;
-        [SerializeField] private PlayerAction playerAction;
+        [SerializeField] private PlayerAction _playerAction;
         [SerializeField] private PlayerSkin _playerSkin;
         
         public NetworkVariable<Color> _playerColor = new NetworkVariable<Color>(Color.white, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        public NetworkVariable<bool> _isCarrying = new NetworkVariable<bool>(false, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
 
         private Vector3 currentMoveDirection;
 
@@ -31,7 +33,12 @@ namespace PanicKitchen.Network.Gameplay
                 // Đăng ký nhận sự kiện bấm nút từ Input Handler local
                 inputHandler.OnInteractPressed += HandleInteractInput;
                 inputHandler.OnPickDropPressed += HandlePickDropInput;
-            }            
+            }
+
+            _isCarrying.OnValueChanged += OnCarryStateChange; 
+
+            _playerAction.SetNetworkId(NetworkObjectId); // Thiết lập NetworkId cho PlayerAction
+            _playerAction.SetIsOwner(IsOwner); // Thiết lập trạng thái IsOwner cho PlayerAction
 
             //TODO: chạy phần gán skin vào đây
             _playerColor.OnValueChanged += OnSkinChanged;
@@ -61,6 +68,7 @@ namespace PanicKitchen.Network.Gameplay
             }
 
             _playerColor.OnValueChanged -= OnSkinChanged;
+            _isCarrying.OnValueChanged -= OnCarryStateChange;
         }
 
         private void Update()
@@ -105,7 +113,7 @@ namespace PanicKitchen.Network.Gameplay
         {
             // Server nhận gói tin -> Yêu cầu PlayerAction xử lý
             ulong senderClientId = rpcParams.Receive.SenderClientId;
-            playerAction.PerformInteract(senderClientId);
+            _playerAction.PerformInteract(senderClientId);
         }
 
         [ServerRpc]
@@ -113,13 +121,40 @@ namespace PanicKitchen.Network.Gameplay
         {
             // Server nhận gói tin -> Yêu cầu PlayerAction xử lý Cầm/Thả
             ulong senderClientId = rpcParams.Receive.SenderClientId;
-            playerAction.PerformPickDrop(senderClientId);
+            
+            //Xử lý logic
+            InteractZone interactZone = _playerAction.InteractZone;
+            IHoldable holdable = interactZone.CurrentHoldable;
+            if (holdable != null)
+            {
+                if (holdable.IsPickedUp)
+                {
+                    // Nếu vật phẩm đang được cầm, thực hiện hành động thả
+                    holdable.Server_OnDropped();
+                    _isCarrying.Value = false;
+                }
+                else
+                {
+                    // Nếu vật phẩm chưa được cầm, thực hiện hành động nhặt
+                    if (holdable.CanBePickedUp(senderClientId))
+                    {
+                        holdable.Server_OnPickedUp(_playerAction);
+                        _isCarrying.Value = true;
+                    }
+                }
+            }
+
         }
         #endregion
     
         private void OnSkinChanged(Color previousColor, Color newColor)
         {
             _playerSkin.SetColor(newColor);
+        }
+
+        private void OnCarryStateChange(bool previousValue, bool newValue)
+        {
+            _playerAction.SetCarryingState(newValue);
         }
     }
 }
