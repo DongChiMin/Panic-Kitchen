@@ -1,7 +1,6 @@
 using System;
 using PanicKitchen.Core;
 using PanicKitchen.Item;
-using Unity.Netcode;
 using UnityEngine;
 
 namespace PanicKitchen.Stations
@@ -9,6 +8,7 @@ namespace PanicKitchen.Stations
     public class IngredientCrate : MonoBehaviour, IHighlightable, ICarrier
     {
         public event Action<IngredientCrate> ItemRequested;
+        public IngredientSO IngredientData => _ingredientData;
 
         [Header("Data")]
         [SerializeField] private IngredientSO _ingredientData;
@@ -74,8 +74,6 @@ namespace PanicKitchen.Stations
             else
             {
                 ItemRequested?.Invoke(this);
-
-                Debug.Log("Check carryingItem null: " + (_carryingItem == null));
                 return _carryingItem;
             }
         }

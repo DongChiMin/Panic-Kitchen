@@ -131,10 +131,6 @@ PrefabInstance:
       propertyPath: GlobalObjectIdHash
       value: 726433754
       objectReference: {fileID: 0}
-    - target: {fileID: 1335275487100320129, guid: 1acac2dbe093c654ebcb1d858e0c51cf, type: 3}
-      propertyPath: InScenePlacedSourceGlobalObjectIdHash
-      value: 78879871
-      objectReference: {fileID: 0}
     - target: {fileID: 2107718115572099022, guid: 1acac2dbe093c654ebcb1d858e0c51cf, type: 3}
       propertyPath: m_Name
       value: IngredientCrate
@@ -182,10 +178,7 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents:
-    - targetCorrespondingSourceObject: {fileID: 2107718115572099022, guid: 1acac2dbe093c654ebcb1d858e0c51cf, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 2114292281}
+    m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 1acac2dbe093c654ebcb1d858e0c51cf, type: 3}
 --- !u!1 &40364657
 GameObject:
@@ -1035,28 +1028,14 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1371894092}
-  - component: {fileID: 1371894091}
+  - component: {fileID: 1371894093}
   m_Layer: 0
-  m_Name: IngredientPool
+  m_Name: IngredientCrateManager
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &1371894091
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1371894090}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 70df351948eb17e44b1c0980a41febfc, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  prefab: {fileID: 291474880762180476, guid: 3e48eabd0ebef0245b906782759d06df, type: 3}
-  prewarmSize: 10
 --- !u!4 &1371894092
 Transform:
   m_ObjectHideFlags: 0
@@ -1072,6 +1051,93 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1371894093
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1371894090}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ff22ee31632df5847a18c38b8e9f4296, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  defaultPoolSize: 10
+  _pools: []
+--- !u!1001 &1407974544
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 1335275487100320129, guid: 1acac2dbe093c654ebcb1d858e0c51cf, type: 3}
+      propertyPath: GlobalObjectIdHash
+      value: 1714817968
+      objectReference: {fileID: 0}
+    - target: {fileID: 2107718115572099022, guid: 1acac2dbe093c654ebcb1d858e0c51cf, type: 3}
+      propertyPath: m_Name
+      value: IngredientCrate_Tomato
+      objectReference: {fileID: 0}
+    - target: {fileID: 2354003430556746920, guid: 1acac2dbe093c654ebcb1d858e0c51cf, type: 3}
+      propertyPath: _ingredientData
+      value: 
+      objectReference: {fileID: 11400000, guid: beb91573f77232c4e913f5a4d56a700c, type: 2}
+    - target: {fileID: 4004705405032020204, guid: 1acac2dbe093c654ebcb1d858e0c51cf, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 61d18716353f76448a43fec96409be96, type: 2}
+    - target: {fileID: 4550587681898925139, guid: 1acac2dbe093c654ebcb1d858e0c51cf, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 3.84
+      objectReference: {fileID: 0}
+    - target: {fileID: 4550587681898925139, guid: 1acac2dbe093c654ebcb1d858e0c51cf, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 4550587681898925139, guid: 1acac2dbe093c654ebcb1d858e0c51cf, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -2.55676
+      objectReference: {fileID: 0}
+    - target: {fileID: 4550587681898925139, guid: 1acac2dbe093c654ebcb1d858e0c51cf, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 4550587681898925139, guid: 1acac2dbe093c654ebcb1d858e0c51cf, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4550587681898925139, guid: 1acac2dbe093c654ebcb1d858e0c51cf, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4550587681898925139, guid: 1acac2dbe093c654ebcb1d858e0c51cf, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4550587681898925139, guid: 1acac2dbe093c654ebcb1d858e0c51cf, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4550587681898925139, guid: 1acac2dbe093c654ebcb1d858e0c51cf, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4550587681898925139, guid: 1acac2dbe093c654ebcb1d858e0c51cf, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5307568536454369979, guid: 1acac2dbe093c654ebcb1d858e0c51cf, type: 3}
+      propertyPath: _ingredientPool
+      value: 
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 1acac2dbe093c654ebcb1d858e0c51cf, type: 3}
 --- !u!1 &1430776989
 GameObject:
   m_ObjectHideFlags: 0
@@ -1870,37 +1936,6 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 3e48eabd0ebef0245b906782759d06df, type: 3}
---- !u!1 &2114292274 stripped
-GameObject:
-  m_CorrespondingSourceObject: {fileID: 2107718115572099022, guid: 1acac2dbe093c654ebcb1d858e0c51cf, type: 3}
-  m_PrefabInstance: {fileID: 35956904}
-  m_PrefabAsset: {fileID: 0}
---- !u!114 &2114292276 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 2354003430556746920, guid: 1acac2dbe093c654ebcb1d858e0c51cf, type: 3}
-  m_PrefabInstance: {fileID: 35956904}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2114292274}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 6c1c9534c34922142b4a749c6674b93c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
---- !u!114 &2114292281
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2114292274}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: a05a0bcc1fdeb6b4799711815ebc0aab, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  ShowTopMostFoldoutHeaderGroup: 1
-  _ingredientPool: {fileID: 1371894091}
-  _ingredientCrate: {fileID: 2114292276}
 --- !u!1 &2132170251
 GameObject:
   m_ObjectHideFlags: 0
@@ -2088,4 +2123,5 @@ SceneRoots:
   - {fileID: 2035127046}
   - {fileID: 5564760893717516180}
   - {fileID: 35956904}
+  - {fileID: 1407974544}
   - {fileID: 1371894092}

@@ -1,71 +1,89 @@
-// Thuộc Assembly: PanicKitchen.Network.Gameplay
+using System.Collections.Generic;
 using Unity.Netcode;
 using UnityEngine;
-using PanicKitchen.Core;
 
 namespace PanicKitchen.Network.Gameplay
 {
-    using System.Collections.Generic;
-    using Unity.Netcode;
-    using UnityEngine;
-
     public class NetworkObjectPool : MonoBehaviour, INetworkPrefabInstanceHandler
     {
-        [SerializeField] private GameObject prefab;
-        [SerializeField] private int prewarmSize = 10;
-        private Queue<NetworkObject> pooledObjects = new Queue<NetworkObject>();
+        public GameObject Prefab => prefab;
+        private GameObject prefab;
+        private int prewarmSize;
+        private readonly Queue<NetworkObject> pooledObjects = new Queue<NetworkObject>();
+        private bool isInitialized = false;
 
-        private void Awake()
+        /// <summary>
+        /// Hàm khởi tạo thủ công thay vì dùng Awake để tránh lỗi Null Prefab
+        /// </summary>
+        public void Initialize(GameObject poolPrefab, int size = 10)
         {
-            // Tạo trước các đối tượng (Pre-warm)
+            if (isInitialized) return;
+
+            prefab = poolPrefab;
+            prewarmSize = size;
+
+            // 1. Pre-warm Pool
             for (int i = 0; i < prewarmSize; i++)
             {
-                GameObject go = Instantiate(prefab, transform);
-                go.SetActive(false);
-                pooledObjects.Enqueue(go.GetComponent<NetworkObject>());
+                CreateNewInstanceToPool();
             }
+
+            // 2. Đăng ký Handler trực tiếp với NGO
+            if (NetworkManager.Singleton != null && NetworkManager.Singleton.PrefabHandler != null)
+            {
+                NetworkManager.Singleton.PrefabHandler.AddHandler(prefab, this);
+            }
+
+            isInitialized = true;
         }
 
-        private void Start()
+        private NetworkObject CreateNewInstanceToPool()
         {
-            // Đăng ký handler với NGO NetworkManager
-            NetworkManager.Singleton.PrefabHandler.AddHandler(prefab, this);
+            GameObject go = Instantiate(prefab, transform);
+            go.SetActive(false);
+            NetworkObject netObj = go.GetComponent<NetworkObject>();
+            pooledObjects.Enqueue(netObj);
+            return netObj;
         }
 
         private void OnDestroy()
         {
-            if (NetworkManager.Singleton != null)
+            if (NetworkManager.Singleton != null && NetworkManager.Singleton.PrefabHandler != null && prefab != null)
             {
                 NetworkManager.Singleton.PrefabHandler.RemoveHandler(prefab);
             }
         }
 
-        // NGO tự gọi hàm này trên Client khi có lệnh Spawn từ Server
+        #region INetworkPrefabInstanceHandler Implementation
         public NetworkObject Instantiate(ulong ownerClientId, Vector3 position, Quaternion rotation)
         {
             NetworkObject netObj;
+
             if (pooledObjects.Count > 0)
             {
                 netObj = pooledObjects.Dequeue();
-                netObj.transform.position = position;
-                netObj.transform.rotation = rotation;
-                netObj.gameObject.SetActive(true);
             }
             else
             {
-                // Fallback nếu pool cạn kiệt đột xuất
-                GameObject go = Instantiate(prefab, position, rotation);
-                netObj = go.GetComponent<NetworkObject>();
+                // Fallback tạo mới nếu pool thiếu
+                netObj = CreateNewInstanceToPool();
+                pooledObjects.Dequeue();
             }
+
+            // Đặt vị trí trước khi Active
+            netObj.transform.position = position;
+            netObj.transform.rotation = rotation;
+            netObj.gameObject.SetActive(true);
+
             return netObj;
         }
 
-        // NGO tự gọi hàm này khi gọi Despawn để thu hồi object về pool
         public void Destroy(NetworkObject networkObject)
         {
+            // Tắt GameObject trước, thu hồi về Pool
             networkObject.gameObject.SetActive(false);
-            networkObject.transform.SetParent(transform); // Đặt lại parent để giữ gọn trong hierarchy
             pooledObjects.Enqueue(networkObject);
         }
+        #endregion
     }
 }
