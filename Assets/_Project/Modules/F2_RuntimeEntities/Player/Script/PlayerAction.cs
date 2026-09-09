@@ -10,7 +10,6 @@ namespace PanicKitchen.Player
         public HoldableZone HoldableZone => _holdableZone;
         public InteractableZone InteractableZone => _interactableZone;
         public CarrierZone CarrierZone => _carrierZone;
-        public bool IsCarrying => _isCarrying;
 
         [SerializeField] private HoldableZone _holdableZone;
         [SerializeField] private InteractableZone _interactableZone;
@@ -21,9 +20,8 @@ namespace PanicKitchen.Player
         [SerializeField] private bool _isCarrying;
         [SerializeField] private bool _isOwner;
         private ulong _networkId;
-        public ulong NetworkId => _networkId;
-        public Transform Transform => transform;
-
+        private IHoldable _carryingItem;
+        
         public void SetNetworkId(ulong networkId)
         {
             _networkId = networkId;
@@ -43,11 +41,7 @@ namespace PanicKitchen.Player
             _carrierZone.enabled = isOwner;
         }
 
-        public Transform GetHoldPoint()
-        {
-            return _holdPoint;
-        }
-
+        
         public void PerformInteract(ulong clientId)
         {
             _networkId = clientId;
@@ -68,10 +62,44 @@ namespace PanicKitchen.Player
             if(_isOwner) _holdableZone.ToggleHighlight(!isCarrying);
         }
 
+
+        #region ICarrier Implementation
+        public ulong NetworkId => _networkId;
+        public bool IsCarrying => _isCarrying;
+        public IHoldable CarryingItem => _carryingItem;
+        public Transform Transform => transform;
+        public bool CanGiveItem => false;  // Không cho phép player đưa vật phẩm cho người khác
+        public IHoldable ItemToGive => null;
+
         public bool CanCarry(ulong clientId)
         {
             return true;
         }
+
+        public void CarryItem(IHoldable holdable)
+        {
+            _carryingItem = holdable;
+
+            //Gắn transform vào điểm giữ đồ của Carrier
+            holdable.GetTransform().SetParent(transform);
+            holdable.GetTransform().localPosition = Vector3.zero + _holdPoint.localPosition;
+            holdable.GetTransform().localRotation = Quaternion.identity;
+            return;
+        }
+
+        public void DropItem()
+        {
+            // Gỡ transform khỏi điểm giữ đồ của Carrier
+            _carryingItem.GetTransform().SetParent(null);
+            _carryingItem = null;
+        }
+
+        public Transform GetHoldPoint()
+        {
+            return _holdPoint;
+        }
+
+        #endregion
 
 
         #region IHighlightable Implementation

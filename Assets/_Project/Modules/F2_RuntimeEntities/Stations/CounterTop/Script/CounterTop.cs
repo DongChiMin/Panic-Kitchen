@@ -41,11 +41,17 @@ namespace PanicKitchen.Stations
         #endregion
 
         #region ICarrier Implementation
-        [SerializeField] private Transform _holdPoint;
-        private ulong _networkId;
 
         public ulong NetworkId => _networkId; //ID của client đang cầm vật phẩm
-        public bool IsCarrying { get; }  //Kiểm tra xem Carrier có đang cầm vật phẩm hay không
+        public bool IsCarrying => _carryingItem != null;  //Kiểm tra xem Carrier có đang cầm vật phẩm hay không
+        public IHoldable CarryingItem => _carryingItem; //Lấy vật phẩm đang được cầm bởi Carrier
+        public bool CanGiveItem => _carryingItem != null; //Kiểm tra xem Carrier có thể đưa vật phẩm hay không
+        public IHoldable ItemToGive => _carryingItem; //Lấy vật phẩm từ Carrier
+
+
+        [SerializeField] private Transform _holdPoint;
+        private ulong _networkId;
+        private IHoldable _carryingItem;
         public Transform GetHoldPoint()
         {
             return _holdPoint;
@@ -53,7 +59,24 @@ namespace PanicKitchen.Stations
 
         public bool CanCarry(ulong clientId)
         {
-            return true;
+            return _carryingItem == null; //Chỉ cho phép đặt vật phẩm lên nếu Trên Counter chưa có vật phẩm nào
+        }
+
+        public void CarryItem(IHoldable holdable)
+        {
+            _carryingItem = holdable;
+
+            //Gắn transform vào điểm giữ đồ của Carrier
+            holdable.GetTransform().SetParent(transform);
+            holdable.GetTransform().localPosition = Vector3.zero + _holdPoint.localPosition;
+            holdable.GetTransform().localRotation = Quaternion.identity;
+        }
+
+        public void DropItem()
+        {
+            // Gỡ transform khỏi điểm giữ đồ của Carrier
+            _carryingItem.GetTransform().SetParent(null);
+            _carryingItem = null;
         }
 
         public Transform Transform => transform; //Lấy transform của Carrier

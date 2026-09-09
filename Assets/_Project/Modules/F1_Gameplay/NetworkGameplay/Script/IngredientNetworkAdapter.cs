@@ -73,31 +73,18 @@ namespace PanicKitchen.Network.Gameplay
         private void OnCarrierChanged(NetworkObjectReference previousCarrier, NetworkObjectReference newCarrier)
         {
             //Nếu newCarrier khác null, -> vật phẩm được nhặt
-            if (newCarrier.TryGet(out NetworkObject carrierNetObj))
+            if (!newCarrier.Equals(default))
             {
                 // Nếu vật phẩm được nhặt, Tắt physics và collider
                 _item.Rigidbody.isKinematic = true;
                 _item.Collider.enabled = false;
-
-                //Gắn transform vào điểm giữ đồ của Carrier
-                if (carrierNetObj.TryGetComponent<ICarrier>(out var carrier))
-                {
-                    transform.SetParent(carrierNetObj.transform);
-                    transform.localPosition = Vector3.zero + carrier.GetHoldPoint().localPosition;
-                    transform.localRotation = Quaternion.identity;
-                    return;
-                }
                 
-                Debug.LogError($"Carrier NetworkObject does not have an ICarrier component. Cannot attach item.");
             }
             else
             {
                 // Nếu vật phẩm bị thả, bật physics và collider
                 _item.Rigidbody.isKinematic = false;
                 _item.Collider.enabled = true;
-
-                // Gỡ transform khỏi điểm giữ đồ của Carrier
-                transform.SetParent(null);
             }
         }
 

@@ -96,9 +96,11 @@ namespace PanicKitchen.Player
         {
             for (int i = 0; i < carrierItemsInZone.Count; i++)
             {
-                if (carrierItemsInZone[i] != null && carrierItemsInZone[i].CanCarry(0))
+                ICarrier carrier = carrierItemsInZone[i];
+
+                if (carrier != null && (carrier.CanCarry(0) || carrier.CanGiveItem))
                 {
-                    return carrierItemsInZone[i];
+                    return carrier;
                 }
             }
             return null;

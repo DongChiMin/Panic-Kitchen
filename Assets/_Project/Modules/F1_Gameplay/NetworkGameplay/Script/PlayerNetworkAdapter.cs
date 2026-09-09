@@ -125,12 +125,64 @@ namespace PanicKitchen.Network.Gameplay
             //Xử lý logic
             HoldableZone holdableZone = _playerAction.HoldableZone;
             IHoldable holdable = holdableZone.CurrentHoldable;
+            CarrierZone carrierZone = _playerAction.CarrierZone;
+            ICarrier carrier = carrierZone.CurrentCarrier;
+
+            //Nếu đang đứng gần một carrier thì ưu tiên tương tác với carrier trước
+            if(carrier != null)
+            {
+                //Nếu player đang cầm đồ thì đưa đồ cho carrier
+                if(_playerAction.IsCarrying)
+                {
+                    IHoldable itemToGive = _playerAction.CarryingItem;
+                    if(carrier.CanCarry(senderClientId))
+                    {
+                        //thả item ra khỏi tay
+                        holdable.Server_OnDropped();
+                        _playerAction.DropItem();
+                        
+                        //carrier nhận item
+                        carrier.CarryItem(itemToGive);
+
+                        _isCarrying.Value = false;
+                    }
+
+                    return;
+                }
+                //Nếu player không cầm đồ thì thử lấy đồ từ carrier
+                else
+                {
+                    if(carrier.CanGiveItem)
+                    {
+                        IHoldable itemToTake = carrier.ItemToGive;
+                        if(itemToTake.CanBePickedUp(senderClientId))
+                        {
+                            //carrier thả item
+                            carrier.DropItem();
+
+                            //Thực hiện hành động lấy item từ carrier
+                            itemToTake.Server_OnPickedUp(_playerAction);
+                            _playerAction.CarryItem(itemToTake);
+
+
+
+                            _isCarrying.Value = true;
+                        }
+                    }
+                    return;
+                }
+            }
+
+
+            //Tương tác với holdable
             if (holdable != null)
             {
+                Debug.Log($"Player {senderClientId} interacted with holdable {holdable.ToString()}");
                 if (holdable.IsPickedUp)
                 {
                     // Nếu vật phẩm đang được cầm, thực hiện hành động thả
                     holdable.Server_OnDropped();
+                    _playerAction.DropItem();
                     _isCarrying.Value = false;
                 }
                 else
@@ -139,6 +191,7 @@ namespace PanicKitchen.Network.Gameplay
                     if (holdable.CanBePickedUp(senderClientId))
                     {
                         holdable.Server_OnPickedUp(_playerAction);
+                        _playerAction.CarryItem(holdable);
                         _isCarrying.Value = true;
                     }
                 }
