@@ -138,7 +138,7 @@ namespace PanicKitchen.Network.Gameplay
                     if(carrier.CanCarry(senderClientId))
                     {
                         //thả item ra khỏi tay
-                        holdable.Server_OnDropped();
+                        itemToGive.Server_OnDropped();
                         _playerAction.DropItem();
                         
                         //carrier nhận item
@@ -175,26 +175,24 @@ namespace PanicKitchen.Network.Gameplay
 
 
             //Tương tác với holdable
-            if (holdable != null)
+            //Nếu đang cầm đồ --> thực hiện thả đồ
+            if(_playerAction.CarryingItem != null)
             {
-                Debug.Log($"Player {senderClientId} interacted with holdable {holdable.ToString()}");
-                if (holdable.IsPickedUp)
-                {
-                    // Nếu vật phẩm đang được cầm, thực hiện hành động thả
-                    holdable.Server_OnDropped();
-                    _playerAction.DropItem();
-                    _isCarrying.Value = false;
-                }
-                else
-                {
-                    // Nếu vật phẩm chưa được cầm, thực hiện hành động nhặt
-                    if (holdable.CanBePickedUp(senderClientId))
-                    {
-                        holdable.Server_OnPickedUp(_playerAction);
-                        _playerAction.CarryItem(holdable);
-                        _isCarrying.Value = true;
-                    }
-                }
+                _playerAction.CarryingItem.Server_OnDropped();
+                _playerAction.DropItem();
+                _isCarrying.Value = false;
+
+                return;
+            }
+
+            //Nếu không cầm đồ -> cầm đồ gần nhất trong tầm tương tác
+            if (holdable != null && holdable.CanBePickedUp(senderClientId))
+            {
+                holdable.Server_OnPickedUp(_playerAction);
+                _playerAction.CarryItem(holdable);
+                _isCarrying.Value = true;
+
+                return;
             }
 
         }

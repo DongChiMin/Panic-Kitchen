@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace PanicKitchen.Holdable
+namespace PanicKitchen.Item
 {
     public enum PreparationState
     {
