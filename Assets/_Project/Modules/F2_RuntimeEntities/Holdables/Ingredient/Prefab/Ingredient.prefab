@@ -18,6 +18,7 @@ GameObject:
   - component: {fileID: 4274099419168394093}
   - component: {fileID: 4201872228519802486}
   - component: {fileID: 5939777187856194352}
+  - component: {fileID: 628288479003749381}
   m_Layer: 0
   m_Name: Ingredient
   m_TagString: Untagged
@@ -169,7 +170,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  GlobalObjectIdHash: 3007224689
+  GlobalObjectIdHash: 1264476727
   InScenePlacedSourceGlobalObjectIdHash: 3007224689
   DeferredDespawnTick: 0
   Ownership: 1
@@ -260,3 +261,16 @@ MonoBehaviour:
   ShowTopMostFoldoutHeaderGroup: 1
   _item: {fileID: 8159193200772507584}
   _renderer: {fileID: 5457844814676827432}
+--- !u!114 &628288479003749381
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 291474880762180476}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1aa600d2da58e434f93b0b230e9c407b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  ShowTopMostFoldoutHeaderGroup: 1

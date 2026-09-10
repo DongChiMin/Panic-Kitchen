@@ -101,7 +101,8 @@ namespace PanicKitchen.Network.Gameplay
 
         public void OnHighlight()
         {
-            
+            if(!_renderer) return;
+
             _renderer.GetPropertyBlock(_propBlock);
 
             Color emissionColor = Color.yellow * 2f;
@@ -112,6 +113,7 @@ namespace PanicKitchen.Network.Gameplay
 
         public void OnUnhighlight()
         {
+            if(!_renderer) return;
             
             _renderer.GetPropertyBlock(_propBlock);
 

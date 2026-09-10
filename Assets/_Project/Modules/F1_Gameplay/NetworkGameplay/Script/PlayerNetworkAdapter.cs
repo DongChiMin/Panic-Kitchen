@@ -145,9 +145,8 @@ namespace PanicKitchen.Network.Gameplay
                         carrier.CarryItem(itemToGive);
 
                         _isCarrying.Value = false;
+                        return;
                     }
-
-                    return;
                 }
                 //Nếu player không cầm đồ thì thử lấy đồ từ carrier
                 else
@@ -168,8 +167,8 @@ namespace PanicKitchen.Network.Gameplay
 
                             _isCarrying.Value = true;
                         }
+                        return;
                     }
-                    return;
                 }
             }
 
@@ -188,6 +187,7 @@ namespace PanicKitchen.Network.Gameplay
             //Nếu không cầm đồ -> cầm đồ gần nhất trong tầm tương tác
             if (holdable != null && holdable.CanBePickedUp(senderClientId))
             {
+                Debug.Log($"Client {senderClientId} picked up item {holdable.GetTransform().name}");
                 holdable.Server_OnPickedUp(_playerAction);
                 _playerAction.CarryItem(holdable);
                 _isCarrying.Value = true;

@@ -3,11 +3,13 @@ using System.Collections.Generic;
 using Unity.Netcode;
 using UnityEngine;
 using PanicKitchen.Core;
+using System.Collections;
 
 namespace PanicKitchen.Network.Gameplay
 {
     public class NetworkItemSpawner : NetworkBehaviour
     {
+        [SerializeField] private NetworkObjectPool _poolPrefab;
         public static NetworkItemSpawner Instance { get; private set; }
 
         private readonly Dictionary<GameObject, NetworkObjectPool> _pools = new Dictionary<GameObject, NetworkObjectPool>();
@@ -19,12 +21,23 @@ namespace PanicKitchen.Network.Gameplay
 
         public void RegisterPrefab(GameObject prefab, int prewarmSize = 10)
         {
-            if (prefab == null || _pools.ContainsKey(prefab)) return;
+            StartCoroutine(RegisterPrefabDelay(prefab, prewarmSize));
+        }
+        
+        IEnumerator RegisterPrefabDelay(GameObject prefab, int prewarmSize = 10)
+        {
+            if(NetworkManager.Singleton.IsServer == false) yield break;
 
-            GameObject poolGO = new GameObject($"Pool_{prefab.name}");
-            poolGO.transform.SetParent(transform);
+            yield return null;
+            if (prefab == null || _pools.ContainsKey(prefab)) yield break;
 
-            NetworkObjectPool pool = poolGO.AddComponent<NetworkObjectPool>();
+            NetworkObjectPool pool = Instantiate(_poolPrefab, transform);
+
+            NetworkObject netObj = pool.GetComponent<NetworkObject>();
+            if (!netObj.IsSpawned) netObj.Spawn();
+            netObj.TrySetParent(transform);
+
+            pool.name = $"Pool_{prefab.name}";
             pool.Initialize(prefab, prewarmSize);
 
             _pools.Add(prefab, pool);

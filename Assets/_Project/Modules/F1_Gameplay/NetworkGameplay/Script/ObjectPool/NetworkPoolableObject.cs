@@ -16,6 +16,13 @@ namespace PanicKitchen.Network.Gameplay
             
             // Tắt Synchronize trên mạng trước khi giấu đi
             GetComponent<NetworkObject>().Despawn(false); 
+        }
+
+        public override void OnNetworkDespawn()
+        {
+            base.OnNetworkDespawn();
+
+            // Khi bị Despawn, thông báo cho Pool biết để đưa về Queue
             OnDespawnToPool?.Invoke(this);
         }
     }
