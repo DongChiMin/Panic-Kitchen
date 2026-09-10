@@ -32,6 +32,8 @@ namespace PanicKitchen.Player
                 {
                     holdableItemsInZone.Add(holdableItem);
                     RefreshHighlight();
+
+                    holdableItem.OnDespawn += OnHoldableDespawned;
                 }
             }
         }
@@ -44,6 +46,8 @@ namespace PanicKitchen.Player
                 {
                     holdableItemsInZone.Remove(holdableItem);
                     RefreshHighlight();
+
+                    holdableItem.OnDespawn -= OnHoldableDespawned;
                 }
             }
         }
@@ -121,6 +125,15 @@ namespace PanicKitchen.Player
             else
             {
                 Debug.LogWarning($"CurrentHoldable {(_currentHoldable as MonoBehaviour)?.name} does not implement IHighlightable.");
+            }
+        }
+
+        private void OnHoldableDespawned(IHoldable holdable)
+        {
+            if (holdableItemsInZone.Contains(holdable))
+            {
+                holdableItemsInZone.Remove(holdable);
+                RefreshHighlight();
             }
         }
     }

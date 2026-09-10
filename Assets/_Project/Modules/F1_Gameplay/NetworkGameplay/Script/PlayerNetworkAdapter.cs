@@ -187,7 +187,6 @@ namespace PanicKitchen.Network.Gameplay
             //Nếu không cầm đồ -> cầm đồ gần nhất trong tầm tương tác
             if (holdable != null && holdable.CanBePickedUp(senderClientId))
             {
-                Debug.Log($"Client {senderClientId} picked up item {holdable.GetTransform().name}");
                 holdable.Server_OnPickedUp(_playerAction);
                 _playerAction.CarryItem(holdable);
                 _isCarrying.Value = true;

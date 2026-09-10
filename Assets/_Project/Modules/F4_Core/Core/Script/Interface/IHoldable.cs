@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 namespace PanicKitchen.Core
@@ -13,6 +14,8 @@ namespace PanicKitchen.Core
         void Server_OnDropped();   //Item đổi hành vi khi bị thả (VD: bật physics)
         Transform GetTransform();
         void ClearParent();
+
+        Action<IHoldable> OnDespawn { get; set; }  //Sự kiện được gọi khi vật phẩm bị hủy (despawn) khỏi mạng
 
     }
 }

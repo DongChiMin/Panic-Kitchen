@@ -78,6 +78,11 @@ namespace PanicKitchen.Network.Gameplay
             if (item != null && item.TryGetComponent(out NetworkPoolableObject poolable))
             {
                 poolable.DespawnSelf();
+
+                if(item.TryGetComponent(out IHoldable holdable))
+                {
+                    holdable.OnDespawn?.Invoke(holdable);
+                }
             }
         }
     }

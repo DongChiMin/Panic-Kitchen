@@ -3,6 +3,7 @@ using Unity.Netcode;
 using UnityEngine;
 using PanicKitchen.Holdable;
 using PanicKitchen.Core;
+using System;
 
 namespace PanicKitchen.Network.Gameplay
 {
@@ -12,6 +13,7 @@ namespace PanicKitchen.Network.Gameplay
         [SerializeField] private IngredientItem _item;
 
         #region IHoldable implementation
+        public Action<IHoldable> OnDespawn { get; set; }  //Sự kiện được gọi khi vật phẩm bị hủy (despawn) khỏi mạng
         public bool IsPickedUp => !_carrierRef.Value.Equals(default);
         NetworkVariable<NetworkObjectReference> _carrierRef = new NetworkVariable<NetworkObjectReference>(default, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
 
