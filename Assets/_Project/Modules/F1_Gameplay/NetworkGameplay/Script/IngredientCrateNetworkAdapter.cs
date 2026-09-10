@@ -8,7 +8,6 @@ namespace PanicKitchen.Network.Gameplay
 {
     public class IngredientCrateNetworkAdapter : NetworkBehaviour
     {
-        [SerializeField] private NetworkObjectPool _ingredientPool;
         [SerializeField] private IngredientCrate _ingredientCrate;
 
         public override void OnNetworkSpawn()
@@ -16,6 +15,7 @@ namespace PanicKitchen.Network.Gameplay
             base.OnNetworkSpawn();
 
             _ingredientCrate.ItemRequested += OnItemRequested;
+            NetworkItemSpawner.Instance.RegisterPrefab(_ingredientCrate.IngredientData.rawPrefab, 10);
         }
 
         public override void OnNetworkDespawn()
@@ -27,9 +27,8 @@ namespace PanicKitchen.Network.Gameplay
 
         private void OnItemRequested(IngredientCrate crate)
         {
-            NetworkObject netObj = _ingredientPool.Instantiate(0, crate.GetHoldPoint().position, crate.GetHoldPoint().rotation);
-            netObj.Spawn();
-            _ingredientCrate.CarryItem(netObj.GetComponent<IHoldable>());
+            GameObject obj = NetworkItemSpawner.Instance.Server_SpawnItem(_ingredientCrate.IngredientData.rawPrefab, crate.GetHoldPoint().position, crate.GetHoldPoint().rotation);
+            _ingredientCrate.CarryItem(obj.GetComponent<IHoldable>());
         }
     }
 }
