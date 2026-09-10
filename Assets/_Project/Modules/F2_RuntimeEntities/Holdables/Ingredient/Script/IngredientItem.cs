@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace PanicKitchen.Holdable
 {
-    public class IngredientItem : MonoBehaviour
+    public class IngredientItem : MonoBehaviour, IHighlightable
     {
         public Rigidbody Rigidbody => _rigidbody;
         public Collider Collider => _collider;

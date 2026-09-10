@@ -18,6 +18,7 @@ namespace PanicKitchen.Network.Gameplay
         public NetworkVariable<bool> _isCarrying = new NetworkVariable<bool>(false, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
 
         private Vector3 currentMoveDirection;
+        private IInteractable _currentInteractable;
 
         public override void OnNetworkSpawn()
         {
@@ -94,6 +95,11 @@ namespace PanicKitchen.Network.Gameplay
         private void SubmitMovementServerRpc(Vector3 moveDirection)
         {
             currentMoveDirection = moveDirection;
+
+            if (moveDirection.sqrMagnitude > 0.001f)
+            {
+                Server_TryStopInteract();
+            }
         }
         #endregion
 
@@ -111,14 +117,26 @@ namespace PanicKitchen.Network.Gameplay
         [ServerRpc]
         private void RequestInteractServerRpc(ServerRpcParams rpcParams = default)
         {
+            Server_TryStopInteract();
             // Server nhận gói tin -> Yêu cầu PlayerAction xử lý
             ulong senderClientId = rpcParams.Receive.SenderClientId;
-            _playerAction.PerformInteract(senderClientId);
+
+            //Xử lý logic
+            InteractableZone interactableZone = _playerAction.InteractableZone;
+            IInteractable interactable = interactableZone.CurrentInteractable;
+
+            if (interactable != null && interactable.CanInteract(senderClientId))
+            {
+                interactable.Server_Interact();
+                _currentInteractable = interactable;
+            }
         }
 
         [ServerRpc]
         private void RequestPickDropServerRpc(ServerRpcParams rpcParams = default)
         {
+            Server_TryStopInteract();
+
             // Server nhận gói tin -> Yêu cầu PlayerAction xử lý Cầm/Thả
             ulong senderClientId = rpcParams.Receive.SenderClientId;
             
@@ -196,6 +214,15 @@ namespace PanicKitchen.Network.Gameplay
 
         }
         #endregion
+
+        private void Server_TryStopInteract()
+        {
+            if (_currentInteractable != null)
+            {
+                _currentInteractable.Server_StopInteract();
+                _currentInteractable = null;
+            }
+        }
     
         private void OnSkinChanged(Color previousColor, Color newColor)
         {

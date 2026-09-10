@@ -41,19 +41,6 @@ namespace PanicKitchen.Player
             _carrierZone.enabled = isOwner;
         }
 
-        
-        public void PerformInteract(ulong clientId)
-        {
-            _networkId = clientId;
-            Debug.Log($"Client {clientId} performed interact action.");
-        }
-
-        //Chạy trên Server
-        public void PerformPickDrop(ulong clientId)
-        {
-            _networkId = clientId;
-        }
-
         public void SetCarryingState(bool isCarrying)
         {
             _isCarrying = isCarrying;

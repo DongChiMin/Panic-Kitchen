@@ -4,13 +4,19 @@ using UnityEngine;
 using PanicKitchen.Holdable;
 using PanicKitchen.Core;
 using System;
+using PanicKitchen.Item;
+using UnityEngine.UI;
+using System.Collections;
 
 namespace PanicKitchen.Network.Gameplay
 {
     [RequireComponent(typeof(Rigidbody))]
-    public class IngredientNetworkAdapter : NetworkBehaviour, IHoldable, IHighlightable
+    public class IngredientNetworkAdapter : NetworkBehaviour, IHoldable, IHighlightable, IChoppable
     {
+        public IngredientSO IngredientData => _data;
+        
         [SerializeField] private IngredientItem _item;
+        [SerializeField] private IngredientSO _data;
 
         #region IHoldable implementation
         public Action<IHoldable> OnDespawn { get; set; }  //Sự kiện được gọi khi vật phẩm bị hủy (despawn) khỏi mạng
@@ -89,6 +95,7 @@ namespace PanicKitchen.Network.Gameplay
                 _item.Collider.enabled = true;
             }
         }
+        #endregion
 
         #region IHighlightable implementation
         [Header("Highlight")]
@@ -124,8 +131,57 @@ namespace PanicKitchen.Network.Gameplay
 
             _renderer.SetPropertyBlock(_propBlock);
         }
-        #endregion
 
         #endregion
+
+        [Header("Choppable Settings")]
+        [SerializeField] private GameObject ChopProgressCanvas;
+        [SerializeField] private Slider slider;
+        [SerializeField] private PreparationState _itemState;
+        private Coroutine chopCoroutine;
+        private float _currentChopProgress = 0f;
+
+        IEnumerator ChopCoroutine(Action OnChopCompleted)
+        {
+            ChopProgressCanvas.SetActive(true);
+
+            while (_currentChopProgress < _data.defaultChopTime)
+            {
+                _currentChopProgress += Time.deltaTime;
+                slider.value = _currentChopProgress / _data.defaultChopTime;
+                yield return null;
+            }
+
+            // Khi hoàn thành, gọi callback
+            OnChopCompleted?.Invoke();
+
+            // Reset thanh tiến trình và ẩn canvas
+            _currentChopProgress = 0f;
+            slider.value = 0f;
+            ChopProgressCanvas.SetActive(false);
+        }
+
+        #region IChoppable implementation
+        public bool CanBeChopped => _data.canBeChopped && _itemState == PreparationState.Raw;
+        public void Server_Chop(Action OnChopCompleted)
+        {
+            if(chopCoroutine != null)
+            {
+                StopCoroutine(chopCoroutine);
+            }
+
+            chopCoroutine = StartCoroutine(ChopCoroutine(OnChopCompleted));
+        }
+
+        public void Server_StopChop()
+        {
+            if(chopCoroutine != null)
+            {
+                StopCoroutine(chopCoroutine);
+                chopCoroutine = null;
+            }
+        }
+        #endregion
+
     }
 }
