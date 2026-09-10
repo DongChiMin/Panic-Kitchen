@@ -62,7 +62,7 @@ namespace PanicKitchen.Stations
             return _carryingItem == null; //Chỉ cho phép đặt vật phẩm lên nếu Trên Counter chưa có vật phẩm nào
         }
 
-        public void CarryItem(IHoldable holdable)
+        public void Server_CarryItem(IHoldable holdable)
         {
             _carryingItem = holdable;
 
@@ -72,7 +72,7 @@ namespace PanicKitchen.Stations
             holdable.GetTransform().localRotation = Quaternion.identity;
         }
 
-        public void DropItem()
+        public void Server_DropItem()
         {
             // Gỡ transform khỏi điểm giữ đồ của Carrier
             _carryingItem.GetTransform().SetParent(null);

@@ -139,10 +139,10 @@ namespace PanicKitchen.Network.Gameplay
                     {
                         //thả item ra khỏi tay
                         itemToGive.Server_OnDropped();
-                        _playerAction.DropItem();
+                        _playerAction.Server_DropItem();
                         
                         //carrier nhận item
-                        carrier.CarryItem(itemToGive);
+                        carrier.Server_CarryItem(itemToGive);
 
                         _isCarrying.Value = false;
                         return;
@@ -157,11 +157,11 @@ namespace PanicKitchen.Network.Gameplay
                         if(itemToTake.CanBePickedUp(senderClientId))
                         {
                             //carrier thả item
-                            carrier.DropItem();
+                            carrier.Server_DropItem();
 
                             //Thực hiện hành động lấy item từ carrier
                             itemToTake.Server_OnPickedUp(_playerAction);
-                            _playerAction.CarryItem(itemToTake);
+                            _playerAction.Server_CarryItem(itemToTake);
 
 
 
@@ -178,7 +178,7 @@ namespace PanicKitchen.Network.Gameplay
             if(_playerAction.CarryingItem != null)
             {
                 _playerAction.CarryingItem.Server_OnDropped();
-                _playerAction.DropItem();
+                _playerAction.Server_DropItem();
                 _isCarrying.Value = false;
 
                 return;
@@ -188,7 +188,7 @@ namespace PanicKitchen.Network.Gameplay
             if (holdable != null && holdable.CanBePickedUp(senderClientId))
             {
                 holdable.Server_OnPickedUp(_playerAction);
-                _playerAction.CarryItem(holdable);
+                _playerAction.Server_CarryItem(holdable);
                 _isCarrying.Value = true;
 
                 return;

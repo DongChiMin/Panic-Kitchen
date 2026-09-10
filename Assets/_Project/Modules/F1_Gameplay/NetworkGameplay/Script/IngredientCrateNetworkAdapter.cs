@@ -28,7 +28,7 @@ namespace PanicKitchen.Network.Gameplay
         private void OnItemRequested(IngredientCrate crate)
         {
             GameObject obj = NetworkItemSpawner.Instance.Server_SpawnItem(_ingredientCrate.IngredientData.rawPrefab, crate.GetHoldPoint().position, crate.GetHoldPoint().rotation);
-            _ingredientCrate.CarryItem(obj.GetComponent<IHoldable>());
+            _ingredientCrate.Server_CarryItem(obj.GetComponent<IHoldable>());
         }
     }
 }

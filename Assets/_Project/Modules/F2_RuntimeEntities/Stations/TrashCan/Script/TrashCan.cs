@@ -65,7 +65,7 @@ namespace PanicKitchen.Stations
             return true; //TrashCan có thể nhận bất kỳ vật phẩm nào từ người chơi
         }
 
-        public void CarryItem(IHoldable holdable)
+        public void Server_CarryItem(IHoldable holdable)
         {
             //Gắn transform vào điểm giữ đồ của Carrier
             holdable.GetTransform().SetParent(transform);
@@ -76,7 +76,7 @@ namespace PanicKitchen.Stations
             ItemReceived.Invoke(holdable);
         }
 
-        public void DropItem()
+        public void Server_DropItem()
         {
             Debug.LogError("TrashCan không thể thả vật phẩm");
         }

@@ -9,12 +9,12 @@ namespace PanicKitchen.Core
         bool IsCarrying { get; }  //Kiểm tra xem Carrier có đang cầm vật phẩm hay không     
         IHoldable CarryingItem { get; } //Lấy vật phẩm đang được cầm bởi Carrier
         bool CanCarry(ulong clientId);   //Kiểm tra xem Carrier có thể cầm vật phẩm bởi ICarrier này hay không
-        void CarryItem(IHoldable holdable); //Cầm vật phẩm
+        void Server_CarryItem(IHoldable holdable); //Cầm vật phẩm
 
         //GIVE/DROP
         bool CanGiveItem {get;}
         IHoldable ItemToGive {get; } //Lấy vật phẩm từ Carrier
-        void DropItem();
+        void Server_DropItem();
 
         //Transform
         Transform GetHoldPoint();   //Lấy transform của điểm giữ đồ trên Carrier

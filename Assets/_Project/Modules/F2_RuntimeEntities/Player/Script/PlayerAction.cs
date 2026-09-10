@@ -76,7 +76,7 @@ namespace PanicKitchen.Player
             return true;
         }
 
-        public void CarryItem(IHoldable holdable)
+        public void Server_CarryItem(IHoldable holdable)
         {
             _carryingItem = holdable;
 
@@ -87,7 +87,7 @@ namespace PanicKitchen.Player
             return;
         }
 
-        public void DropItem()
+        public void Server_DropItem()
         {
             // Gỡ transform khỏi điểm giữ đồ của Carrier
             _carryingItem.GetTransform().SetParent(null);
