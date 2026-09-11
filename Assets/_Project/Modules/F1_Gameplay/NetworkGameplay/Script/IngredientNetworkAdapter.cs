@@ -34,12 +34,14 @@ namespace PanicKitchen.Network.Gameplay
             }
 
             _carrierRef.OnValueChanged += OnCarrierChanged;
+            _isChopping.OnValueChanged += OnChoppingChanged;
         }
 
         public override void OnNetworkDespawn()
         {
             base.OnNetworkDespawn();
             _carrierRef.OnValueChanged -= OnCarrierChanged;
+            _isChopping.OnValueChanged -= OnChoppingChanged;
         }
 
 
@@ -135,11 +137,16 @@ namespace PanicKitchen.Network.Gameplay
         #endregion
 
         [Header("Choppable Settings")]
+
+        public Action OnChopCompleted;
+
         [SerializeField] private GameObject ChopProgressCanvas;
         [SerializeField] private Slider slider;
         [SerializeField] private PreparationState _itemState;
         private Coroutine chopCoroutine;
         private float _currentChopProgress = 0f;
+        
+        NetworkVariable<bool> _isChopping = new NetworkVariable<bool>(false, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
 
         IEnumerator ChopCoroutine(Action OnChopCompleted)
         {
@@ -161,25 +168,37 @@ namespace PanicKitchen.Network.Gameplay
             ChopProgressCanvas.SetActive(false);
         }
 
+        private void OnChoppingChanged(bool previousValue, bool newValue)
+        {
+            if (newValue)
+            {
+                if(chopCoroutine != null)
+                {
+                    StopCoroutine(chopCoroutine);
+                }
+                chopCoroutine = StartCoroutine(ChopCoroutine(OnChopCompleted));
+            }
+            else
+            {
+                if(chopCoroutine != null)
+                {
+                    StopCoroutine(chopCoroutine);
+                    chopCoroutine = null;
+                }
+            }
+        }
+
         #region IChoppable implementation
-        public bool CanBeChopped => _data.canBeChopped && _itemState == PreparationState.Raw;
+        public bool CanBeChopped => _data.canBeChopped && _itemState == PreparationState.Raw && !_isChopping.Value;
         public void Server_Chop(Action OnChopCompleted)
         {
-            if(chopCoroutine != null)
-            {
-                StopCoroutine(chopCoroutine);
-            }
-
-            chopCoroutine = StartCoroutine(ChopCoroutine(OnChopCompleted));
+            _isChopping.Value = true;
+            this.OnChopCompleted = OnChopCompleted;
         }
 
         public void Server_StopChop()
         {
-            if(chopCoroutine != null)
-            {
-                StopCoroutine(chopCoroutine);
-                chopCoroutine = null;
-            }
+            _isChopping.Value = false;
         }
         #endregion
 
