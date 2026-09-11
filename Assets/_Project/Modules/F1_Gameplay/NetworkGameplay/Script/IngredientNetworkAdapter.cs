@@ -11,7 +11,7 @@ using System.Collections;
 namespace PanicKitchen.Network.Gameplay
 {
     [RequireComponent(typeof(Rigidbody))]
-    public class IngredientNetworkAdapter : NetworkBehaviour, IHoldable, IHighlightable, IChoppable
+    public class IngredientNetworkAdapter : NetworkBehaviour, IHoldable, IChoppable
     {
         public IngredientSO IngredientData => _data;
         
@@ -99,43 +99,8 @@ namespace PanicKitchen.Network.Gameplay
         }
         #endregion
 
-        #region IHighlightable implementation
-        [Header("Highlight")]
-        [SerializeField] private Renderer _renderer;
-        private MaterialPropertyBlock _propBlock;
-        private static readonly int EmissionColorID = Shader.PropertyToID("_EmissionColor");
 
-        private void Awake()
-        {
-            _propBlock = new MaterialPropertyBlock();
-        }
-
-        public void OnHighlight()
-        {
-            if(!_renderer) return;
-
-            _renderer.GetPropertyBlock(_propBlock);
-
-            Color emissionColor = Color.yellow * 2f;
-            _propBlock.SetColor(EmissionColorID, emissionColor);
-
-            _renderer.SetPropertyBlock(_propBlock);
-        }
-
-        public void OnUnhighlight()
-        {
-            if(!_renderer) return;
-            
-            _renderer.GetPropertyBlock(_propBlock);
-
-            Color emissionColor = Color.black;
-            _propBlock.SetColor(EmissionColorID, emissionColor);
-
-            _renderer.SetPropertyBlock(_propBlock);
-        }
-
-        #endregion
-
+        #region Chop 
         [Header("Choppable Settings")]
 
         public Action OnChopCompleted;
@@ -201,6 +166,6 @@ namespace PanicKitchen.Network.Gameplay
             _isChopping.Value = false;
         }
         #endregion
-
+        #endregion
     }
 }

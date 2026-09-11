@@ -117,7 +117,8 @@ namespace PanicKitchen.Player
                 return;
             }
 
-            if (_currentHoldable is IHighlightable highlightable)
+            _currentHoldable.GetTransform().TryGetComponent(out IHighlightable highlightable);
+            if(highlightable != null)
             {
                 if (isEnable) highlightable.OnHighlight();
                 else highlightable.OnUnhighlight();
