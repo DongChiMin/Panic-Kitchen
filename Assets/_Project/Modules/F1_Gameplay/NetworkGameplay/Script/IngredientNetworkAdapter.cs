@@ -111,7 +111,7 @@ namespace PanicKitchen.Network.Gameplay
         
         NetworkVariable<bool> _isChopping = new NetworkVariable<bool>(false, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
 
-        IEnumerator ChopCoroutine(Action OnChopCompleted)
+        IEnumerator ChopCoroutine()
         {
             ChopProgressCanvas.SetActive(true);
 
@@ -139,7 +139,7 @@ namespace PanicKitchen.Network.Gameplay
                 {
                     StopCoroutine(chopCoroutine);
                 }
-                chopCoroutine = StartCoroutine(ChopCoroutine(OnChopCompleted));
+                chopCoroutine = StartCoroutine(ChopCoroutine());
             }
             else
             {
@@ -155,8 +155,8 @@ namespace PanicKitchen.Network.Gameplay
         public bool CanBeChopped => _data.canBeChopped && _itemState == PreparationState.Raw && !_isChopping.Value;
         public void Server_Chop(Action OnChopCompleted)
         {
-            _isChopping.Value = true;
             this.OnChopCompleted = OnChopCompleted;
+            _isChopping.Value = true;
         }
 
         public void Server_StopChop()
