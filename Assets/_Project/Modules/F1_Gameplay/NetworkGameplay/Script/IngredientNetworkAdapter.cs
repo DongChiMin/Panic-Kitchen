@@ -14,13 +14,10 @@ namespace PanicKitchen.Network.Gameplay
     public class IngredientNetworkAdapter : NetworkBehaviour, IHoldable, IChoppable
     {
         public IngredientSO IngredientData => _data;
-        
-        [SerializeField] private IngredientItem _item;
         [SerializeField] private IngredientSO _data;
 
-        #region IHoldable implementation
-        public Action<IHoldable> OnDespawn { get; set; }  //Sự kiện được gọi khi vật phẩm bị hủy (despawn) khỏi mạng
-        public bool IsPickedUp => !_carrierRef.Value.Equals(default);
+        #region Holdable
+        [SerializeField] private IngredientItem _item;
         NetworkVariable<NetworkObjectReference> _carrierRef = new NetworkVariable<NetworkObjectReference>(default, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
 
         public override void OnNetworkSpawn()
@@ -44,6 +41,27 @@ namespace PanicKitchen.Network.Gameplay
             _isChopping.OnValueChanged -= OnChoppingChanged;
         }
 
+                private void OnCarrierChanged(NetworkObjectReference previousCarrier, NetworkObjectReference newCarrier)
+        {
+            //Nếu newCarrier khác null, -> vật phẩm được nhặt
+            if (!newCarrier.Equals(default))
+            {
+                // Nếu vật phẩm được nhặt, Tắt physics và collider
+                _item.Rigidbody.isKinematic = true;
+                _item.Collider.enabled = false;
+                
+            }
+            else
+            {
+                // Nếu vật phẩm bị thả, bật physics và collider
+                _item.Rigidbody.isKinematic = false;
+                _item.Collider.enabled = true;
+            }
+        }
+
+        #region IHoldable implementation
+        public Action<IHoldable> OnDespawn { get; set; }  //Sự kiện được gọi khi vật phẩm bị hủy (despawn) khỏi mạng
+        public bool IsPickedUp => !_carrierRef.Value.Equals(default);
 
         public bool CanBePickedUp(ulong clientId)
         {
@@ -78,27 +96,7 @@ namespace PanicKitchen.Network.Gameplay
         }
 
         #endregion
-
-        #region Private methods
-        private void OnCarrierChanged(NetworkObjectReference previousCarrier, NetworkObjectReference newCarrier)
-        {
-            //Nếu newCarrier khác null, -> vật phẩm được nhặt
-            if (!newCarrier.Equals(default))
-            {
-                // Nếu vật phẩm được nhặt, Tắt physics và collider
-                _item.Rigidbody.isKinematic = true;
-                _item.Collider.enabled = false;
-                
-            }
-            else
-            {
-                // Nếu vật phẩm bị thả, bật physics và collider
-                _item.Rigidbody.isKinematic = false;
-                _item.Collider.enabled = true;
-            }
-        }
         #endregion
-
 
         #region Chop 
         [Header("Choppable Settings")]
