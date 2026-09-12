@@ -36,7 +36,7 @@ namespace PanicKitchen.Stations
         private IHoldable _carryingItem;
         private ulong _networkId;
         
-        public bool CanCarry(ulong clientId)
+        public bool CanCarry(IHoldable holdable)
         {
             return _carryingItem == null;   //Chỉ cho phép cầm vật phẩm nếu trên thùng chưa có vật phẩm
         }

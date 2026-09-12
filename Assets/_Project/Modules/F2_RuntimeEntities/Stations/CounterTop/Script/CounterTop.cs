@@ -57,7 +57,7 @@ namespace PanicKitchen.Stations
             return _holdPoint;
         }
 
-        public bool CanCarry(ulong clientId)
+        public bool CanCarry(IHoldable holdable)
         {
             return _carryingItem == null; //Chỉ cho phép đặt vật phẩm lên nếu Trên Counter chưa có vật phẩm nào
         }

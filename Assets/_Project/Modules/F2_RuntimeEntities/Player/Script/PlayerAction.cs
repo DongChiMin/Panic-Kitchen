@@ -58,7 +58,7 @@ namespace PanicKitchen.Player
         public bool CanGiveItem => false;  // Không cho phép player đưa vật phẩm cho người khác
         public IHoldable ItemToGive => null;
 
-        public bool CanCarry(ulong clientId)
+        public bool CanCarry(IHoldable holdable)
         {
             return true;
         }

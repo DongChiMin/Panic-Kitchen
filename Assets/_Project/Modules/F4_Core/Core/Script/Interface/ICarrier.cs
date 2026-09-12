@@ -8,7 +8,7 @@ namespace PanicKitchen.Core
         ulong NetworkId { get; }  //ID của client đang cầm vật phẩm
         bool IsCarrying { get; }  //Kiểm tra xem Carrier có đang cầm vật phẩm hay không     
         IHoldable CarryingItem { get; } //Lấy vật phẩm đang được cầm bởi Carrier
-        bool CanCarry(ulong clientId);   //Kiểm tra xem Carrier có thể cầm vật phẩm bởi ICarrier này hay không
+        bool CanCarry(IHoldable holdable);   //Kiểm tra xem Carrier có thể cầm vật phẩm bởi ICarrier này hay không
         void Server_CarryItem(IHoldable holdable); //Cầm vật phẩm
 
         //GIVE/DROP

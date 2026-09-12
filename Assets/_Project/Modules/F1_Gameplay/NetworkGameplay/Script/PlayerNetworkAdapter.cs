@@ -153,7 +153,7 @@ namespace PanicKitchen.Network.Gameplay
                 if(_playerAction.IsCarrying)
                 {
                     IHoldable itemToGive = _playerAction.CarryingItem;
-                    if(carrier.CanCarry(senderClientId))
+                    if(carrier.CanCarry(itemToGive))
                     {
                         //thả item ra khỏi tay
                         itemToGive.Server_OnDropped();

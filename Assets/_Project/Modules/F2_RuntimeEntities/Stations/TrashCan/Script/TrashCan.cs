@@ -60,7 +60,7 @@ namespace PanicKitchen.Stations
             return _holdPoint;
         }
 
-        public bool CanCarry(ulong clientId)
+        public bool CanCarry(IHoldable holdable)
         {
             return true; //TrashCan có thể nhận bất kỳ vật phẩm nào từ người chơi
         }

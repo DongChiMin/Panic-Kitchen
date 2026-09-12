@@ -12,7 +12,7 @@ namespace PanicKitchen.Player
     {
         [SerializeField] private LayerMask _carrierLayerMask; // LayerMask để xác định các đối tượng ICarrier
 
-        public ICarrier CurrentCarrier => carrierItemsInZone.Count > 0 ? carrierItemsInZone[0] : null;
+        public ICarrier CurrentCarrier => _currentCarrier;
 
         private ICarrier _currentCarrier; //Đối tượng ICarrier hiện tại đang được giữ, nếu không có thì là null
         private List<ICarrier> carrierItemsInZone = new List<ICarrier>();
@@ -94,14 +94,9 @@ namespace PanicKitchen.Player
 
         private ICarrier GetFirstCarrierInZone()
         {
-            for (int i = 0; i < carrierItemsInZone.Count; i++)
+            if(carrierItemsInZone.Count > 0)
             {
-                ICarrier carrier = carrierItemsInZone[i];
-
-                if (carrier != null && (carrier.CanCarry(0) || carrier.CanGiveItem))
-                {
-                    return carrier;
-                }
+                return carrierItemsInZone[0];
             }
             return null;
         }
