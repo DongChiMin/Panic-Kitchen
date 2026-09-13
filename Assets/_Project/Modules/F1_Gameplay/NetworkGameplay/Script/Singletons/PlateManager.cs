@@ -1,0 +1,21 @@
+using Unity.Netcode;
+using UnityEngine;
+using System;
+using PanicKitchen.Core;
+using System.Collections.Generic;
+using PanicKitchen.Item;
+
+namespace PanicKitchen.Network.Gameplay
+{
+    public class PlateManager : Singleton<PlateManager>
+    {
+        [Header("Placeholder")]
+        [SerializeField] private LevelSO _levelData;
+        [SerializeField] private List<PlateNetworkAdapter> _plates = new List<PlateNetworkAdapter>();
+        public void RegisterPlate(PlateNetworkAdapter plate)
+        {
+            _plates.Add(plate);
+            plate.Init(_levelData);
+        }
+    }
+}

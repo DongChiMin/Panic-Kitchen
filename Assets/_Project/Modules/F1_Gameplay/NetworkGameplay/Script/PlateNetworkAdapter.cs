@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using PanicKitchen.Core;
+using PanicKitchen.Item;
 using PanicKitchen.Player;
 using PanicKitchen.Stations;
 using Unity.Netcode;
@@ -7,8 +9,70 @@ using UnityEngine;
 
 namespace PanicKitchen.Network.Gameplay
 {
-    public class PlateNetworkAdapter : NetworkBehaviour, IHoldable
+    public class PlateNetworkAdapter : NetworkBehaviour, IHoldable, ICarrier
     {
+        #region Recipe Dish
+        [Header("Debug")]
+        [SerializeField] private List<DishSO> _availableRecipes;
+        private List<IHoldable> _carryingItems = new List<IHoldable>();
+
+        public void Init(LevelSO levelData)
+        {
+            _availableRecipes = levelData.availableRecipes;
+        }
+
+        #endregion
+
+        #region ICarrier Implementation
+        public ulong NetworkId => _networkId;
+
+        public bool IsCarrying => _carryingItems.Count > 0;
+
+        public IHoldable CarryingItem => null;  //Không dùng tới
+
+        public bool CanGiveItem => false;    //Không thể đưa item
+
+        public IHoldable ItemToGive => null;
+
+        public Transform Transform => transform;
+
+        private ulong _networkId;
+        
+        public bool CanCarry(IHoldable holdable)
+        {
+            IngredientNetworkAdapter ingredientAdapter = holdable.GetTransform().GetComponent<IngredientNetworkAdapter>();
+            if(ingredientAdapter == null) return false;
+            
+            IngredientSO ingredientData = ingredientAdapter.IngredientData;
+            PreparationState ingredientState = ingredientAdapter.IngredientState;
+
+            foreach(DishSO recipe in _availableRecipes)
+            {
+                if(recipe.IsDishMatch(ingredientData, ingredientState))
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        public void Server_CarryItem(IHoldable holdable)
+        {
+            _carryingItems.Add(holdable);
+            NetworkItemSpawner.Instance.Server_DespawnItem(holdable.GetTransform().gameObject);
+        }
+
+        public void Server_DropItem()
+        {
+            Debug.LogWarning("PlateNetworkAdapter does not support Server_DropItem. Use Server_DropSpecificItem instead.");
+        }
+
+        public Transform GetHoldPoint()
+        {
+            Debug.LogWarning("PlateNetworkAdapter does not support GetHoldPoint. Use Server_DropSpecificItem instead.");
+            return null;
+        }
+        #endregion
 
         #region Holdable 
         [SerializeField] private Plate _plate;
@@ -25,6 +89,7 @@ namespace PanicKitchen.Network.Gameplay
             }
 
             _carrierRef.OnValueChanged += OnCarrierChanged;
+            PlateManager.Instance.RegisterPlate(this);
         }
 
         public override void OnNetworkDespawn()

@@ -14,6 +14,7 @@ namespace PanicKitchen.Network.Gameplay
     public class IngredientNetworkAdapter : NetworkBehaviour, IHoldable, IChoppable
     {
         public IngredientSO IngredientData => _data;
+        public PreparationState IngredientState => _itemState;
         [SerializeField] private IngredientSO _data;
 
         #region Holdable
