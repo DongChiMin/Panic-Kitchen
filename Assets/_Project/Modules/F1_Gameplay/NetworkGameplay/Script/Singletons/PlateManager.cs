@@ -9,6 +9,8 @@ namespace PanicKitchen.Network.Gameplay
 {
     public class PlateManager : Singleton<PlateManager>
     {
+        public LevelSO LevelSO => _levelData;
+        
         [Header("Placeholder")]
         [SerializeField] private LevelSO _levelData;
         [SerializeField] private List<PlateNetworkAdapter> _plates = new List<PlateNetworkAdapter>();

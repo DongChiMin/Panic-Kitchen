@@ -17,7 +17,7 @@ namespace PanicKitchen.Item
         public Sprite DishIcon;
         public int BaseScore = 100;
         public List<IngredientRequirement> requiredIngredients;
-        public GameObject DishPrefab;
+        public Dish DishPrefab;
 
         public bool IsDishMatch(IngredientSO ingredient, PreparationState state)
         {

@@ -12,9 +12,10 @@ namespace PanicKitchen.Network.Gameplay
     public class PlateNetworkAdapter : NetworkBehaviour, IHoldable, ICarrier
     {
         #region Recipe Dish
+        [SerializeField] private Transform _holdPoint;
         [Header("Debug")]
         [SerializeField] private List<DishSO> _availableRecipes;
-        private List<IHoldable> _carryingItems = new List<IHoldable>();
+        private List<IngredientRequirement> _carryingItems = new List<IngredientRequirement>();
 
         public void Init(LevelSO levelData)
         {
@@ -22,6 +23,18 @@ namespace PanicKitchen.Network.Gameplay
         }
 
         #endregion
+
+        private DishSO GetMatchingRecipe(IngredientSO ingredientData, PreparationState ingredientState)
+        {
+            foreach(DishSO recipe in _availableRecipes)
+            {
+                if(recipe.IsDishMatch(ingredientData, ingredientState))
+                {
+                    return recipe;
+                }
+            }
+            return null;
+        }
 
         #region ICarrier Implementation
         public ulong NetworkId => _networkId;
@@ -46,20 +59,38 @@ namespace PanicKitchen.Network.Gameplay
             IngredientSO ingredientData = ingredientAdapter.IngredientData;
             PreparationState ingredientState = ingredientAdapter.IngredientState;
 
-            foreach(DishSO recipe in _availableRecipes)
-            {
-                if(recipe.IsDishMatch(ingredientData, ingredientState))
-                {
-                    return true;
-                }
-            }
-            return false;
+            DishSO matchingRecipe = GetMatchingRecipe(ingredientData, ingredientState);
+            return matchingRecipe != null;
         }
 
         public void Server_CarryItem(IHoldable holdable)
         {
-            _carryingItems.Add(holdable);
+            //Xác định holdable là nguyên liệu cho món nào
+            IngredientNetworkAdapter ingredientAdapter = holdable.GetTransform().GetComponent<IngredientNetworkAdapter>();
+            IngredientSO ingredientData = ingredientAdapter?.IngredientData;
+            PreparationState ingredientState = ingredientAdapter.IngredientState;
+            if(ingredientAdapter == null)
+            {
+                Debug.LogError("Holdable is not an IngredientNetworkAdapter. Cannot carry.");
+                return;
+            }
+            DishSO matchingRecipe = GetMatchingRecipe(ingredientData, ingredientState);
+            if(matchingRecipe == null)
+            {
+                Debug.LogError("No matching recipe found for the given ingredient. Cannot carry.");
+                return;
+            }
+            //Cập nhật lại danh sách nguyên liệu đang được mang theo
+            _carryingItems.Add(new IngredientRequirement { ingredient = ingredientData, requiredState = ingredientState });
             NetworkItemSpawner.Instance.Server_DespawnItem(holdable.GetTransform().gameObject);
+
+            //Hiển thị hình ảnh lên đĩa
+            Dish dishVisual = NetworkItemSpawner.Instance.Server_SpawnItem(matchingRecipe.DishPrefab.gameObject, _holdPoint.position, Quaternion.identity).GetComponent<Dish>();
+            dishVisual.transform.SetParent(transform);
+            dishVisual.transform.localPosition = Vector3.zero + _holdPoint.localPosition;
+
+            //Yêu cầu cập nhật lại hình ảnh dựa theo danh sách nguyên liệu hiện có trên đĩa
+            dishVisual.RefreshVisual(_carryingItems);
         }
 
         public void Server_DropItem()
