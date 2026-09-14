@@ -16,7 +16,7 @@ namespace PanicKitchen.Network.Gameplay
         [Header("Debug")]
         [SerializeField] private List<DishSO> _availableRecipes;
         private List<IngredientRequirement> _carryingItems = new List<IngredientRequirement>();
-        private bool _isBeingDisable;
+        [SerializeField] private bool _isBeingDisable;
 
         public void Init(LevelSO levelData)
         {
@@ -55,16 +55,26 @@ namespace PanicKitchen.Network.Gameplay
         
         public bool CanCarry(IHoldable holdable)
         {
-            if(holdable == null) return false;
+            //Nếu holdable không phải là nguyên liệu -> không thể đặt lên đĩa
+            IngredientNetworkAdapter ingredientAdapter = holdable?.GetTransform().GetComponent<IngredientNetworkAdapter>();
+            if(ingredientAdapter == null) return false;     
 
-            IngredientNetworkAdapter ingredientAdapter = holdable.GetTransform().GetComponent<IngredientNetworkAdapter>();
-            if(ingredientAdapter == null) return false;
-            
+            //Nếu Không có công thức nào phù hợp với nguyên liệu này -> không thể đặt lên đĩa
             IngredientSO ingredientData = ingredientAdapter.IngredientData;
             PreparationState ingredientState = ingredientAdapter.IngredientState;
-
             DishSO matchingRecipe = GetMatchingRecipe(ingredientData, ingredientState);
-            return matchingRecipe != null;
+            if(matchingRecipe == null)
+            {
+                return false;
+            }
+
+            //Nếu đã tồn tại nguyên liệu rồi thì ko thêm được
+            if(_carryingItems.Exists(item => item.ingredient == ingredientData && item.requiredState == ingredientState))
+            {
+                return false;                   
+            }
+
+            return true;
         }
 
         public void Server_CarryItem(IHoldable holdable)

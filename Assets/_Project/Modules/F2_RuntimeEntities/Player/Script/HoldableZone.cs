@@ -10,11 +10,23 @@ namespace PanicKitchen.Player
     /// </summary>
     public class HoldableZone : MonoBehaviour
     {
-        public IHoldable CurrentHoldable => holdableItemsInZone.Count > 0 ? holdableItemsInZone[0] : null;
+        public IHoldable CurrentHoldable => RefreshIHoldable();
 
         private IHoldable _currentHoldable; //Đối tượng IHoldable hiện tại đang được giữ, nếu không có thì là null
         private List<IHoldable> holdableItemsInZone = new List<IHoldable>();
         private bool isEnableHighlight = true;
+
+        public IHoldable RefreshIHoldable()
+        {
+            IHoldable first = GetFirstHoldableInZone();
+            if(first != null)
+            {
+                _currentHoldable = first;
+            }
+
+            RefreshHighlight();
+            return _currentHoldable;
+        }
 
         public void ToggleHighlight(bool isEnable)
         {

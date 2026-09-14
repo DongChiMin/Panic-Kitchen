@@ -10,11 +10,23 @@ namespace PanicKitchen.Player
     /// </summary>
     public class InteractableZone : MonoBehaviour
     {
-        public IInteractable CurrentInteractable => interactableItemsInZone.Count > 0 ? interactableItemsInZone[0] : null;
+        public IInteractable CurrentInteractable => RefreshIInteractable();
 
         private IInteractable _currentInteractable; //Đối tượng IInteractable hiện tại đang được giữ, nếu không có thì là null
         private List<IInteractable> interactableItemsInZone = new List<IInteractable>();
         private bool isEnableHighlight = true;
+
+        public IInteractable RefreshIInteractable()
+        {
+            IInteractable first = GetFirstInteractableInZone();
+            if(first != null)
+            {
+                _currentInteractable = first;
+            }
+
+            RefreshHighlight();
+            return _currentInteractable;
+        }
 
         public void ToggleHighlight(bool isEnable)
         {

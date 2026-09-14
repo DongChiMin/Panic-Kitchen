@@ -12,11 +12,23 @@ namespace PanicKitchen.Player
     {
         [SerializeField] private LayerMask _carrierLayerMask; // LayerMask để xác định các đối tượng ICarrier
 
-        public ICarrier CurrentCarrier => _currentCarrier;
+        public ICarrier CurrentCarrier => RefreshICarrier();
 
         private ICarrier _currentCarrier; //Đối tượng ICarrier hiện tại đang được giữ, nếu không có thì là null
         private List<ICarrier> carrierItemsInZone = new List<ICarrier>();
         private bool isEnableHighlight = true;
+
+        public ICarrier RefreshICarrier()
+        {
+            ICarrier first = GetFirstCarrierInZone();
+            if(first != null)
+            {
+                _currentCarrier = first;
+            }
+
+            RefreshHighlight();
+            return _currentCarrier;
+        }
 
         public void ToggleHighlight(bool isEnable)
         {

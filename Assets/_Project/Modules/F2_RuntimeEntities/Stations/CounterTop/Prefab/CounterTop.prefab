@@ -45,6 +45,7 @@ GameObject:
   - component: {fileID: 5413199564829472746}
   - component: {fileID: 552086954021253711}
   - component: {fileID: 1026384852674812287}
+  - component: {fileID: 3524004819513125042}
   m_Layer: 10
   m_Name: CounterTop
   m_TagString: Untagged
@@ -156,7 +157,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   _renderer: {fileID: 6018611490165004141}
   _highlightColor: {r: 0.3, g: 0.24705885, b: 0, a: 1}
-  _holdPoint: {fileID: 5537649532575678559}
 --- !u!114 &1026384852674812287
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -169,7 +169,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  GlobalObjectIdHash: 2327937564
+  GlobalObjectIdHash: 3561856441
   InScenePlacedSourceGlobalObjectIdHash: 0
   DeferredDespawnTick: 0
   Ownership: 1
@@ -182,3 +182,16 @@ MonoBehaviour:
   AutoObjectParentSync: 1
   SyncOwnerTransformWhenParented: 1
   AllowOwnerToParent: 0
+--- !u!114 &3524004819513125042
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3980179496706407268}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 55e3e22131f5ca444b9d4dfb3642d056, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _holdPoint: {fileID: 5537649532575678559}

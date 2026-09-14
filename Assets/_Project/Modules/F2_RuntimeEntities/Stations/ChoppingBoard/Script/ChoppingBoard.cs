@@ -33,7 +33,12 @@ namespace PanicKitchen.Stations
         
         public bool CanCarry(IHoldable holdable)
         {
-            return _carryingItem == null;   //Chỉ cho phép cầm vật phẩm nếu trên thùng chưa có vật phẩm
+            IChoppable choppable = holdable.GetTransform().GetComponent<IChoppable>();
+            if(choppable != null && choppable.CanBeChopped && _carryingItem == null)
+            {
+                return true;   //Chỉ cho phép cầm vật phẩm nếu vật phẩm đó là Choppable và trên thớt chưa có vật phẩm
+            }
+            return false;
         }
 
         public void Server_CarryItem(IHoldable holdable)
