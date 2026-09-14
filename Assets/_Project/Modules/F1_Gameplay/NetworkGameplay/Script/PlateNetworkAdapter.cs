@@ -16,6 +16,7 @@ namespace PanicKitchen.Network.Gameplay
         [Header("Debug")]
         [SerializeField] private List<DishSO> _availableRecipes;
         private List<IngredientRequirement> _carryingItems = new List<IngredientRequirement>();
+        private bool _isBeingDisable;
 
         public void Init(LevelSO levelData)
         {
@@ -50,9 +51,12 @@ namespace PanicKitchen.Network.Gameplay
         public Transform Transform => transform;
 
         private ulong _networkId;
+        public bool IsBeingDisable => _isBeingDisable;
         
         public bool CanCarry(IHoldable holdable)
         {
+            if(holdable == null) return false;
+
             IngredientNetworkAdapter ingredientAdapter = holdable.GetTransform().GetComponent<IngredientNetworkAdapter>();
             if(ingredientAdapter == null) return false;
             
@@ -137,13 +141,17 @@ namespace PanicKitchen.Network.Gameplay
                 // Nếu vật phẩm được nhặt, Tắt physics và collider
                 _plate.Rigidbody.isKinematic = true;
                 _plate.Collider.enabled = false;
+                OnDespawn?.Invoke(this);
                 
+                _isBeingDisable = true; // Đánh dấu rằng vật phẩm đang bị vô hiệu hóa
             }
             else
             {
                 // Nếu vật phẩm bị thả, bật physics và collider
                 _plate.Rigidbody.isKinematic = false;
                 _plate.Collider.enabled = true;
+
+                _isBeingDisable = false; // Đánh dấu rằng vật phẩm không còn bị vô hiệu hóa
             }
         }
 

@@ -9,6 +9,7 @@ namespace PanicKitchen.Stations
     {
         public event Action<IngredientCrate> ItemRequested;
         public IngredientSO IngredientData => _ingredientData;
+        public bool IsBeingDisable => false;
 
         [Header("Data")]
         [SerializeField] private IngredientSO _ingredientData;

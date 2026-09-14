@@ -19,5 +19,8 @@ namespace PanicKitchen.Core
         //Transform
         Transform GetHoldPoint();   //Lấy transform của điểm giữ đồ trên Carrier
         Transform Transform { get; } //Lấy transform của Carrier
+
+        //Các sự kiện
+        bool IsBeingDisable { get;} //Nếu = true thì CarrierZone sẽ bỏ qua Carrier này
     }
 }

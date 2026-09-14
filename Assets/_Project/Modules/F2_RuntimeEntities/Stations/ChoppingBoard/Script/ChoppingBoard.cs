@@ -25,6 +25,7 @@ namespace PanicKitchen.Stations
         public IHoldable ItemToGive => _carryingItem;
 
         public Transform Transform => transform;
+        public bool IsBeingDisable => false;
 
         [SerializeField] private Transform _holdPoint;
         private IHoldable _carryingItem;

@@ -50,6 +50,7 @@ namespace PanicKitchen.Stations
         public IHoldable CarryingItem => null; //Lấy vật phẩm đang được cầm bởi Carrier
         public bool CanGiveItem => false; //TrashCan không đưa vật phẩm cho người chơi
         public IHoldable ItemToGive => null; //TrashCan không đưa vật phẩm cho người chơi
+        public bool IsBeingDisable => false;
 
 
         [SerializeField] private Transform _holdPoint;

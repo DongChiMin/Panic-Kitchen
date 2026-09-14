@@ -57,6 +57,7 @@ namespace PanicKitchen.Player
         public Transform Transform => transform;
         public bool CanGiveItem => false;  // Không cho phép player đưa vật phẩm cho người khác
         public IHoldable ItemToGive => null;
+        public bool IsBeingDisable => false; // Player không bị vô hiệu hóa trong gameplay
 
         public bool CanCarry(IHoldable holdable)
         {
@@ -71,6 +72,7 @@ namespace PanicKitchen.Player
             holdable.GetTransform().SetParent(transform);
             holdable.GetTransform().localPosition = Vector3.zero + _holdPoint.localPosition;
             holdable.GetTransform().localRotation = Quaternion.identity;
+
             return;
         }
 

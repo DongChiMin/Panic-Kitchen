@@ -57,15 +57,11 @@ namespace PanicKitchen.Player
                 return;
             }
 
-            // Nếu có ít nhất một item trong vùng, chọn item đầu tiên và bật highlight
-            if (carrierItemsInZone.Count > 0)
-            {
-                ICarrier firstCarrier = GetFirstCarrierInZone();
-                if(firstCarrier == null)
-                {
-                    return;
-                }
+            ICarrier firstCarrier = GetFirstCarrierInZone();
 
+            // Nếu có ít nhất một item trong vùng, chọn item đầu tiên và bật highlight
+            if (carrierItemsInZone.Count > 0 && firstCarrier != null)
+            {
                 //Nếu chưa có item nào đang được chọn trước đó -> chọn nó và thử bật highlight
                 if (_currentCarrier == null)
                 {
@@ -96,7 +92,13 @@ namespace PanicKitchen.Player
         {
             if(carrierItemsInZone.Count > 0)
             {
-                return carrierItemsInZone[0];
+                for(int i = 0; i < carrierItemsInZone.Count; i++)
+                {
+                    if(carrierItemsInZone[i] != null && !carrierItemsInZone[i].IsBeingDisable)
+                    {
+                        return carrierItemsInZone[i];
+                    }
+                }
             }
             return null;
         }

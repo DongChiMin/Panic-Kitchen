@@ -149,23 +149,25 @@ namespace PanicKitchen.Network.Gameplay
             //Nếu đang đứng gần một carrier thì ưu tiên tương tác với carrier trước
             if(carrier != null)
             {
-                //Nếu player đang cầm đồ thì đưa đồ cho carrier
+                //Nếu cầm nguyên liệu --> thử đưa cho carrier
                 if(_playerAction.IsCarrying)
                 {
-                    IHoldable itemToGive = _playerAction.CarryingItem;
+                        IHoldable itemToGive = _playerAction.CarryingItem;
 
-                    if(carrier.CanCarry(itemToGive))
-                    {
-                        //thả item ra khỏi tay
-                        itemToGive.Server_OnDropped();
-                        _playerAction.Server_DropItem();
-                        
-                        //carrier nhận item
-                        carrier.Server_CarryItem(itemToGive);
+                        if(carrier.CanCarry(itemToGive))
+                        {
+                            //thả item ra khỏi tay
+                            itemToGive.Server_OnDropped();
+                            _playerAction.Server_DropItem();
+                            
+                            //carrier nhận item
+                            carrier.Server_CarryItem(itemToGive);
 
-                        _isCarrying.Value = false;
-                        return;
+                            _isCarrying.Value = false;
+                            return;
                     }
+
+                    
                 }
                 //Nếu player không cầm đồ thì thử lấy đồ từ carrier
                 else
