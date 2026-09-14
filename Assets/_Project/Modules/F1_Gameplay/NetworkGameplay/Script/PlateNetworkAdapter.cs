@@ -13,10 +13,13 @@ namespace PanicKitchen.Network.Gameplay
     {
         #region Recipe Dish
         [SerializeField] private Transform _holdPoint;
+
         [Header("Debug")]
         [SerializeField] private List<DishSO> _availableRecipes;
-        private List<IngredientRequirement> _carryingItems = new List<IngredientRequirement>();
         [SerializeField] private bool _isBeingDisable;
+
+        private List<IngredientRequirement> _carryingItems = new List<IngredientRequirement>();
+        private Dish _dishVisual;
 
         public void Init(LevelSO levelData)
         {
@@ -96,20 +99,24 @@ namespace PanicKitchen.Network.Gameplay
             }
             //Cập nhật lại danh sách nguyên liệu đang được mang theo
             _carryingItems.Add(new IngredientRequirement { ingredient = ingredientData, requiredState = ingredientState });
+
+            //Xóa nguyên liệu khỏi scene
             NetworkItemSpawner.Instance.Server_DespawnItem(holdable.GetTransform().gameObject);
 
             //Hiển thị hình ảnh lên đĩa
-            Dish dishVisual = NetworkItemSpawner.Instance.Server_SpawnItem(matchingRecipe.DishPrefab.gameObject, _holdPoint.position, Quaternion.identity).GetComponent<Dish>();
-            dishVisual.transform.SetParent(transform);
-            dishVisual.transform.localPosition = Vector3.zero + _holdPoint.localPosition;
+            _dishVisual = NetworkItemSpawner.Instance.Server_SpawnItem(matchingRecipe.DishPrefab.gameObject, _holdPoint.position, Quaternion.identity).GetComponent<Dish>();
+            _dishVisual.transform.SetParent(transform);
+            _dishVisual.transform.localPosition = Vector3.zero + _holdPoint.localPosition;
 
             //Yêu cầu cập nhật lại hình ảnh dựa theo danh sách nguyên liệu hiện có trên đĩa
-            dishVisual.RefreshVisual(_carryingItems);
+            _dishVisual.RefreshVisual(_carryingItems);
         }
 
         public void Server_DropItem()
         {
-            Debug.LogWarning("PlateNetworkAdapter does not support Server_DropItem. Use Server_DropSpecificItem instead.");
+            _carryingItems.Clear();
+            NetworkItemSpawner.Instance.Server_DespawnItem(_dishVisual.gameObject);
+            _dishVisual = null;
         }
 
         public Transform GetHoldPoint()

@@ -143,6 +143,10 @@ namespace PanicKitchen.Player
 
         private void OnHoldableDespawned(IHoldable holdable)
         {
+            if(_currentHoldable == holdable)
+            {
+                _currentHoldable = null;
+            }
             if (holdableItemsInZone.Contains(holdable))
             {
                 holdableItemsInZone.Remove(holdable);
