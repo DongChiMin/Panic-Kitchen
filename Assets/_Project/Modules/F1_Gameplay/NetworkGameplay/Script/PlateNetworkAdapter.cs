@@ -104,9 +104,12 @@ namespace PanicKitchen.Network.Gameplay
             NetworkItemSpawner.Instance.Server_DespawnItem(holdable.GetTransform().gameObject);
 
             //Hiển thị hình ảnh lên đĩa
-            _dishVisual = NetworkItemSpawner.Instance.Server_SpawnItem(matchingRecipe.DishPrefab.gameObject, _holdPoint.position, Quaternion.identity).GetComponent<Dish>();
-            _dishVisual.transform.SetParent(transform);
-            _dishVisual.transform.localPosition = Vector3.zero + _holdPoint.localPosition;
+            if(_dishVisual == null)
+            {
+                _dishVisual = NetworkItemSpawner.Instance.Server_SpawnItem(matchingRecipe.DishPrefab.gameObject, _holdPoint.position, Quaternion.identity).GetComponent<Dish>();
+                _dishVisual.transform.SetParent(transform);
+                _dishVisual.transform.localPosition = Vector3.zero + _holdPoint.localPosition;
+            }
 
             //Yêu cầu cập nhật lại hình ảnh dựa theo danh sách nguyên liệu hiện có trên đĩa
             _dishVisual.RefreshVisual(_carryingItems);
@@ -114,9 +117,13 @@ namespace PanicKitchen.Network.Gameplay
 
         public void Server_DropItem()
         {
+            if (_dishVisual != null)
+            {
+                NetworkItemSpawner.Instance.Server_DespawnItem(_dishVisual.gameObject);
+                _dishVisual = null;
+            }
+
             _carryingItems.Clear();
-            NetworkItemSpawner.Instance.Server_DespawnItem(_dishVisual.gameObject);
-            _dishVisual = null;
         }
 
         public Transform GetHoldPoint()

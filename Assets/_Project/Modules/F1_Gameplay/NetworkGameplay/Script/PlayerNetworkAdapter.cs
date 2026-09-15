@@ -167,12 +167,12 @@ namespace PanicKitchen.Network.Gameplay
                         return;
                     }
 
-                    //Nếu đang cầm plate và carrier là thùng rác -> xóa món, giữ lại plate
+                    //Nếu đang cầm plate có món ăn và carrier là thùng rác -> xóa món, giữ lại plate
                     TrashCanNetworkAdapter trashCanAdapter = carrier.Transform.GetComponent<TrashCanNetworkAdapter>();
                     if(plateNetworkAdapter != null && trashCanAdapter != null)
                     {
                         //plate thả item
-                        plateNetworkAdapter.Server_DropItem();
+                        if(plateNetworkAdapter.IsCarrying) plateNetworkAdapter.Server_DropItem();
                         return;
                     }
 
