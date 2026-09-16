@@ -23,6 +23,10 @@ namespace PanicKitchen.Player
             {
                 _currentHoldable = first;
             }
+            else
+            {
+                _currentHoldable = null;
+            }
 
             RefreshHighlight();
             return _currentHoldable;

@@ -23,6 +23,10 @@ namespace PanicKitchen.Player
             {
                 _currentInteractable = first;
             }
+            else
+            {
+                _currentInteractable = null;
+            }
 
             RefreshHighlight();
             return _currentInteractable;

@@ -25,6 +25,10 @@ namespace PanicKitchen.Player
             {
                 _currentCarrier = first;
             }
+            else
+            {
+                _currentCarrier = null;
+            }
 
             RefreshHighlight();
             return _currentCarrier;
