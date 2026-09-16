@@ -15,7 +15,7 @@ namespace PanicKitchen.Core
         Transform GetTransform();
         void ClearParent();
 
-        Action<IHoldable> OnDespawn { get; set; }  //Sự kiện được gọi khi vật phẩm bị hủy (despawn) khỏi mạng
+        event Action<IHoldable> OnDespawn;  //Sự kiện được gọi khi vật phẩm bị hủy (despawn) khỏi mạng
 
     }
 }

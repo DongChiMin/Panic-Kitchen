@@ -155,6 +155,7 @@ namespace PanicKitchen.Network.Gameplay
         {
             base.OnNetworkDespawn();
             _carrierRef.OnValueChanged -= OnCarrierChanged;
+            OnDespawn?.Invoke(this);
         }
 
         private void OnCarrierChanged(NetworkObjectReference previousCarrier, NetworkObjectReference newCarrier)
@@ -182,7 +183,7 @@ namespace PanicKitchen.Network.Gameplay
         #region IHoldable implementation
         public bool IsPickedUp => !_carrierRef.Value.Equals(default);
 
-        public Action<IHoldable> OnDespawn { get; set; }
+        public event Action<IHoldable> OnDespawn;
 
         public bool CanBePickedUp(ulong clientId)
         {

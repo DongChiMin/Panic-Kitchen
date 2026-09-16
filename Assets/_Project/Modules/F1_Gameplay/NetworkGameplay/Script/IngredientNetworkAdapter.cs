@@ -40,6 +40,7 @@ namespace PanicKitchen.Network.Gameplay
             base.OnNetworkDespawn();
             _carrierRef.OnValueChanged -= OnCarrierChanged;
             _isChopping.OnValueChanged -= OnChoppingChanged;
+            OnDespawn?.Invoke(this);
         }
 
                 private void OnCarrierChanged(NetworkObjectReference previousCarrier, NetworkObjectReference newCarrier)
@@ -61,7 +62,7 @@ namespace PanicKitchen.Network.Gameplay
         }
 
         #region IHoldable implementation
-        public Action<IHoldable> OnDespawn { get; set; }  //Sự kiện được gọi khi vật phẩm bị hủy (despawn) khỏi mạng
+        public event Action<IHoldable> OnDespawn; //Sự kiện được gọi khi vật phẩm bị hủy (despawn) khỏi mạng
         public bool IsPickedUp => !_carrierRef.Value.Equals(default);
 
         public bool CanBePickedUp(ulong clientId)
