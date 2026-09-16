@@ -8,7 +8,7 @@ namespace PanicKitchen.Player
     /// <summary>
     /// Trả về IHoldable đầu tiên được phát hiện trong danh sách các Holdable trong vùng
     /// </summary>
-    public class HoldableZone : MonoBehaviour
+    public partial class HoldableZone : MonoBehaviour
     {
         public IHoldable CurrentHoldable => RefreshIHoldable();
 
@@ -50,6 +50,13 @@ namespace PanicKitchen.Player
                     RefreshHighlight();
 
                     holdableItem.OnDespawn += OnHoldableDespawned;
+
+                    #if UNITY_EDITOR
+                    if (holdableItem.GetTransform() != null)
+                    {
+                        _debugHoldableObjectsInZone.Add(holdableItem.GetTransform().gameObject);
+                    }
+                    #endif
                 }
             }
         }
@@ -64,6 +71,13 @@ namespace PanicKitchen.Player
                     RefreshHighlight();
 
                     holdableItem.OnDespawn -= OnHoldableDespawned;
+
+                    #if UNITY_EDITOR
+                    if (holdableItem.GetTransform() != null)
+                    {
+                        _debugHoldableObjectsInZone.Remove(holdableItem.GetTransform().gameObject);
+                    }
+                    #endif
                 }
             }
         }
@@ -132,6 +146,8 @@ namespace PanicKitchen.Player
             {
                 return;
             }
+            Debug.Log($"Check null for currentHoldable: {_currentHoldable == null}");
+            Debug.Log($"Get transform for currentHoldable: {_currentHoldable.GetTransform()?.name}");
 
             _currentHoldable.GetTransform().TryGetComponent(out IHighlightable highlightable);
             if(highlightable != null)
@@ -147,6 +163,8 @@ namespace PanicKitchen.Player
 
         private void OnHoldableDespawned(IHoldable holdable)
         {
+            holdable.OnDespawn -= OnHoldableDespawned;
+
             if(_currentHoldable == holdable)
             {
                 _currentHoldable = null;
@@ -154,6 +172,14 @@ namespace PanicKitchen.Player
             if (holdableItemsInZone.Contains(holdable))
             {
                 holdableItemsInZone.Remove(holdable);
+
+                #if UNITY_EDITOR
+                if (holdable.GetTransform() != null)
+                {
+                    _debugHoldableObjectsInZone.Remove(holdable.GetTransform().gameObject);
+                }
+                #endif
+
                 RefreshHighlight();
             }
         }

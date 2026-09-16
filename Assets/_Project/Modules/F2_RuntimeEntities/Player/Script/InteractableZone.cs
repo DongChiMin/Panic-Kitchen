@@ -6,9 +6,9 @@ using UnityEngine.UI;
 namespace PanicKitchen.Player
 {
     /// <summary>
-    /// Trả về IHoldable đầu tiên được phát hiện trong danh sách các Holdable trong vùng
+    /// Trả về IInteractable đầu tiên được phát hiện trong danh sách các Interactable trong vùng
     /// </summary>
-    public class InteractableZone : MonoBehaviour
+    public partial class InteractableZone : MonoBehaviour
     {
         public IInteractable CurrentInteractable => RefreshIInteractable();
 
@@ -48,6 +48,13 @@ namespace PanicKitchen.Player
                 {
                     interactableItemsInZone.Add(interactableItem);
                     RefreshHighlight();
+
+                    #if UNITY_EDITOR
+                    if (interactableItem.GetTransform() != null)
+                    {
+                        _debugInteractableObjectsInZone.Add(interactableItem.GetTransform().gameObject);
+                    }
+                    #endif
                 }
             }
         }
@@ -60,6 +67,13 @@ namespace PanicKitchen.Player
                 {
                     interactableItemsInZone.Remove(interactableItem);
                     RefreshHighlight();
+
+                    #if UNITY_EDITOR
+                    if (interactableItem.GetTransform() != null)
+                    {
+                        _debugInteractableObjectsInZone.Remove(interactableItem.GetTransform().gameObject);
+                    }
+                    #endif
                 }
             }
         }

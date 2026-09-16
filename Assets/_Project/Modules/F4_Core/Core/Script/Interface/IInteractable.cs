@@ -10,5 +10,6 @@ namespace PanicKitchen.Core
         // Xử lý nút Interact (Phím E - Thái rau, Bấm máy)
         void Server_Interact(); 
         void Server_StopInteract();
+        Transform GetTransform(); //Lấy Transform của vật phẩm
     }
 }

@@ -8,7 +8,7 @@ namespace PanicKitchen.Player
     /// <summary>
     /// Trả về IHoldable đầu tiên được phát hiện trong danh sách các Holdable trong vùng
     /// </summary>
-    public class CarrierZone : MonoBehaviour
+    public partial class CarrierZone : MonoBehaviour
     {
         [SerializeField] private LayerMask _carrierLayerMask; // LayerMask để xác định các đối tượng ICarrier
 
@@ -50,6 +50,13 @@ namespace PanicKitchen.Player
                 {
                     carrierItemsInZone.Add(carrierItem);
                     RefreshHighlight();
+
+                    #if UNITY_EDITOR
+                    if (carrierItem.Transform != null)
+                    {
+                        _debugCarrierObjectsInZone.Add(carrierItem.Transform.gameObject);
+                    }
+                    #endif
                 }
             }
         }
@@ -62,6 +69,13 @@ namespace PanicKitchen.Player
                 {
                     carrierItemsInZone.Remove(carrierItem);
                     RefreshHighlight();
+
+                    #if UNITY_EDITOR
+                    if (carrierItem.Transform != null)
+                    {
+                        _debugCarrierObjectsInZone.Remove(carrierItem.Transform.gameObject);
+                    }
+                    #endif
                 }
             }
         }

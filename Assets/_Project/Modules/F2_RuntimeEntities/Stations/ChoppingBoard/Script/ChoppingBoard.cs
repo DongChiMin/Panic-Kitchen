@@ -108,6 +108,8 @@ namespace PanicKitchen.Stations
         #region IInteractable Implementation
 
         public bool IsInteracting => _isInteracting;
+        public Transform GetTransform() => transform;
+        
 
         public bool CanInteract(ulong clientId)
         {
