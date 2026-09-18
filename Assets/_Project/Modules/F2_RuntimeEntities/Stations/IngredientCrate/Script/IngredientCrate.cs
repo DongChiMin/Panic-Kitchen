@@ -14,6 +14,11 @@ namespace PanicKitchen.Stations
         [Header("Data")]
         [SerializeField] private IngredientSO _ingredientData;
 
+        public void SetNetworkId(ulong networkId)
+        {
+            _networkId = networkId;
+        }
+
         void Awake()
         {
             _propBlock = new MaterialPropertyBlock();

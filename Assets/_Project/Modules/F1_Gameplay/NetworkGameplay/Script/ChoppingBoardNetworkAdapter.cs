@@ -16,6 +16,7 @@ namespace PanicKitchen.Network.Gameplay
             base.OnNetworkSpawn();
 
             _choppingBoard.OnChopCompleted += OnChopCompleted;
+            _choppingBoard.SetNetworkId(NetworkObjectId);
         }
 
         public override void OnNetworkDespawn()

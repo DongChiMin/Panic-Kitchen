@@ -2,12 +2,20 @@
 
 using PanicKitchen.Core;
 using PanicKitchen.Network.Gameplay;
+using Unity.Netcode;
 using UnityEngine;
 
 namespace PanicKitchen.NetworkGameplay
 {
-    public class CounterTopNetworkAdapter : MonoBehaviour, ICarrier
+    public class CounterTopNetworkAdapter : NetworkBehaviour, ICarrier
     {
+        public override void OnNetworkSpawn()
+        {
+            base.OnNetworkSpawn();
+
+            _networkId = NetworkObjectId;
+        }
+
         #region ICarrier Implementation
 
         public ulong NetworkId => _networkId; //ID của client đang cầm vật phẩm

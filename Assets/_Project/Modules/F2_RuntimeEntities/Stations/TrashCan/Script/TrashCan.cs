@@ -6,6 +6,11 @@ namespace PanicKitchen.Stations
 {
     public class TrashCan : MonoBehaviour, IHighlightable, ICarrier
     {
+        public void SetNetworkId(ulong networkId)
+        {
+            _networkId = networkId;
+        }
+
         #region IHighlightable Implementation
         [Header("Highlight")]
         [SerializeField] private Renderer _renderer;

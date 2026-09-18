@@ -15,6 +15,7 @@ namespace PanicKitchen.Network.Gameplay
             base.OnNetworkSpawn();
 
             _trashCan.ItemReceived += OnItemReceived;
+            _trashCan.SetNetworkId(NetworkObjectId);
         }
 
         public override void OnNetworkDespawn()

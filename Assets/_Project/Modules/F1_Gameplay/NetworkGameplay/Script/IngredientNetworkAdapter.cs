@@ -68,7 +68,7 @@ namespace PanicKitchen.Network.Gameplay
         public bool CanBePickedUp(ulong clientId)
         {
             // Kiểm tra xem clientId có phải là chủ sở hữu hiện tại của vật phẩm hay không
-            return _carrierRef.Value.Equals(default);
+            return true;
         }
 
         public void Server_OnPickedUp(ICarrier newCarrier)

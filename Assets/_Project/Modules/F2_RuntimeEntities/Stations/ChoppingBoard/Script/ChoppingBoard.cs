@@ -6,6 +6,11 @@ namespace PanicKitchen.Stations
 {
     public class ChoppingBoard : MonoBehaviour, ICarrier, IHighlightable, IInteractable
     {
+        public void SetNetworkId(ulong networkId)
+        {
+            _networkId = networkId;
+        }
+        
         void Awake()
         {
             _isInteracting = false;

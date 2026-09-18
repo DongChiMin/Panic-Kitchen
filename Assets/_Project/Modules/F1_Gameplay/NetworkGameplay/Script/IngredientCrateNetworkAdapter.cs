@@ -15,6 +15,7 @@ namespace PanicKitchen.Network.Gameplay
         public override void OnNetworkSpawn()
         {
             base.OnNetworkSpawn();
+            _ingredientCrate.SetNetworkId(NetworkObjectId);
 
             _ingredientCrate.ItemRequested += OnItemRequested;
             

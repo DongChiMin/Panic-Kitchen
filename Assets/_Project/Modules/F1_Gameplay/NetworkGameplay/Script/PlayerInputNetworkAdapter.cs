@@ -186,6 +186,7 @@ namespace PanicKitchen.Network.Gameplay
 
                         //carrier nhận item
                         carrier.Server_CarryItem(itemToGive);
+                        itemToGive.Server_OnPickedUp(carrier);
 
                         _isCarrying.Value = false;
                         return;

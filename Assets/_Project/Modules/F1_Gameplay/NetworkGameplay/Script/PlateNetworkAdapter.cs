@@ -60,6 +60,8 @@ namespace PanicKitchen.Network.Gameplay
             {
                 RefreshPlateVisualFromNetworkList();
             }
+
+            _networkId = NetworkObjectId;
         }
 
         public override void OnNetworkDespawn()
@@ -270,7 +272,8 @@ namespace PanicKitchen.Network.Gameplay
 
         public bool CanBePickedUp(ulong clientId)
         {
-            return _carrierRef.Value.Equals(default);
+            //TODO: Kiểm tra có player khác cầm ko thì chặn
+            return true;
         }
 
         public void ClearParent()
