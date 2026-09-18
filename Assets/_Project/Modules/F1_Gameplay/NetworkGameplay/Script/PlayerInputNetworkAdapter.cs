@@ -141,7 +141,7 @@ namespace PanicKitchen.Network.Gameplay
             ulong senderClientId = rpcParams.Receive.SenderClientId;
 
             //Xử lý logic
-            HoldableZone holdableZone = _playerActionNetwork.HoldableZone;
+            HoldableZone2 holdableZone = _playerActionNetwork.HoldableZone;
             CarrierZone carrierZone = _playerActionNetwork.CarrierZone;
             PlateNetworkAdapter plateNetworkAdapter = _playerActionNetwork.CarryingItem?.GetTransform().GetComponent<PlateNetworkAdapter>();               
             IHoldable holdable = holdableZone.CurrentHoldable;

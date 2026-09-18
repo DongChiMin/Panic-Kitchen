@@ -70,7 +70,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   _carrierLayerMask:
     serializedVersion: 2
-    m_Bits: 1024
+    m_Bits: 16384
+  _debugCarrierObjectsInZone: []
 --- !u!1 &5489037302061018001
 GameObject:
   m_ObjectHideFlags: 0
@@ -80,8 +81,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 7062330349751488883}
-  - component: {fileID: 3184069112954800201}
-  - component: {fileID: 8071983553610701692}
+  - component: {fileID: 8455993764319560385}
   m_Layer: 0
   m_Name: HoldableZone
   m_TagString: Untagged
@@ -98,36 +98,13 @@ Transform:
   m_GameObject: {fileID: 5489037302061018001}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 1}
+  m_LocalPosition: {x: 0, y: -0.5, z: 1}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 3265377456065393471}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!136 &3184069112954800201
-CapsuleCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5489037302061018001}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 1
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 2
-  m_Radius: 0.5
-  m_Height: 2.5
-  m_Direction: 1
-  m_Center: {x: 0, y: 0, z: 0}
---- !u!114 &8071983553610701692
+--- !u!114 &8455993764319560385
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -136,9 +113,16 @@ MonoBehaviour:
   m_GameObject: {fileID: 5489037302061018001}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 7ed6c58cfeac5954ebfa3aa74b7077bb, type: 3}
+  m_Script: {fileID: 11500000, guid: 2e016a88d7c11b94abc3f33fcf804ed7, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  _refreshInterval: 0.05
+  _radius: 1
+  _interactableLayer:
+    serializedVersion: 2
+    m_Bits: 16384
+  _debugHoldableObjectsInZone: []
+  _nearestObjectDebug: {fileID: 0}
 --- !u!1 &8426532246553678414
 GameObject:
   m_ObjectHideFlags: 0
@@ -207,6 +191,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8b8f3bd0a95333342ac8ce6ead4de512, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  _debugInteractableObjectsInZone: []
 --- !u!1 &8462741183195678755
 GameObject:
   m_ObjectHideFlags: 0
@@ -547,7 +532,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   ShowTopMostFoldoutHeaderGroup: 1
-  _holdableZone: {fileID: 8071983553610701692}
+  _holdableZone: {fileID: 8455993764319560385}
   _interactableZone: {fileID: 7417859499226361588}
   _carrierZone: {fileID: 4732402334995815788}
   _holdPoint: {fileID: 1854996417402663961}

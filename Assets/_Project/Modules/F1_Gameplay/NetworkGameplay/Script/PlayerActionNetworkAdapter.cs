@@ -8,11 +8,11 @@ namespace PanicKitchen.Network.Gameplay
     public partial class PlayerActionNetworkAdapter : NetworkBehaviour, ICarrier
     {
         #region Properties
-        public HoldableZone HoldableZone => _holdableZone;
+        public HoldableZone2 HoldableZone => _holdableZone;
         public InteractableZone InteractableZone => _interactableZone;
         public CarrierZone CarrierZone => _carrierZone;
 
-        [SerializeField] private HoldableZone _holdableZone;
+        [SerializeField] private HoldableZone2 _holdableZone;
         [SerializeField] private InteractableZone _interactableZone;
         [SerializeField] private CarrierZone _carrierZone;
         [SerializeField] private Transform _holdPoint;
@@ -36,13 +36,10 @@ namespace PanicKitchen.Network.Gameplay
             _isOwner = isOwner;
 
             _holdableZone.ToggleHighlight(isOwner);
-            _holdableZone.enabled = isOwner;
 
             _interactableZone.ToggleHighlight(isOwner);
-            _interactableZone.enabled = isOwner;
 
             _carrierZone.ToggleHighlight(isOwner);
-            _carrierZone.enabled = isOwner;
         }
 
         public void SetCarryingState(bool isCarrying)

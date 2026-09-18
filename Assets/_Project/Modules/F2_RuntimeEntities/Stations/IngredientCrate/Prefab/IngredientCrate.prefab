@@ -15,7 +15,7 @@ GameObject:
   - component: {fileID: 2354003430556746920}
   - component: {fileID: 1335275487100320129}
   - component: {fileID: 1418506417008239309}
-  m_Layer: 10
+  m_Layer: 14
   m_Name: IngredientCrate
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -140,7 +140,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  GlobalObjectIdHash: 726433754
+  GlobalObjectIdHash: 78879871
   InScenePlacedSourceGlobalObjectIdHash: 78879871
   DeferredDespawnTick: 0
   Ownership: 1
@@ -167,6 +167,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   ShowTopMostFoldoutHeaderGroup: 1
   _ingredientCrate: {fileID: 2354003430556746920}
+  _initialPoolSize: 10
 --- !u!1 &8011455318403271576
 GameObject:
   m_ObjectHideFlags: 0
