@@ -47,9 +47,8 @@ namespace PanicKitchen.Player
                 if (!holdableItemsInZone.Contains(holdableItem))
                 {
                     holdableItemsInZone.Add(holdableItem);
-                    RefreshHighlight();
-
                     holdableItem.OnDespawn += OnHoldableDespawned;
+                    RefreshIHoldable();
 
                     #if UNITY_EDITOR
                     if (holdableItem.GetTransform() != null)
@@ -68,9 +67,8 @@ namespace PanicKitchen.Player
                 if (holdableItemsInZone.Contains(holdableItem))
                 {
                     holdableItemsInZone.Remove(holdableItem);
-                    RefreshHighlight();
-
-                    holdableItem.OnDespawn -= OnHoldableDespawned;
+                    holdableItem.OnDespawn -= OnHoldableDespawned;                    
+                    RefreshIHoldable();
 
                     #if UNITY_EDITOR
                     if (holdableItem.GetTransform() != null)
@@ -146,8 +144,6 @@ namespace PanicKitchen.Player
             {
                 return;
             }
-            Debug.Log($"Check null for currentHoldable: {_currentHoldable == null}");
-            Debug.Log($"Get transform for currentHoldable: {_currentHoldable.GetTransform()?.name}");
 
             _currentHoldable.GetTransform().TryGetComponent(out IHighlightable highlightable);
             if(highlightable != null)
@@ -180,7 +176,7 @@ namespace PanicKitchen.Player
                 }
                 #endif
 
-                RefreshHighlight();
+                RefreshIHoldable();
             }
         }
     }

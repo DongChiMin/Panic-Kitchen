@@ -17,6 +17,17 @@ namespace PanicKitchen.Item
 
         [SerializeField] List<DishVisual> _dishVisuals = new List<DishVisual>();
 
+        public void Init()
+        {
+            foreach(var visual in _dishVisuals)
+            {
+                if(visual.visual != null)
+                {
+                    visual.visual.SetActive(false);
+                }
+            }
+        }
+
         public void RefreshVisual(List<IngredientRequirement> currentIngredients)
         {
             foreach (var dishVisual in _dishVisuals)

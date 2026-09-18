@@ -10,14 +10,15 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 6481b03a8e9e6e84ea3c0c3a73239d14, type: 3}
-  m_Name: Carrot
+  m_Name: Tomato
   m_EditorClassIdentifier: 
-  ingredientName: Carrot
+  IngredientId: tomato
+  ingredientName: Tomato
   icon: {fileID: 0}
-  rawPrefab: {fileID: 9086155315650246184, guid: bf6fdbdb20a07a4438f55221b6621e23, type: 3}
-  choppedPrefab: {fileID: 1133984235717054252, guid: 755227cbbabcd16488a19183e18a2a76, type: 3}
-  cookedPrefab: {fileID: 0}
-  burntPrefab: {fileID: 0}
+  rawPrefab: {fileID: 3314101491512006781, guid: af1ca0b606d4e5d46819ab11a8c45e8f, type: 3}
+  choppedPrefab: {fileID: 3314101491512006781, guid: 5c5c8d03a3a915f41a08334967ba4fa8, type: 3}
+  cookedPrefab: {fileID: 3314101491512006781, guid: af1ca0b606d4e5d46819ab11a8c45e8f, type: 3}
+  burntPrefab: {fileID: 3314101491512006781, guid: af1ca0b606d4e5d46819ab11a8c45e8f, type: 3}
   canBeChopped: 1
   canBeCooked: 0
   defaultChopTime: 3

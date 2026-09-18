@@ -14,6 +14,7 @@ namespace PanicKitchen.Item
     public class IngredientSO : ScriptableObject
     {
         [Header("Basic Info")]
+        public string IngredientId;
         public string ingredientName;
         public Sprite icon;
 

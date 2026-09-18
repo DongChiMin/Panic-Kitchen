@@ -225,6 +225,7 @@ namespace PanicKitchen.Network.Gameplay
             //Tương tác với holdable
             //Nếu đang cầm đĩa và trên mặt đất là nguyên liệu có thể ghép được -> ghép món
             Debug.Log("plateNetworkAdapter: " + plateNetworkAdapter + ", holdable: " + holdable);
+            Debug.Log($"Check conditions: plateNetworkAdapter != null: {plateNetworkAdapter != null}, holdable != null: {holdable != null}, holdable.CanBePickedUp(senderClientId): {holdable?.CanBePickedUp(senderClientId)}, plateNetworkAdapter.CanCarry(holdable): {plateNetworkAdapter?.CanCarry(holdable)}");
             if (plateNetworkAdapter != null && holdable != null && holdable.CanBePickedUp(senderClientId) && plateNetworkAdapter.CanCarry(holdable))
             {
                 //plate nhận item
