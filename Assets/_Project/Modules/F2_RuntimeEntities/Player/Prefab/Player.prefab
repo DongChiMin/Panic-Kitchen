@@ -9,8 +9,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 7208395056600639567}
-  - component: {fileID: 8071866198559982622}
-  - component: {fileID: 4732402334995815788}
+  - component: {fileID: 6212097033534057440}
   m_Layer: 0
   m_Name: CarrierZone
   m_TagString: Untagged
@@ -33,30 +32,7 @@ Transform:
   m_Children: []
   m_Father: {fileID: 3265377456065393471}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!136 &8071866198559982622
-CapsuleCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5400093591242905893}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 1
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 2
-  m_Radius: 0.5
-  m_Height: 2.5
-  m_Direction: 1
-  m_Center: {x: 0, y: 0, z: 0}
---- !u!114 &4732402334995815788
+--- !u!114 &6212097033534057440
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -65,13 +41,16 @@ MonoBehaviour:
   m_GameObject: {fileID: 5400093591242905893}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 0b3eb0d9f8bf99c44a00830018873a8d, type: 3}
+  m_Script: {fileID: 11500000, guid: 2ebdd3d2c4335744c94ec342629b918b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  _carrierLayerMask:
+  _refreshInterval: 0.05
+  _radius: 1
+  _interactableLayer:
     serializedVersion: 2
     m_Bits: 16384
   _debugCarrierObjectsInZone: []
+  _nearestObjectDebug: {fileID: 0}
 --- !u!1 &5489037302061018001
 GameObject:
   m_ObjectHideFlags: 0
@@ -534,7 +513,7 @@ MonoBehaviour:
   ShowTopMostFoldoutHeaderGroup: 1
   _holdableZone: {fileID: 8455993764319560385}
   _interactableZone: {fileID: 7417859499226361588}
-  _carrierZone: {fileID: 4732402334995815788}
+  _carrierZone: {fileID: 6212097033534057440}
   _holdPoint: {fileID: 1854996417402663961}
   _isOwner: 0
   _isCarrying: 0

@@ -10,11 +10,11 @@ namespace PanicKitchen.Network.Gameplay
         #region Properties
         public HoldableZone2 HoldableZone => _holdableZone;
         public InteractableZone InteractableZone => _interactableZone;
-        public CarrierZone CarrierZone => _carrierZone;
+        public CarrierZone2 CarrierZone => _carrierZone;
 
         [SerializeField] private HoldableZone2 _holdableZone;
         [SerializeField] private InteractableZone _interactableZone;
-        [SerializeField] private CarrierZone _carrierZone;
+        [SerializeField] private CarrierZone2 _carrierZone;
         [SerializeField] private Transform _holdPoint;
 
         [Header("DEBUG")]

@@ -142,7 +142,7 @@ namespace PanicKitchen.Network.Gameplay
 
             //Xử lý logic
             HoldableZone2 holdableZone = _playerActionNetwork.HoldableZone;
-            CarrierZone carrierZone = _playerActionNetwork.CarrierZone;
+            CarrierZone2 carrierZone = _playerActionNetwork.CarrierZone;
             PlateNetworkAdapter plateNetworkAdapter = _playerActionNetwork.CarryingItem?.GetTransform().GetComponent<PlateNetworkAdapter>();               
             IHoldable holdable = holdableZone.CurrentHoldable;
             ICarrier carrier = carrierZone.CurrentCarrier;
