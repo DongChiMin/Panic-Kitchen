@@ -4,6 +4,7 @@ using Unity.Netcode;
 using UnityEngine;
 using PanicKitchen.Core;
 using System.Collections;
+using System;
 
 namespace PanicKitchen.Network.Gameplay
 {
@@ -19,28 +20,36 @@ namespace PanicKitchen.Network.Gameplay
             Instance = this;
         }
 
-        public void RegisterPrefab(GameObject prefab, int prewarmSize = 10)
+        public void RegisterPrefab(GameObject prefab, int prewarmSize = 10, Action OnComplete = null)
         {
-            StartCoroutine(RegisterPrefabDelay(prefab, prewarmSize));
+            StartCoroutine(RegisterPrefabDelay(prefab, prewarmSize, OnComplete));
         }
         
-        IEnumerator RegisterPrefabDelay(GameObject prefab, int prewarmSize = 10)
+        IEnumerator RegisterPrefabDelay(GameObject prefab, int prewarmSize = 10, Action OnComplete = null)
         {
             if(NetworkManager.Singleton.IsServer == false) yield break;
 
             yield return null;
-            if (prefab == null || _pools.ContainsKey(prefab)) yield break;
+            if (prefab == null) yield break;
 
-            NetworkObjectPool pool = Instantiate(_poolPrefab, transform);
+            NetworkObjectPool pool = _pools.ContainsKey(prefab) ? _pools[prefab] : null;
+            if (pool == null)
+            {
+                pool = Instantiate(_poolPrefab, transform);
+                _pools.Add(prefab, pool);
+            }
 
             NetworkObject netObj = pool.GetComponent<NetworkObject>();
-            if (!netObj.IsSpawned) netObj.Spawn();
-            netObj.TrySetParent(transform);
-
-            pool.name = $"Pool_{prefab.name}";
+            if (!netObj.IsSpawned)
+            {
+                netObj.Spawn();
+                netObj.TrySetParent(transform);
+                pool.name = $"Pool_{prefab.name}";
+            }
+            
             pool.Initialize(prefab, prewarmSize);
 
-            _pools.Add(prefab, pool);
+            OnComplete?.Invoke();
         }
 
         /// <summary>
@@ -48,13 +57,44 @@ namespace PanicKitchen.Network.Gameplay
         /// </summary>
         public GameObject Server_SpawnItem(GameObject prefab, Vector3 position, Quaternion rotation)
         {
+            GameObject objToSpawn = null;
+
             if (!IsServer) return null;
 
             if (!_pools.ContainsKey(prefab))
             {
-                RegisterPrefab(prefab, 5); // Tự động đăng ký nếu chưa có
+                RegisterPrefab(prefab, 5, OnComplete: () =>
+                {
+                    objToSpawn = GetFromPool(prefab, position, rotation);
+                }); // Tự động đăng ký nếu chưa có
+            }
+            else
+            {
+                objToSpawn = GetFromPool(prefab, position, rotation);
             }
 
+            return objToSpawn;
+        }
+
+        /// <summary>
+        /// Hàm Despawn tập trung
+        /// </summary>
+        public void Server_DespawnItem(GameObject item)
+        {
+            if (!IsServer || item == null)
+            {
+                Debug.LogWarning("NetworkItemSpawner: Cannot despawn item. Either not server or item is null.");
+                return;
+            }
+
+            if (item != null && item.TryGetComponent(out NetworkPoolableObject poolable))
+            {
+                poolable.DespawnSelf();
+            }
+        }
+
+        private GameObject GetFromPool(GameObject prefab, Vector3 position, Quaternion rotation)
+        {
             // 1. Rút từ Pool ra
             NetworkPoolableObject poolable = _pools[prefab].Get(position, rotation);
             NetworkObject netObj = poolable.GetComponent<NetworkObject>();
@@ -66,19 +106,6 @@ namespace PanicKitchen.Network.Gameplay
             }
 
             return netObj.gameObject;
-        }
-
-        /// <summary>
-        /// Hàm Despawn tập trung
-        /// </summary>
-        public void Server_DespawnItem(GameObject item)
-        {
-            if (!IsServer || item == null) return;
-
-            if (item != null && item.TryGetComponent(out NetworkPoolableObject poolable))
-            {
-                poolable.DespawnSelf();
-            }
         }
     }
 }
