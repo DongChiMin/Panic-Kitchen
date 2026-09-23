@@ -8,6 +8,7 @@ namespace PanicKitchen.Item
     {
         public string levelName;
         public float levelDuration = 180f;
+        public bool PlateBeDirty = false;
 
         [Header("Danh sách công thức ĐƯỢC PHÉP làm trong Level này")]
         public List<DishSO> availableRecipes;

@@ -71,6 +71,7 @@ namespace PanicKitchen.NetworkGameplay
             {
                 OnPlateDelivered?.Invoke(plateAdapter);
                 //xóa đĩa
+                plateAdapter.Server_DropItem();    //Loại bỏ món ăn trên đĩa
                 NetworkItemSpawner.Instance.Server_DespawnItem(holdable.GetTransform().gameObject);
             }
 
