@@ -40,10 +40,9 @@ namespace PanicKitchen.Network.Gameplay
             base.OnNetworkDespawn();
             _carrierRef.OnValueChanged -= OnCarrierChanged;
             _isChopping.OnValueChanged -= OnChoppingChanged;
-            OnDespawn?.Invoke(this);
         }
 
-                private void OnCarrierChanged(NetworkObjectReference previousCarrier, NetworkObjectReference newCarrier)
+        private void OnCarrierChanged(NetworkObjectReference previousCarrier, NetworkObjectReference newCarrier)
         {
             //Nếu newCarrier khác null, -> vật phẩm được nhặt
             if (!newCarrier.Equals(default))
@@ -51,7 +50,6 @@ namespace PanicKitchen.Network.Gameplay
                 // Nếu vật phẩm được nhặt, Tắt physics và collider
                 _item.Rigidbody.isKinematic = true;
                 _item.Collider.enabled = false;
-                
             }
             else
             {
@@ -62,14 +60,7 @@ namespace PanicKitchen.Network.Gameplay
         }
 
         #region IHoldable implementation
-        public event Action<IHoldable> OnDespawn; //Sự kiện được gọi khi vật phẩm bị hủy (despawn) khỏi mạng
         public bool IsPickedUp => !_carrierRef.Value.Equals(default);
-
-        public bool CanBePickedUp(ulong clientId)
-        {
-            // Kiểm tra xem clientId có phải là chủ sở hữu hiện tại của vật phẩm hay không
-            return true;
-        }
 
         public void Server_OnPickedUp(ICarrier newCarrier)
         {
@@ -90,11 +81,6 @@ namespace PanicKitchen.Network.Gameplay
         public Transform GetTransform()
         {
             return transform;
-        }
-
-        public void ClearParent()
-        {
-            transform.SetParent(null);
         }
 
         #endregion

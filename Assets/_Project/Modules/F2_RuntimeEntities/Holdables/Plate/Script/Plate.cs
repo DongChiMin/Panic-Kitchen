@@ -17,9 +17,6 @@ public class Plate : MonoBehaviour,  IHighlightable
     private static readonly int EmissionColorID = Shader.PropertyToID("_EmissionColor");
 
     public bool IsPickedUp => throw new NotImplementedException();
-
-    public Action<IHoldable> OnDespawn { get => throw new NotImplementedException(); set => throw new NotImplementedException(); }
-
     void Awake()
     {
         _propBlock = new MaterialPropertyBlock();

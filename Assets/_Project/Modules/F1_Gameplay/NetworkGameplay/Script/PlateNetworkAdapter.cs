@@ -10,7 +10,7 @@ using UnityEngine;
 
 namespace PanicKitchen.Network.Gameplay
 {
-    public class PlateNetworkAdapter : NetworkBehaviour, IHoldable, ICarrier
+    public class PlateNetworkAdapter : NetworkBehaviour, IHoldable, ICarrier, IDropper
     {
         #region Properties and Fields
         [Header("References")]
@@ -20,12 +20,12 @@ namespace PanicKitchen.Network.Gameplay
 
         [Header("Debug")]
         [SerializeField] private List<DishSO> _availableRecipes;
-        [SerializeField] private bool _isBeingDisable;
         [SerializeField] private Dish _dishVisual;
         [SerializeField] private List<IngredientRequirement> _carryingItemsDebug;
         
         private NetworkList<IngredientRequirementNet> _carryingItemsNet;
         private NetworkVariable<NetworkObjectReference> _carrierRef = new NetworkVariable<NetworkObjectReference>(default, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
+        private ulong _networkId;
         #endregion
 
 
@@ -33,7 +33,6 @@ namespace PanicKitchen.Network.Gameplay
         void Awake()
         {
             _availableRecipes = new List<DishSO>();
-            _isBeingDisable = false;
             _dishVisual = null;
             _carryingItemsNet = new NetworkList<IngredientRequirementNet>(default, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
             _carryingItemsDebug = new List<IngredientRequirement>();
@@ -68,7 +67,6 @@ namespace PanicKitchen.Network.Gameplay
         {
             base.OnNetworkDespawn();
             _carrierRef.OnValueChanged -= OnCarrierChanged;
-            OnDespawn?.Invoke(this);
 
             //Xử lý nguyên liệu
             _carryingItemsNet.OnListChanged -= OnCarryingItemsChanged;
@@ -159,23 +157,30 @@ namespace PanicKitchen.Network.Gameplay
             //Yêu cầu cập nhật lại hình ảnh dựa theo danh sách nguyên liệu hiện có trên đĩa
             _dishVisual.RefreshVisual(localList);
         }
+
+        private void OnCarrierChanged(NetworkObjectReference previousCarrier, NetworkObjectReference newCarrier)
+        {
+            //Nếu newCarrier khác null, -> vật phẩm được nhặt
+            if (!newCarrier.Equals(default))
+            {
+                // Nếu vật phẩm được nhặt, Tắt physics và collider
+                _plate.Rigidbody.isKinematic = true;
+                _plate.Collider.enabled = false;
+            }
+            else
+            {
+                // Nếu vật phẩm bị thả, bật physics và collider
+                _plate.Rigidbody.isKinematic = false;
+                _plate.Collider.enabled = true;
+            }
+        }
         #endregion
 
         #region ICarrier Implementation
         public ulong NetworkId => _networkId;
-
         public bool IsCarrying =>   _carryingItemsNet.Count > 0;
-
         public IHoldable CarryingItem => null;  //Không dùng tới
-
-        public bool CanGiveItem => false;    //Không thể đưa item
-
-        public IHoldable ItemToGive => null;
-
         public Transform Transform => transform;
-
-        private ulong _networkId;
-        public bool IsBeingDisable => _isBeingDisable;
         
         public bool CanCarry(IHoldable holdable)
         {
@@ -230,11 +235,6 @@ namespace PanicKitchen.Network.Gameplay
             NetworkItemSpawner.Instance.Server_DespawnItem(holdable.GetTransform().gameObject);
         }
 
-        public void Server_DropItem()
-        {
-            _carryingItemsNet.Clear();
-        }
-
         public Transform GetHoldPoint()
         {
             Debug.LogWarning("PlateNetworkAdapter does not support GetHoldPoint. Use Server_DropSpecificItem instead.");
@@ -242,44 +242,18 @@ namespace PanicKitchen.Network.Gameplay
         }
         #endregion
 
-        #region Holdable 
-        private void OnCarrierChanged(NetworkObjectReference previousCarrier, NetworkObjectReference newCarrier)
-        {
-            //Nếu newCarrier khác null, -> vật phẩm được nhặt
-            if (!newCarrier.Equals(default))
-            {
-                // Nếu vật phẩm được nhặt, Tắt physics và collider
-                _plate.Rigidbody.isKinematic = true;
-                _plate.Collider.enabled = false;
-                OnDespawn?.Invoke(this);
-                
-                _isBeingDisable = true; // Đánh dấu rằng vật phẩm đang bị vô hiệu hóa
-            }
-            else
-            {
-                // Nếu vật phẩm bị thả, bật physics và collider
-                _plate.Rigidbody.isKinematic = false;
-                _plate.Collider.enabled = true;
+        #region IDropper Implementation
+        public bool CanDropItem => false;    //Có thể bỏ món khi tương tác với thùng rác
+        public IHoldable ItemToDrop => null;
 
-                _isBeingDisable = false; // Đánh dấu rằng vật phẩm không còn bị vô hiệu hóa
-            }
+        public void Server_DropItem()
+        {
+            _carryingItemsNet.Clear();
         }
+        #endregion
 
         #region IHoldable implementation
         public bool IsPickedUp => !_carrierRef.Value.Equals(default);
-
-        public event Action<IHoldable> OnDespawn;
-
-        public bool CanBePickedUp(ulong clientId)
-        {
-            //TODO: Kiểm tra có player khác cầm ko thì chặn
-            return true;
-        }
-
-        public void ClearParent()
-        {
-            transform.SetParent(null);
-        }
 
         public Transform GetTransform()
         {
@@ -301,7 +275,6 @@ namespace PanicKitchen.Network.Gameplay
             }
             Debug.LogError($"Cannot find NetworkObject for carrierId {carrierId}. Pickup failed.");
         }
-        #endregion
         #endregion
     }
 }

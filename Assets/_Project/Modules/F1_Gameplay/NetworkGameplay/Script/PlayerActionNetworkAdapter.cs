@@ -5,16 +5,12 @@ using UnityEngine;
 
 namespace PanicKitchen.Network.Gameplay
 {
-    public partial class PlayerActionNetworkAdapter : NetworkBehaviour, ICarrier
+    public partial class PlayerActionNetworkAdapter : NetworkBehaviour, ICarrier, IDropper
     {
         #region Properties
-        public HoldableZone2 HoldableZone => _holdableZone;
-        public InteractableZone InteractableZone => _interactableZone;
-        public CarrierZone2 CarrierZone => _carrierZone;
+        public ObjectDetector ObjectDetector => _objectDetector;
 
-        [SerializeField] private HoldableZone2 _holdableZone;
-        [SerializeField] private InteractableZone _interactableZone;
-        [SerializeField] private CarrierZone2 _carrierZone;
+        [SerializeField] private ObjectDetector _objectDetector;
         [SerializeField] private Transform _holdPoint;
 
         [Header("DEBUG")]
@@ -35,11 +31,7 @@ namespace PanicKitchen.Network.Gameplay
         {
             _isOwner = isOwner;
 
-            _holdableZone.ToggleHighlight(isOwner);
-
-            _interactableZone.ToggleHighlight(isOwner);
-
-            _carrierZone.ToggleHighlight(isOwner);
+            _objectDetector.ToggleHighlight(isOwner);
         }
 
         public void SetCarryingState(bool isCarrying)
@@ -47,7 +39,7 @@ namespace PanicKitchen.Network.Gameplay
             _isCarrying = isCarrying;
 
             // Nếu đang cầm vật phẩm, tắt highlight của vùng tương tác để tránh nhầm lẫn
-            if(_isOwner) _holdableZone.ToggleHighlight(!isCarrying);
+            // if(_isOwner) _objectDetector.ToggleHighlight(!isCarrying);
         }
         #endregion
         
@@ -56,9 +48,6 @@ namespace PanicKitchen.Network.Gameplay
         public bool IsCarrying => _isCarrying;
         public IHoldable CarryingItem => _carryingItem;
         public Transform Transform => Transform;
-        public bool CanGiveItem => false;  // Không cho phép player đưa vật phẩm cho người khác
-        public IHoldable ItemToGive => null;
-        public bool IsBeingDisable => false; // Player không bị vô hiệu hóa trong gameplay
 
         public bool CanCarry(IHoldable holdable)
         {
@@ -78,18 +67,23 @@ namespace PanicKitchen.Network.Gameplay
             return;
         }
 
+        public Transform GetHoldPoint()
+        {
+            return _holdPoint;
+        }
+
+        #endregion
+
+        #region IDropper Implementation
+        public bool CanDropItem => false;  // Không cho phép player đưa vật phẩm cho người khác
+        public IHoldable ItemToDrop => null;
+
         public void Server_DropItem()
         {
             // Gỡ transform khỏi điểm giữ đồ của Carrier
             _carryingItem.GetTransform().SetParent(null);
             _carryingItem = null;
         }
-
-        public Transform GetHoldPoint()
-        {
-            return _holdPoint;
-        }
-
         #endregion
     }
 }

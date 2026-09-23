@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace PanicKitchen.Stations
 {
-    public class ChoppingBoard : MonoBehaviour, ICarrier, IHighlightable, IInteractable
+    public class ChoppingBoard : MonoBehaviour, ICarrier, IDropper, IHighlightable, IInteractable
     {
         public void SetNetworkId(ulong networkId)
         {
@@ -20,17 +20,8 @@ namespace PanicKitchen.Stations
         #region ICarrier Implementation
 
         public ulong NetworkId => _networkId;
-
-        public bool IsCarrying => _carryingItem != null;
-
         public IHoldable CarryingItem => _carryingItem;
-
-        public bool CanGiveItem => true;    //Thùng này có thể spawn vật phẩm
-
-        public IHoldable ItemToGive => _carryingItem;
-
         public Transform Transform => transform;
-        public bool IsBeingDisable => false;
 
         [SerializeField] private Transform _holdPoint;
         private IHoldable _carryingItem;
@@ -57,6 +48,16 @@ namespace PanicKitchen.Stations
             holdable.GetTransform().localRotation = Quaternion.identity;
         }
 
+        public Transform GetHoldPoint()
+        {
+            return _holdPoint;
+        }
+        #endregion
+
+        #region IDropper Implementation
+        public bool CanDropItem => _carryingItem != null;
+        public IHoldable ItemToDrop => _carryingItem;
+
         public void Server_DropItem()
         {
             if(_carryingItem == null) return;
@@ -67,12 +68,6 @@ namespace PanicKitchen.Stations
 
             _currentChoppableItem = null;
         }
-
-        public Transform GetHoldPoint()
-        {
-            return _holdPoint;
-        }
-
         #endregion
 
         #region IHighlightable Implementation

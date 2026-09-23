@@ -49,6 +49,7 @@ namespace PanicKitchen.Network.Gameplay
             //Gán vật thể vào ChoppingBoard
             if (newChoppedItem.TryGetComponent(out IHoldable newHoldable))
             {
+                newHoldable.Server_OnPickedUp(_choppingBoard);
                 board.Server_CarryItem(newHoldable);
             }
             else

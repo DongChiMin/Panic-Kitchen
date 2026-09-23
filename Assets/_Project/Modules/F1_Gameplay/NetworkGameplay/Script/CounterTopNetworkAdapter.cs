@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace PanicKitchen.NetworkGameplay
 {
-    public class CounterTopNetworkAdapter : NetworkBehaviour, ICarrier
+    public class CounterTopNetworkAdapter : NetworkBehaviour, ICarrier, IDropper
     {
         public override void OnNetworkSpawn()
         {
@@ -19,11 +19,9 @@ namespace PanicKitchen.NetworkGameplay
         #region ICarrier Implementation
 
         public ulong NetworkId => _networkId; //ID của client đang cầm vật phẩm
-        public bool IsCarrying => _carryingItem != null;  //Kiểm tra xem Carrier có đang cầm vật phẩm hay không
         public IHoldable CarryingItem => _carryingItem; //Lấy vật phẩm đang được cầm bởi Carrier
-        public bool CanGiveItem => _carryingItem != null; //Kiểm tra xem Carrier có thể đưa vật phẩm hay không
-        public IHoldable ItemToGive => _carryingItem; //Lấy vật phẩm từ Carrier
-        public bool IsBeingDisable => false;
+        public bool CanDropItem => _carryingItem != null; //Kiểm tra xem Carrier có thể đưa vật phẩm hay không
+        public IHoldable ItemToDrop => _carryingItem; //Lấy vật phẩm từ Carrier
 
 
         [SerializeField] private Transform _holdPoint;

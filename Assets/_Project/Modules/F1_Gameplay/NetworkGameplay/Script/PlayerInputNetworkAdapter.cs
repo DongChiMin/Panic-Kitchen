@@ -122,8 +122,8 @@ namespace PanicKitchen.Network.Gameplay
             ulong senderClientId = rpcParams.Receive.SenderClientId;
 
             //Xử lý logic
-            InteractableZone interactableZone = _playerActionNetwork.InteractableZone;
-            IInteractable interactable = interactableZone.CurrentInteractable;
+            ObjectDetector objectDetector = _playerActionNetwork.ObjectDetector;
+            IInteractable interactable = objectDetector.HighlightObject?.GetComponent<IInteractable>();
 
             if (interactable != null && interactable.CanInteract(senderClientId))
             {
@@ -141,11 +141,11 @@ namespace PanicKitchen.Network.Gameplay
             ulong senderClientId = rpcParams.Receive.SenderClientId;
 
             //Xử lý logic
-            HoldableZone2 holdableZone = _playerActionNetwork.HoldableZone;
-            CarrierZone2 carrierZone = _playerActionNetwork.CarrierZone;
+            ObjectDetector objectDetector = _playerActionNetwork.ObjectDetector;
             PlateNetworkAdapter plateNetworkAdapter = _playerActionNetwork.CarryingItem?.GetTransform().GetComponent<PlateNetworkAdapter>();               
-            IHoldable holdable = holdableZone.CurrentHoldable;
-            ICarrier carrier = carrierZone.CurrentCarrier;
+            IHoldable holdable = objectDetector.HighlightObject?.GetComponent<IHoldable>();
+            ICarrier carrier = objectDetector.HighlightObject?.GetComponent<ICarrier>();
+            IDropper dropper = objectDetector.HighlightObject?.GetComponent<IDropper>();
 
             //Nếu đang đứng gần một carrier thì ưu tiên tương tác với carrier trước
             Debug.Log("carrier: " + carrier);
@@ -156,10 +156,10 @@ namespace PanicKitchen.Network.Gameplay
                 {
                     //Nếu đang cầm plate và trên carrier có nguyên liệu ghép được --> ghép món
                     IHoldable itemOnCarrier = carrier.CarryingItem;
-                    if (plateNetworkAdapter != null && itemOnCarrier != null && plateNetworkAdapter.CanCarry(itemOnCarrier))
+                    if (plateNetworkAdapter != null && itemOnCarrier != null && plateNetworkAdapter.CanCarry(itemOnCarrier) && dropper != null)
                     {
                         //carrier Thả item
-                        carrier.Server_DropItem();
+                        dropper?.Server_DropItem();
 
                         //plate nhận item
                         plateNetworkAdapter.Server_CarryItem(itemOnCarrier);
@@ -198,25 +198,20 @@ namespace PanicKitchen.Network.Gameplay
                     }
                     
                 }
-                //Nếu player không cầm đồ thì thử lấy đồ từ carrier
+                //Nếu player không cầm đồ thì thử lấy đồ từ dropper (trừ Plate vì Plate ko cung cấp đồ)
                 else
                 {
-                    if (carrier.CanGiveItem)
+                    if (plateNetworkAdapter == null && dropper != null && dropper.CanDropItem)
                     {
-                        IHoldable itemToTake = carrier.ItemToGive;
-                        if (itemToTake.CanBePickedUp(senderClientId))
-                        {
-                            //carrier thả item
-                            carrier.Server_DropItem();
+                        IHoldable itemToTake = dropper.ItemToDrop;
+                        //carrier thả item
+                        dropper.Server_DropItem();
 
-                            //Thực hiện hành động lấy item từ carrier
-                            itemToTake.Server_OnPickedUp(_playerActionNetwork);
-                            _playerActionNetwork.Server_CarryItem(itemToTake);
+                        //Thực hiện hành động lấy item từ carrier
+                        itemToTake.Server_OnPickedUp(_playerActionNetwork);
+                        _playerActionNetwork.Server_CarryItem(itemToTake);
 
-
-
-                            _isCarrying.Value = true;
-                        }
+                        _isCarrying.Value = true;
                         return;
                     }
                 }
@@ -225,9 +220,7 @@ namespace PanicKitchen.Network.Gameplay
 
             //Tương tác với holdable
             //Nếu đang cầm đĩa và trên mặt đất là nguyên liệu có thể ghép được -> ghép món
-            Debug.Log("plateNetworkAdapter: " + plateNetworkAdapter + ", holdable: " + holdable);
-            Debug.Log($"Check conditions: plateNetworkAdapter != null: {plateNetworkAdapter != null}, holdable != null: {holdable != null}, holdable.CanBePickedUp(senderClientId): {holdable?.CanBePickedUp(senderClientId)}, plateNetworkAdapter.CanCarry(holdable): {plateNetworkAdapter?.CanCarry(holdable)}");
-            if (plateNetworkAdapter != null && holdable != null && holdable.CanBePickedUp(senderClientId) && plateNetworkAdapter.CanCarry(holdable))
+            if (plateNetworkAdapter != null && holdable != null && plateNetworkAdapter.CanCarry(holdable))
             {
                 //plate nhận item
                 plateNetworkAdapter.Server_CarryItem(holdable);
@@ -248,7 +241,7 @@ namespace PanicKitchen.Network.Gameplay
 
             Debug.Log("holdable: " + holdable);
             //Nếu không cầm đồ -> cầm đồ gần nhất trong tầm tương tác
-            if (holdable != null && holdable.CanBePickedUp(senderClientId))
+            if (holdable != null)
             {
                 holdable.Server_OnPickedUp(_playerActionNetwork);
                 _playerActionNetwork.Server_CarryItem(holdable);

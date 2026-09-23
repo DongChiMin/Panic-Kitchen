@@ -6,23 +6,26 @@ namespace PanicKitchen.Stations
 {
     public class TrashCan : MonoBehaviour, IHighlightable, ICarrier
     {
-        public void SetNetworkId(ulong networkId)
-        {
-            _networkId = networkId;
-        }
+        public event Action<IHoldable> ItemReceived;
 
-        #region IHighlightable Implementation
-        [Header("Highlight")]
         [SerializeField] private Renderer _renderer;
         [SerializeField] private Color _highlightColor = Color.yellow;
+        [SerializeField] private Transform _holdPoint;
         private MaterialPropertyBlock _propBlock;
         private static readonly int EmissionColorID = Shader.PropertyToID("_EmissionColor");
+        private ulong _networkId;
 
         private void Awake()
         {
             _propBlock = new MaterialPropertyBlock();
         }
 
+        public void SetNetworkId(ulong networkId)
+        {
+            _networkId = networkId;
+        }
+
+        #region IHighlightable Implementation
         public void OnHighlight()
         {            
             _renderer.GetPropertyBlock(_propBlock);
@@ -46,21 +49,10 @@ namespace PanicKitchen.Stations
         #endregion
 
 
-        public event Action<IHoldable> ItemReceived;
-
         #region ICarrier Implementation
-
         public ulong NetworkId => _networkId; //ID của client đang cầm vật phẩm
-        public bool IsCarrying => false;  //Kiểm tra xem Carrier có đang cầm vật phẩm hay không
         public IHoldable CarryingItem => null; //Lấy vật phẩm đang được cầm bởi Carrier
-        public bool CanGiveItem => false; //TrashCan không đưa vật phẩm cho người chơi
-        public IHoldable ItemToGive => null; //TrashCan không đưa vật phẩm cho người chơi
-        public bool IsBeingDisable => false;
 
-
-        [SerializeField] private Transform _holdPoint;
-        private ulong _networkId;
-        private IHoldable _carryingItem;
         public Transform GetHoldPoint()
         {
             return _holdPoint;
@@ -80,11 +72,6 @@ namespace PanicKitchen.Stations
 
             //Thông báo đã nhận item để network xóa
             ItemReceived.Invoke(holdable);
-        }
-
-        public void Server_DropItem()
-        {
-            Debug.LogError("TrashCan không thể thả vật phẩm");
         }
 
         public Transform Transform => transform; //Lấy transform của Carrier

@@ -15,7 +15,6 @@ namespace PanicKitchen.NetworkGameplay
         [SerializeField] private Transform _holdPoint;
         
         private ulong _networkId;
-        private IHoldable _carryingItem;
 
         void Awake()
         {
@@ -39,11 +38,7 @@ namespace PanicKitchen.NetworkGameplay
         #region ICarrier Implementation
 
         public ulong NetworkId => _networkId; //ID của client đang cầm vật phẩm
-        public bool IsCarrying => false;  //Kiểm tra xem Carrier có đang cầm vật phẩm hay không
         public IHoldable CarryingItem => null; //Lấy vật phẩm đang được cầm bởi Carrier
-        public bool CanGiveItem => false; //Kiểm tra xem Carrier có thể đưa vật phẩm hay không
-        public IHoldable ItemToGive => null; //Lấy vật phẩm từ Carrier
-        public bool IsBeingDisable => false;
         public Transform Transform => transform; //Lấy transform của Carrier
         public Transform GetHoldPoint()
         {
@@ -76,11 +71,6 @@ namespace PanicKitchen.NetworkGameplay
             }
 
             else Debug.Log("DeliveryCounterNetworkAdapter: Server_CarryItem called, but this counter does not support carrying items.");
-        }
-
-        public void Server_DropItem()
-        {
-            Debug.Log("DeliveryCounterNetworkAdapter: Server_DropItem called, but this counter does not support dropping items.");
         }
         #endregion
 

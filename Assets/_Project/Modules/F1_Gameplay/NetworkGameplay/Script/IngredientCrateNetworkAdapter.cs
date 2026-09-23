@@ -7,11 +7,15 @@ using UnityEngine;
 
 namespace PanicKitchen.Network.Gameplay
 {
-    public class IngredientCrateNetworkAdapter : NetworkBehaviour, ICarrier
+    public class IngredientCrateNetworkAdapter : NetworkBehaviour, ICarrier, IDropper
     {
         [SerializeField] private IngredientCrate _ingredientCrate;
         [SerializeField] private int _initialPoolSize = 10;
         [SerializeField] private Transform _holdPoint;
+
+        private IHoldable _carryingItem;
+        private ulong _networkId;
+
         public override void OnNetworkSpawn()
         {
             base.OnNetworkSpawn();
@@ -41,24 +45,25 @@ namespace PanicKitchen.Network.Gameplay
             }
         }
 
+        private IHoldable GetItemToDrop()
+        {
+            if (_carryingItem != null)
+            {
+                return _carryingItem;
+            }
+            else
+            {
+                GameObject obj = NetworkItemSpawner.Instance.Server_SpawnItem(_ingredientCrate.IngredientData.rawPrefab, _holdPoint.position, _holdPoint.rotation);
+                Server_CarryItem(obj.GetComponent<IHoldable>());
+                return _carryingItem;
+            }
+        }
+
         #region ICarrier Implementation
-
         public ulong NetworkId => _networkId;
-
-        public bool IsCarrying => _carryingItem != null;
-
         public IHoldable CarryingItem => _carryingItem;
-
-        public bool CanGiveItem => true;    //Thùng này có thể spawn vật phẩm
-        public bool IsBeingDisable => false;
-
-        public IHoldable ItemToGive => GetItemToGive();
         public Transform GetHoldPoint() => _holdPoint;
-
         public Transform Transform => transform;
-
-        private IHoldable _carryingItem;
-        private ulong _networkId;
         
         public bool CanCarry(IHoldable holdable)
         {
@@ -90,6 +95,12 @@ namespace PanicKitchen.Network.Gameplay
             holdable.GetTransform().localRotation = Quaternion.identity;
         }
 
+        #endregion
+
+        #region IDropper Implementation
+        public bool CanDropItem => true;    //Thùng này có thể spawn vật phẩm
+        public IHoldable ItemToDrop => GetItemToDrop();
+
         public void Server_DropItem()
         {
             if(_carryingItem == null) return;
@@ -97,20 +108,6 @@ namespace PanicKitchen.Network.Gameplay
             // Gỡ transform khỏi điểm giữ đồ của Carrier
             _carryingItem.GetTransform().SetParent(null);
             _carryingItem = null;
-        }
-
-        private IHoldable GetItemToGive()
-        {
-            if (_carryingItem != null)
-            {
-                return _carryingItem;
-            }
-            else
-            {
-                GameObject obj = NetworkItemSpawner.Instance.Server_SpawnItem(_ingredientCrate.IngredientData.rawPrefab, _holdPoint.position, _holdPoint.rotation);
-                Server_CarryItem(obj.GetComponent<IHoldable>());
-                return _carryingItem;
-            }
         }
 
         #endregion

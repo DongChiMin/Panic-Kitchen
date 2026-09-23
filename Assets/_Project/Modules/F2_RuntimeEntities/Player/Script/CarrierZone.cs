@@ -124,7 +124,8 @@ namespace PanicKitchen.Player
             {
                 for(int i = 0; i < carrierItemsInZone.Count; i++)
                 {
-                    if(carrierItemsInZone[i] != null && !carrierItemsInZone[i].IsBeingDisable)
+                    // if(carrierItemsInZone[i] != null && !carrierItemsInZone[i].IsBeingDisable)
+                    if(carrierItemsInZone[i] != null)
                     {
                         return carrierItemsInZone[i];
                     }

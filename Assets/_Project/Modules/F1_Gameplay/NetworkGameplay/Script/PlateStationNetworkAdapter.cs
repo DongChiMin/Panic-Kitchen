@@ -1,5 +1,3 @@
-
-
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -11,7 +9,7 @@ using UnityEngine;
 
 namespace PanicKitchen.NetworkGameplay
 {
-    public class PlateStationNetworkAdapter : NetworkBehaviour, ICarrier
+    public class PlateStationNetworkAdapter : NetworkBehaviour, ICarrier, IDropper
     {
         [SerializeField] private PlateNetworkAdapter _platePrefab;
         [SerializeField] private LevelSO _levelSO;
@@ -75,13 +73,8 @@ namespace PanicKitchen.NetworkGameplay
         }
 
         #region ICarrier Implementation
-
         public ulong NetworkId => _networkId; //ID của client đang cầm vật phẩm
-        public bool IsCarrying => _carryingItem.Count > 0;  //Kiểm tra xem Carrier có đang cầm vật phẩm hay không
         public IHoldable CarryingItem => _carryingItem.Count > 0 ? _carryingItem.Peek() : null; //Lấy vật phẩm đang được cầm bởi Carrier
-        public bool CanGiveItem => _carryingItem.Count > 0; //Kiểm tra xem Carrier có thể đưa vật phẩm hay không
-        public IHoldable ItemToGive => _carryingItem.Count > 0 ? _carryingItem.Peek() : null; //Lấy vật phẩm từ Carrier
-        public bool IsBeingDisable => false;
         public Transform Transform => transform; //Lấy transform của Carrier
         public Transform GetHoldPoint()
         {
@@ -104,7 +97,12 @@ namespace PanicKitchen.NetworkGameplay
             holdable.GetTransform().localPosition = Vector3.zero + _holdPoint.localPosition + offset * Vector3.up;
             holdable.GetTransform().localRotation = Quaternion.identity;
         }
+        #endregion
 
+        #region IDropper Implementation
+        public bool CanDropItem => _carryingItem.Count > 0; //Kiểm tra xem Carrier có thể đưa vật phẩm hay không
+        public IHoldable ItemToDrop => _carryingItem.Count > 0 ? _carryingItem.Peek() : null; //Lấy vật phẩm từ Carrier
+        
         public void Server_DropItem()
         {
             if (_carryingItem.Count > 0)

@@ -47,7 +47,6 @@ namespace PanicKitchen.Player
                 if (!holdableItemsInZone.Contains(holdableItem))
                 {
                     holdableItemsInZone.Add(holdableItem);
-                    holdableItem.OnDespawn += OnHoldableDespawned;
                     RefreshIHoldable();
 
                     #if UNITY_EDITOR
@@ -66,8 +65,7 @@ namespace PanicKitchen.Player
             {
                 if (holdableItemsInZone.Contains(holdableItem))
                 {
-                    holdableItemsInZone.Remove(holdableItem);
-                    holdableItem.OnDespawn -= OnHoldableDespawned;                    
+                    holdableItemsInZone.Remove(holdableItem);                 
                     RefreshIHoldable();
 
                     #if UNITY_EDITOR
@@ -126,7 +124,7 @@ namespace PanicKitchen.Player
         {
             for (int i = 0; i < holdableItemsInZone.Count; i++)
             {
-                if (holdableItemsInZone[i] != null && holdableItemsInZone[i].CanBePickedUp(0)) // Thay 0 bằng clientId nếu cần
+                if (holdableItemsInZone[i] != null)
                 {
                     return holdableItemsInZone[i];
                 }
@@ -154,29 +152,6 @@ namespace PanicKitchen.Player
             else
             {
                 Debug.LogWarning($"CurrentHoldable {(_currentHoldable as MonoBehaviour)?.name} does not implement IHighlightable.");
-            }
-        }
-
-        private void OnHoldableDespawned(IHoldable holdable)
-        {
-            holdable.OnDespawn -= OnHoldableDespawned;
-
-            if(_currentHoldable == holdable)
-            {
-                _currentHoldable = null;
-            }
-            if (holdableItemsInZone.Contains(holdable))
-            {
-                holdableItemsInZone.Remove(holdable);
-
-                #if UNITY_EDITOR
-                if (holdable.GetTransform() != null)
-                {
-                    _debugHoldableObjectsInZone.Remove(holdable.GetTransform().gameObject);
-                }
-                #endif
-
-                RefreshIHoldable();
             }
         }
     }
