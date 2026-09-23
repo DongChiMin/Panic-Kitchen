@@ -43,9 +43,10 @@ GameObject:
   - component: {fileID: 6072818808939551807}
   - component: {fileID: 6018611490165004141}
   - component: {fileID: 5413199564829472746}
-  - component: {fileID: 552086954021253711}
   - component: {fileID: 1026384852674812287}
+  - component: {fileID: 552086954021253711}
   - component: {fileID: 3524004819513125042}
+  - component: {fileID: 7607767898368768384}
   m_Layer: 14
   m_Name: CounterTop
   m_TagString: Untagged
@@ -143,20 +144,6 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1, y: 1, z: 1}
   m_Center: {x: 0, y: 0, z: 0}
---- !u!114 &552086954021253711
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3980179496706407268}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 1c059bb72d6b6a640bd5a2ddfcde47d6, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  _renderer: {fileID: 6018611490165004141}
-  _highlightColor: {r: 0.3, g: 0.24705885, b: 0, a: 1}
 --- !u!114 &1026384852674812287
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -182,6 +169,20 @@ MonoBehaviour:
   AutoObjectParentSync: 1
   SyncOwnerTransformWhenParented: 1
   AllowOwnerToParent: 0
+--- !u!114 &552086954021253711
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3980179496706407268}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1c059bb72d6b6a640bd5a2ddfcde47d6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _renderer: {fileID: 6018611490165004141}
+  _highlightColor: {r: 0.3, g: 0.24705885, b: 0, a: 1}
 --- !u!114 &3524004819513125042
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -194,4 +195,20 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 55e3e22131f5ca444b9d4dfb3642d056, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  ShowTopMostFoldoutHeaderGroup: 1
   _holdPoint: {fileID: 5537649532575678559}
+--- !u!114 &7607767898368768384
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3980179496706407268}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9235ac4d803a1a748995074aba9d4dbd, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  ShowTopMostFoldoutHeaderGroup: 1
+  _isSpawn: 0
+  _platePrefab: {fileID: 1602332835991633707, guid: 8f3836e7f3381734ba2c6588b1afe132, type: 3}
