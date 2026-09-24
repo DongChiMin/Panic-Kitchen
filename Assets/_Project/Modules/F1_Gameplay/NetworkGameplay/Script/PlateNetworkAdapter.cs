@@ -13,6 +13,8 @@ namespace PanicKitchen.Network.Gameplay
     public class PlateNetworkAdapter : NetworkBehaviour, IHoldable, ICarrier, IDropper
     {
         #region Properties and Fields
+        public bool IsDirty => _isDirty.Value;
+
         [Header("References")]
         [SerializeField] private Transform _holdPoint;
         [SerializeField] private IngredientDatabaseSO _ingredientDatabase;
@@ -23,6 +25,7 @@ namespace PanicKitchen.Network.Gameplay
         [SerializeField] private Dish _dishVisual;
         [SerializeField] private List<IngredientRequirement> _carryingItemsDebug;
         
+        private NetworkVariable<bool> _isDirty = new NetworkVariable<bool>(false, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
         private NetworkList<IngredientRequirementNet> _carryingItemsNet;
         private NetworkVariable<NetworkObjectReference> _carrierRef = new NetworkVariable<NetworkObjectReference>(default, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
         private ulong _networkId;
@@ -49,6 +52,7 @@ namespace PanicKitchen.Network.Gameplay
             }
 
             _carrierRef.OnValueChanged += OnCarrierChanged;
+            _isDirty.OnValueChanged += OnDirtyStateChanged;
             PlateManager.Instance.RegisterPlate(this);
 
             //Xử lý nguyên liệu
@@ -67,6 +71,7 @@ namespace PanicKitchen.Network.Gameplay
         {
             base.OnNetworkDespawn();
             _carrierRef.OnValueChanged -= OnCarrierChanged;
+            _isDirty.OnValueChanged -= OnDirtyStateChanged;
 
             //Xử lý nguyên liệu
             _carryingItemsNet.OnListChanged -= OnCarryingItemsChanged;
@@ -75,6 +80,16 @@ namespace PanicKitchen.Network.Gameplay
         public void Init(LevelSO levelData)
         {
             _availableRecipes = levelData.availableRecipes;
+        }
+
+        public void SetDirty()
+        {
+            _isDirty.Value = true;
+        }
+
+        public void SetClean()
+        {
+            _isDirty.Value = false;
         }
 
         /// <summary>
@@ -172,6 +187,14 @@ namespace PanicKitchen.Network.Gameplay
                 // Nếu vật phẩm bị thả, bật physics và collider
                 _plate.Rigidbody.isKinematic = false;
                 _plate.Collider.enabled = true;
+            }
+        }
+
+        private void OnDirtyStateChanged(bool previousValue, bool newValue)
+        {
+            if (newValue)
+            {
+                _plate.SetDirty();
             }
         }
         #endregion

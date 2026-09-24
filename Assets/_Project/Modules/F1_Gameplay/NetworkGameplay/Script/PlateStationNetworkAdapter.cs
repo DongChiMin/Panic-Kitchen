@@ -53,14 +53,19 @@ namespace PanicKitchen.NetworkGameplay
         {
             yield return new WaitForSeconds(delay);
 
-            //TODO: Dirty Plate logic
-            // if (_plateBeDirty)
-            // {
-            //     plate.SetDirty();
-            // }
-
             GameObject obj = NetworkItemSpawner.Instance.Server_SpawnItem(_platePrefab.gameObject, transform.position, transform.rotation);
+            PlateNetworkAdapter newPlate = obj.GetComponent<PlateNetworkAdapter>();
             IHoldable holdable = obj.GetComponent<IHoldable>();
+
+            if(newPlate != null)
+            {
+                newPlate.SetDirty();
+            }
+            else
+            {
+                Debug.LogWarning($"PlateStationNetworkAdapter: The spawned object does not have a PlateNetworkAdapter component.");
+            }
+ 
             if (holdable != null)
             {
                 Server_CarryItem(holdable);
@@ -69,7 +74,7 @@ namespace PanicKitchen.NetworkGameplay
             else
             {
                 Debug.LogWarning($"PlateStationNetworkAdapter: The spawned object does not have an IHoldable component.");
-            } 
+            }
         }
 
         #region ICarrier Implementation

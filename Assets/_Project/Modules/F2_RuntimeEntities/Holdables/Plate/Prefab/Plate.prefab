@@ -34,7 +34,7 @@ Transform:
   m_GameObject: {fileID: 1338130984469261794}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 3.08071, y: 1.413, z: 0.27858}
+  m_LocalPosition: {x: 0, y: 0.90000004, z: 0}
   m_LocalScale: {x: 1, y: 0.05, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -53,7 +53,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  GlobalObjectIdHash: 927228025
+  GlobalObjectIdHash: 1089017926
   InScenePlacedSourceGlobalObjectIdHash: 0
   DeferredDespawnTick: 0
   Ownership: 1
@@ -246,6 +246,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   _rigidbody: {fileID: 4562006196043397719}
   _collider: {fileID: 4742775379811376420}
+  _dirtyColor: {r: 0.8962264, g: 0.5928948, b: 0.47770557, a: 1}
+  _cleanColor: {r: 1, g: 1, b: 1, a: 1}
   _renderer: {fileID: 4657709465177420579}
   _highlightColor: {r: 0.3, g: 0.25000003, b: 0, a: 1}
 --- !u!114 &1602332835991633707
@@ -265,7 +267,6 @@ MonoBehaviour:
   _ingredientDatabase: {fileID: 11400000, guid: b5ac5c300febbca44b6d2da3dc71b8d2, type: 2}
   _plate: {fileID: 3898187719585810377}
   _availableRecipes: []
-  _isBeingDisable: 0
   _dishVisual: {fileID: 0}
   _carryingItemsDebug: []
 --- !u!1 &8248098775091985962
