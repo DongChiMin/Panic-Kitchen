@@ -6,10 +6,11 @@ using UnityEngine.UI;
 
 namespace PanicKitchen.Holdable
 {
-    public class PotIngredientUI : MonoBehaviour
+    public class IngredientCarrierUI : MonoBehaviour
     {
         [SerializeField] private List<Image> _placeholderUI;
         [SerializeField] private Sprite _defaultPlaceholderSprite;
+        [SerializeField] private int _defaultPlaceholderCount = 1;
 
         [Header("DEBUG")]
         [SerializeField] private List<DishSO> _availableRecipes;
@@ -20,7 +21,7 @@ namespace PanicKitchen.Holdable
             _availableRecipes.Sort((a, b) => b.requiredIngredients.Count.CompareTo(a.requiredIngredients.Count));
 
             //Ẩn tất cả các placeholder UI ban đầu
-            TogglePlaceholderByQuantity(1);
+            TogglePlaceholderByQuantity(_defaultPlaceholderCount);
         }
 
         public void ToggleUI(bool isActive)
@@ -33,7 +34,7 @@ namespace PanicKitchen.Holdable
             //Nếu không có nguyên liệu nào, hiển thị placeholder mặc định
             if(ingredients == null || ingredients.Count == 0)
             {
-                TogglePlaceholderByQuantity(1);
+                TogglePlaceholderByQuantity(_defaultPlaceholderCount);
                 return;
             }
 

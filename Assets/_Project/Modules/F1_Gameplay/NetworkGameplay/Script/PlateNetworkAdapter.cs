@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using PanicKitchen.Core;
 using PanicKitchen.Gameplay;
+using PanicKitchen.Holdable;
 using PanicKitchen.Item;
 using PanicKitchen.Player;
 using PanicKitchen.Stations;
@@ -19,6 +20,7 @@ namespace PanicKitchen.Network.Gameplay
         [SerializeField] private Transform _holdPoint;
         [SerializeField] private IngredientDatabaseSO _ingredientDatabase;
         [SerializeField] private Plate _plate;
+        [SerializeField] private IngredientCarrierUI _plateIngredientUI;
 
         [Header("Debug")]
         [SerializeField] private List<DishSO> _availableRecipes;
@@ -80,6 +82,8 @@ namespace PanicKitchen.Network.Gameplay
         public void Init(LevelSO levelData)
         {
             _availableRecipes = levelData.availableRecipes;
+            _plateIngredientUI.gameObject.SetActive(true);
+            _plateIngredientUI.Init(levelData);
         }
 
         public void SetDirty()
@@ -140,6 +144,7 @@ namespace PanicKitchen.Network.Gameplay
             {
                 if (_dishVisual != null)
                 {
+                    _plateIngredientUI.UpdateIngredientUI(localList);
                     LocalItemSpawner.Instance.Local_DespawnItem(_dishVisual.gameObject);
                     _dishVisual = null;
                 }
@@ -168,6 +173,7 @@ namespace PanicKitchen.Network.Gameplay
                     return;
                 }
             }
+            _plateIngredientUI.UpdateIngredientUI(localList);
 
             //Yêu cầu cập nhật lại hình ảnh dựa theo danh sách nguyên liệu hiện có trên đĩa
             _dishVisual.RefreshVisual(localList);

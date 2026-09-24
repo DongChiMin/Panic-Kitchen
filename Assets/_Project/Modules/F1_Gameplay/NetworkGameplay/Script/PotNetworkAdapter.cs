@@ -13,7 +13,7 @@ namespace PanicKitchen.Network.Gameplay
     {
         public bool IsCarrying => _carryingItemsNet.Count > 0;
         [SerializeField] private Pot _pot;
-        [SerializeField] private PotIngredientUI _potIngredientUI;
+        [SerializeField] private IngredientCarrierUI _plateIngredientUI;
         [SerializeField] private IngredientDatabaseSO _ingredientDatabase;
         [SerializeField] private Renderer _potLiquid;
         [Header("Debug")]
@@ -51,8 +51,8 @@ namespace PanicKitchen.Network.Gameplay
         public void Init(LevelSO levelData)
         {
             _availableRecipes = levelData.availableRecipes;
-            _potIngredientUI.gameObject.SetActive(true);
-            _potIngredientUI.Init(levelData);
+            _plateIngredientUI.gameObject.SetActive(true);
+            _plateIngredientUI.Init(levelData);
         }
 
         private void HandleCarrierChanged(NetworkObjectReference previousCarrier, NetworkObjectReference newCarrier)
@@ -95,7 +95,7 @@ namespace PanicKitchen.Network.Gameplay
             // Nếu không có nguyên liệu nào, xóa visual hiện tại
             if (localList.Count == 0)
             {
-                _potIngredientUI.UpdateIngredientUI(localList);
+                _plateIngredientUI.UpdateIngredientUI(localList);
                 _potLiquid.gameObject.SetActive(false);
                 return;
             }
@@ -105,7 +105,7 @@ namespace PanicKitchen.Network.Gameplay
             _potLiquid.material.color = GetAverageColor(localList);
 
             // Cập nhật UI hiển thị nguyên liệu trong nồi
-            _potIngredientUI.UpdateIngredientUI(localList);
+            _plateIngredientUI.UpdateIngredientUI(localList);
         }
 
         private Color GetAverageColor(List<IngredientRequirement> ingredients)
