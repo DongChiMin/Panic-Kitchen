@@ -41,6 +41,13 @@ namespace PanicKitchen.NetworkGameplay
                 return true;
             }
 
+            //Nếu trên bề mặt đang có nồi, và player gửi nguyên liệu vào nồi -> có thể carry
+            PotNetworkAdapter potAdapter = _carryingItem?.GetTransform().GetComponent<PotNetworkAdapter>();
+            if(potAdapter != null && potAdapter.CanCarry(holdable))
+            {
+                return true;
+            }
+
             return _carryingItem == null; //Chỉ cho phép đặt vật phẩm lên nếu Trên Counter chưa có vật phẩm nào
         }
 
@@ -54,8 +61,15 @@ namespace PanicKitchen.NetworkGameplay
                 return;
             }
 
-            //Nếu không, gắn holdable lên Counter
+            //Nếu trên bề mặt đang có nồi, và player gửi nguyên liệu vào nồi
+            PotNetworkAdapter potAdapter = _carryingItem?.GetTransform().GetComponent<PotNetworkAdapter>();
+            if(potAdapter != null && potAdapter.CanCarry(holdable))
+            {
+                potAdapter.Server_CarryItem(holdable);
+                return;
+            }
 
+            //Nếu không, gắn holdable lên Counter
             _carryingItem = holdable;
 
             //Gắn transform vào điểm giữ đồ của Carrier

@@ -30,6 +30,13 @@ namespace PanicKitchen.Holdable
 
         public void UpdateIngredientUI(List<IngredientRequirement> ingredients)
         {
+            //Nếu không có nguyên liệu nào, hiển thị placeholder mặc định
+            if(ingredients == null || ingredients.Count == 0)
+            {
+                TogglePlaceholderByQuantity(1);
+                return;
+            }
+
             //1. Xác định công thức đầu tiên khớp với danh sách nguyên liệu hiện tại
             DishSO matchingRecipe = null;
             foreach (var recipe in _availableRecipes)
@@ -75,14 +82,13 @@ namespace PanicKitchen.Holdable
         {
             for(int i = 0; i < _placeholderUI.Count; i++)
             {
+                _placeholderUI[i].sprite = _defaultPlaceholderSprite;
                 if(i < quantity)
                 {
-                    _defaultPlaceholderSprite = _placeholderUI[i].sprite;
                     _placeholderUI[i].gameObject.SetActive(true);
                 }
                 else
                 {
-                    _placeholderUI[i].sprite = _defaultPlaceholderSprite;
                     _placeholderUI[i].gameObject.SetActive(false);
                 }
             }

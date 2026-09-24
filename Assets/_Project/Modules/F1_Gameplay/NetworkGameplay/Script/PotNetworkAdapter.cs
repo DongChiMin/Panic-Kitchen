@@ -9,8 +9,9 @@ using UnityEngine;
 
 namespace PanicKitchen.Network.Gameplay
 {
-    public class PotNetworkAdapter : NetworkBehaviour, IHoldable, ICarrier
+    public class PotNetworkAdapter : NetworkBehaviour, IHoldable, ICarrier, IDropper
     {
+        public bool IsCarrying => _carryingItemsNet.Count > 0;
         [SerializeField] private Pot _pot;
         [SerializeField] private PotIngredientUI _potIngredientUI;
         [SerializeField] private IngredientDatabaseSO _ingredientDatabase;
@@ -50,6 +51,7 @@ namespace PanicKitchen.Network.Gameplay
         public void Init(LevelSO levelData)
         {
             _availableRecipes = levelData.availableRecipes;
+            _potIngredientUI.gameObject.SetActive(true);
             _potIngredientUI.Init(levelData);
         }
 
@@ -93,7 +95,7 @@ namespace PanicKitchen.Network.Gameplay
             // Nếu không có nguyên liệu nào, xóa visual hiện tại
             if (localList.Count == 0)
             {
-                _potIngredientUI.ToggleUI(false);
+                _potIngredientUI.UpdateIngredientUI(localList);
                 _potLiquid.gameObject.SetActive(false);
                 return;
             }
@@ -103,7 +105,6 @@ namespace PanicKitchen.Network.Gameplay
             _potLiquid.material.color = GetAverageColor(localList);
 
             // Cập nhật UI hiển thị nguyên liệu trong nồi
-            _potIngredientUI.ToggleUI(true);
             _potIngredientUI.UpdateIngredientUI(localList);
         }
 
@@ -204,6 +205,16 @@ namespace PanicKitchen.Network.Gameplay
         {
             Debug.LogWarning("PlateNetworkAdapter does not support GetHoldPoint. Use Server_DropSpecificItem instead.");
             return null;
+        }
+        #endregion
+
+        #region IDropper Implementation
+        public bool CanDropItem => false;    //Có thể bỏ món khi tương tác với thùng rác
+        public IHoldable ItemToDrop => null;
+
+        public void Server_DropItem()
+        {
+            _carryingItemsNet.Clear();
         }
         #endregion
     }

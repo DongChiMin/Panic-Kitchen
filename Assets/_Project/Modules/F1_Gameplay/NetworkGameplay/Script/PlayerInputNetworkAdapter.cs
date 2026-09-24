@@ -143,6 +143,7 @@ namespace PanicKitchen.Network.Gameplay
             //Xử lý logic
             ObjectDetector objectDetector = _playerActionNetwork.ObjectDetector;
             PlateNetworkAdapter plateNetworkAdapter = _playerActionNetwork.CarryingItem?.GetTransform().GetComponent<PlateNetworkAdapter>();               
+            PotNetworkAdapter potNetworkAdapter = _playerActionNetwork.CarryingItem?.GetTransform().GetComponent<PotNetworkAdapter>();
             IHoldable holdable = objectDetector.HighlightObject?.GetComponent<IHoldable>();
             ICarrier carrier = objectDetector.HighlightObject?.GetComponent<ICarrier>();
             IDropper dropper = objectDetector.HighlightObject?.GetComponent<IDropper>();
@@ -172,6 +173,26 @@ namespace PanicKitchen.Network.Gameplay
                     {
                         //plate thả item
                         if(plateNetworkAdapter.IsCarrying) plateNetworkAdapter.Server_DropItem();
+                        return;
+                    }
+
+                    //Nếu đang cầm pot và trên carrier có nguyên liệu nấu được -> ghép món
+                    if(potNetworkAdapter != null && itemOnCarrier != null && potNetworkAdapter.CanCarry(itemOnCarrier) && dropper != null)
+                    {
+                        //carrier Thả item
+                        dropper?.Server_DropItem();
+
+                        //pot nhận item
+                        potNetworkAdapter.Server_CarryItem(itemOnCarrier);
+
+                        return;
+                    }
+
+                    //Nếu đang cầm Pot có nguyên liệu và carrier là thùng rác -> xóa nguyên liệu, giữ lại Pot
+                    if(potNetworkAdapter != null && trashCanAdapter != null)
+                    {
+                        //pot thả item
+                        if(potNetworkAdapter.IsCarrying) potNetworkAdapter.Server_DropItem();
                         return;
                     }
 
@@ -223,6 +244,14 @@ namespace PanicKitchen.Network.Gameplay
             {
                 //plate nhận item
                 plateNetworkAdapter.Server_CarryItem(holdable);
+                return;
+            }
+
+            //Nếu đang cầm nồi và trên mặt đất là nguyên liệu có thể nấu được -> ghép món
+            if (potNetworkAdapter != null && holdable != null && potNetworkAdapter.CanCarry(holdable))
+            {
+                //pot nhận item
+                potNetworkAdapter.Server_CarryItem(holdable);
                 return;
             }
 
