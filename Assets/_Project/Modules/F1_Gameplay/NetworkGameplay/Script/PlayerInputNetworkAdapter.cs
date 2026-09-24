@@ -148,7 +148,6 @@ namespace PanicKitchen.Network.Gameplay
             IDropper dropper = objectDetector.HighlightObject?.GetComponent<IDropper>();
 
             //Nếu đang đứng gần một carrier thì ưu tiên tương tác với carrier trước
-            Debug.Log("carrier: " + carrier);
             if (carrier != null)
             {
                 //Nếu cầm đồ
@@ -227,8 +226,6 @@ namespace PanicKitchen.Network.Gameplay
                 return;
             }
 
-
-            Debug.Log("holdable: " + holdable);
             //Nếu đang cầm đồ --> thực hiện thả đồ
             if (_playerActionNetwork.CarryingItem != null)
             {
@@ -239,7 +236,6 @@ namespace PanicKitchen.Network.Gameplay
                 return;
             }
 
-            Debug.Log("holdable: " + holdable);
             //Nếu không cầm đồ -> cầm đồ gần nhất trong tầm tương tác
             if (holdable != null)
             {
