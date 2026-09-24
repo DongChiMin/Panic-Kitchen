@@ -1,0 +1,92 @@
+using System.Collections.Generic;
+using PanicKitchen.Core;
+using PanicKitchen.Item;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace PanicKitchen.Holdable
+{
+    public class PotIngredientUI : MonoBehaviour
+    {
+        [SerializeField] private List<Image> _placeholderUI;
+        [SerializeField] private Sprite _defaultPlaceholderSprite;
+
+        [Header("DEBUG")]
+        [SerializeField] private List<DishSO> _availableRecipes;
+        
+        public void Init(LevelSO levelData)
+        {
+            _availableRecipes = levelData.availableRecipes;
+            _availableRecipes.Sort((a, b) => b.requiredIngredients.Count.CompareTo(a.requiredIngredients.Count));
+
+            //Ẩn tất cả các placeholder UI ban đầu
+            TogglePlaceholderByQuantity(1);
+        }
+
+        public void ToggleUI(bool isActive)
+        {
+            gameObject.SetActive(isActive);
+        }
+
+        public void UpdateIngredientUI(List<IngredientRequirement> ingredients)
+        {
+            //1. Xác định công thức đầu tiên khớp với danh sách nguyên liệu hiện tại
+            DishSO matchingRecipe = null;
+            foreach (var recipe in _availableRecipes)
+            {
+                if (recipe.IsDishMatch(ingredients))
+                {
+                    matchingRecipe = recipe;
+                    break;
+                }
+            }
+
+            //2. Hiện thị placeholder theo số luọng
+            // Nếu tìm thấy công thức khớp, cập nhật UI dựa trên số lượng nguyên liệu yêu cầu
+            if(matchingRecipe != null)
+            {
+                TogglePlaceholderByQuantity(matchingRecipe.requiredIngredients.Count);
+            }
+            //Nếu không, hiển thị số placeholder dựa theo món yêu cầu nhiều nguyên liệu nhất
+            else
+            {
+                int maxIngredients = 0;
+                foreach (var recipe in _availableRecipes)
+                {
+                    if (recipe.requiredIngredients.Count > maxIngredients)
+                    {
+                        maxIngredients = recipe.requiredIngredients.Count;
+                    }
+                }
+                TogglePlaceholderByQuantity(maxIngredients);
+            }
+
+            //3. Điền các nguyên liệu đang có vào placeholder UI
+            for(int i = 0; i < _placeholderUI.Count; i++)
+            {
+                if(i < ingredients.Count)
+                {
+                    _placeholderUI[i].sprite = ingredients[i].ingredient.Icon;
+                }
+            }
+        }
+
+        public void TogglePlaceholderByQuantity(int quantity)
+        {
+            for(int i = 0; i < _placeholderUI.Count; i++)
+            {
+                if(i < quantity)
+                {
+                    _defaultPlaceholderSprite = _placeholderUI[i].sprite;
+                    _placeholderUI[i].gameObject.SetActive(true);
+                }
+                else
+                {
+                    _placeholderUI[i].sprite = _defaultPlaceholderSprite;
+                    _placeholderUI[i].gameObject.SetActive(false);
+                }
+            }
+        }
+
+    }
+}

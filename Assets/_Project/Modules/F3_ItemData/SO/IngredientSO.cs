@@ -16,7 +16,8 @@ namespace PanicKitchen.Item
         [Header("Basic Info")]
         public string IngredientId;
         public string ingredientName;
-        public Sprite icon;
+        public Color Color;
+        public Sprite Icon;
 
         [Header("Visual Prefabs")]
         public GameObject rawPrefab;      // Mesh củ cà chua nguyên quả
