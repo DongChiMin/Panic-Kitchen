@@ -115,9 +115,6 @@ namespace PanicKitchen.Player
                 var collider = _collidersBuffer[i];
                 if (collider == null) continue;
 
-                // Đảm bảo đối tượng có chứa component ICarrier
-                if (!collider.TryGetComponent(out ICarrier carrier)) continue;
-
                 _debugCarrierObjectsInZone.Add(collider.gameObject);
             }
 
