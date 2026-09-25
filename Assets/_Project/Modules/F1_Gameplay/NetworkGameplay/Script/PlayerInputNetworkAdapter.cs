@@ -176,6 +176,10 @@ namespace PanicKitchen.Network.Gameplay
                         return;
                     }
 
+                    //TODO: Nếu đang cầm plate trống và carrier là nồi -> thử lấy món từ nồi
+
+                    //TODO: Nếu đang cầm plate trống và trên carrier có nồi -> thử lấy món từ nồi
+
                     //Nếu đang cầm pot và trên carrier có nguyên liệu nấu được -> ghép món
                     if(potNetworkAdapter != null && itemOnCarrier != null && potNetworkAdapter.CanCarry(itemOnCarrier) && dropper != null)
                     {
@@ -195,6 +199,10 @@ namespace PanicKitchen.Network.Gameplay
                         if(potNetworkAdapter.IsCarrying) potNetworkAdapter.Server_DropItem();
                         return;
                     }
+
+                    //TODO: Nếu đang cầm Pot có món ăn và carrier là đĩa -> thử trút món ra đĩa
+
+                    //TODO: Nếu đang cầm Pot có món ăn và trên carrier có đĩa -> thử trút món ra đĩa
 
                     //Nếu đang cầm đồ khác -> thử đặt đồ lên
                     IHoldable itemToGive = _playerActionNetwork.CarryingItem;

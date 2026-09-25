@@ -37,6 +37,7 @@ namespace PanicKitchen.Network.Gameplay
             _carrierRef.OnValueChanged += HandleCarrierChanged;
             _carryingItemsNet.OnListChanged += HandleCarryingItemsChanged;
             _cookingProgress.OnValueChanged += HandleCookingStateChanged;
+            _potLogic.OnCookCompleted += Server_HandleCookComplete;
 
             PotManager.Instance.RegisterPot(this);
         }
@@ -48,6 +49,7 @@ namespace PanicKitchen.Network.Gameplay
             _carrierRef.OnValueChanged -= HandleCarrierChanged;
             _carryingItemsNet.OnListChanged -= HandleCarryingItemsChanged;
             _cookingProgress.OnValueChanged -= HandleCookingStateChanged;
+            _potLogic.OnCookCompleted -= Server_HandleCookComplete;
         }
 
         public void Init(LevelSO levelData)
@@ -109,7 +111,12 @@ namespace PanicKitchen.Network.Gameplay
         private void HandleCarryingItemsChanged(NetworkListEvent<IngredientRequirementNet> changeEvent)
         {
             // Chuyển từ list id sang list đối tượng
-            RefreshCarryingItemList();
+            _carryingItemsLocal.Clear();
+            foreach (var item in _carryingItemsNet)
+            {
+                IngredientSO so = _ingredientDatabase.GetSOById(item.ingredientId.ToString());
+                _carryingItemsLocal.Add(new IngredientRequirement { ingredient = so, requiredState = item.requiredState });
+            }
             
             #if UNITY_EDITOR
             _carryingItemsDebug = _carryingItemsLocal;
@@ -123,7 +130,6 @@ namespace PanicKitchen.Network.Gameplay
         {
             bool isCooking = newValue.IsStarted;
 
-            RefreshCarryingItemList();
             if (isCooking)
             {
                 _potLogic.StartCooking(_carryingItemsLocal, newValue.StartTime, newValue.TotalTime, newValue.Progress);
@@ -134,13 +140,16 @@ namespace PanicKitchen.Network.Gameplay
             }
         }
 
-        private void RefreshCarryingItemList()
+        private void Server_HandleCookComplete()
         {
-            _carryingItemsLocal.Clear();
-            foreach (var item in _carryingItemsNet)
+            if(!IsServer) return;
+
+            //Set trạng thái nguyên liệu thành Cooked
+            for(int i = 0; i < _carryingItemsNet.Count; i++)
             {
-                IngredientSO so = _ingredientDatabase.GetSOById(item.ingredientId.ToString());
-                _carryingItemsLocal.Add(new IngredientRequirement { ingredient = so, requiredState = item.requiredState });
+                var item = _carryingItemsNet[i];
+                item.requiredState = PreparationState.Cooked;
+                _carryingItemsNet[i] = item;
             }
         }
 
