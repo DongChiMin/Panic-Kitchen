@@ -12,22 +12,22 @@ namespace PanicKitchen.Network.Gameplay
     public class PotNetworkAdapter : NetworkBehaviour, IHoldable, ICarrier, IDropper
     {
         public bool IsCarrying => _carryingItemsNet.Count > 0;
+        [Header("References")]
         [SerializeField] private Pot _pot;
-        [SerializeField] private IngredientCarrierUI _plateIngredientUI;
+        [SerializeField] private PotLogic _potLogic;
+        [SerializeField] private PotVisual _potVisual;
+
+        [Header("Pot Settings")]
         [SerializeField] private IngredientDatabaseSO _ingredientDatabase;
-        [SerializeField] private Renderer _potLiquid;
         [Header("Debug")]
         [SerializeField] private List<IngredientRequirement> _carryingItemsDebug;
-        [SerializeField] private List<DishSO> _availableRecipes;
 
+        private NetworkVariable<ProgressNet> _cookingProgress = new NetworkVariable<ProgressNet>(default, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        
         private NetworkVariable<NetworkObjectReference> _carrierRef = new NetworkVariable<NetworkObjectReference>(default, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
         private NetworkList<IngredientRequirementNet> _carryingItemsNet = new NetworkList<IngredientRequirementNet>(default, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
         private ulong _networkId;
-
-        void Awake()
-        {
-            _potLiquid.gameObject.SetActive(false);
-        }
+        [SerializeField] private List<IngredientRequirement> _carryingItemsLocal = new List<IngredientRequirement>();
 
         public override void OnNetworkSpawn()
         {
@@ -36,6 +36,7 @@ namespace PanicKitchen.Network.Gameplay
             _networkId = NetworkObjectId;
             _carrierRef.OnValueChanged += HandleCarrierChanged;
             _carryingItemsNet.OnListChanged += HandleCarryingItemsChanged;
+            _cookingProgress.OnValueChanged += HandleCookingStateChanged;
 
             PotManager.Instance.RegisterPot(this);
         }
@@ -46,13 +47,46 @@ namespace PanicKitchen.Network.Gameplay
         
             _carrierRef.OnValueChanged -= HandleCarrierChanged;
             _carryingItemsNet.OnListChanged -= HandleCarryingItemsChanged;
+            _cookingProgress.OnValueChanged -= HandleCookingStateChanged;
         }
 
         public void Init(LevelSO levelData)
         {
-            _availableRecipes = levelData.availableRecipes;
-            _plateIngredientUI.gameObject.SetActive(true);
-            _plateIngredientUI.Init(levelData);
+            _potVisual.Init(levelData);
+            _potLogic.Init(levelData);
+        }
+
+        public void Server_StartCooking()
+        {
+            if(!_cookingProgress.Value.IsStarted)
+            {
+                double cookTime = _potLogic.GetCookTime(_carryingItemsLocal);
+
+                _cookingProgress.Value = new ProgressNet
+                {
+                    IsStarted = true,
+                    StartTime = NetworkManager.ServerTime.Time,
+                    TotalTime = cookTime,
+                    Progress = _cookingProgress.Value.Progress
+                };
+            }
+        }
+
+        public void Server_StopCooking()
+        {
+            if (_cookingProgress.Value.IsStarted)
+            {
+                // Cộng dồn thời gian đã chạy trước khi pause
+                float newProgress = _cookingProgress.Value.Progress + (float)((NetworkManager.ServerTime.Time - _cookingProgress.Value.StartTime) / _cookingProgress.Value.TotalTime);
+                
+                _cookingProgress.Value = new ProgressNet
+                {
+                    IsStarted = false,
+                    StartTime = NetworkManager.ServerTime.Time,
+                    TotalTime = _cookingProgress.Value.TotalTime,
+                    Progress = newProgress
+                };
+            }
         }
 
         private void HandleCarrierChanged(NetworkObjectReference previousCarrier, NetworkObjectReference newCarrier)
@@ -75,49 +109,39 @@ namespace PanicKitchen.Network.Gameplay
         private void HandleCarryingItemsChanged(NetworkListEvent<IngredientRequirementNet> changeEvent)
         {
             // Chuyển từ list id sang list đối tượng
-            List<IngredientRequirement> localList = new List<IngredientRequirement>();
-            foreach (var item in _carryingItemsNet)
-            {
-                IngredientSO so = _ingredientDatabase.GetSOById(item.ingredientId.ToString());
-                localList.Add(new IngredientRequirement { ingredient = so, requiredState = item.requiredState });
-            }
-
+            RefreshCarryingItemList();
+            
             #if UNITY_EDITOR
-            _carryingItemsDebug = localList;
+            _carryingItemsDebug = _carryingItemsLocal;
             #endif
 
             // Client tự làm mới visual của Dish
-            UpdateDishVisualLocally(localList);
+            _potVisual.UpdateDishVisualLocally(_carryingItemsLocal);
         }
 
-        private void UpdateDishVisualLocally(List<IngredientRequirement> localList)
+        private void HandleCookingStateChanged(ProgressNet previousValue, ProgressNet newValue)
         {
-            // Nếu không có nguyên liệu nào, xóa visual hiện tại
-            if (localList.Count == 0)
+            bool isCooking = newValue.IsStarted;
+
+            RefreshCarryingItemList();
+            if (isCooking)
             {
-                _plateIngredientUI.UpdateIngredientUI(localList);
-                _potLiquid.gameObject.SetActive(false);
-                return;
+                _potLogic.StartCooking(_carryingItemsLocal, newValue.StartTime, newValue.TotalTime, newValue.Progress);
             }
-
-            //Hiển thị liquid và set màu dựa theo màu các nguyên liệu
-            _potLiquid.gameObject.SetActive(true);
-            _potLiquid.material.color = GetAverageColor(localList);
-
-            // Cập nhật UI hiển thị nguyên liệu trong nồi
-            _plateIngredientUI.UpdateIngredientUI(localList);
+            else
+            {
+                _potLogic.StopCooking(newValue.StartTime, newValue.Progress);
+            }
         }
 
-        private Color GetAverageColor(List<IngredientRequirement> ingredients)
+        private void RefreshCarryingItemList()
         {
-            Color mixedColor = ingredients[0].ingredient.Color;
-        
-            for (int i = 1; i < ingredients.Count; i++)
+            _carryingItemsLocal.Clear();
+            foreach (var item in _carryingItemsNet)
             {
-                mixedColor = Color.Lerp(mixedColor, ingredients[i].ingredient.Color, 0.5f);
+                IngredientSO so = _ingredientDatabase.GetSOById(item.ingredientId.ToString());
+                _carryingItemsLocal.Add(new IngredientRequirement { ingredient = so, requiredState = item.requiredState });
             }
-
-            return mixedColor;
         }
 
         #region IHoldable implementation
@@ -153,32 +177,18 @@ namespace PanicKitchen.Network.Gameplay
         
         public bool CanCarry(IHoldable holdable)
         {
-            Debug.Log($"PotNetworkAdapter.CanCarry called with holdable: {holdable?.GetTransform().name}");
             //Nếu holdable không phải là nguyên liệu -> không thể đặt vào nồi
             IngredientNetworkAdapter ingredientAdapter = holdable?.GetTransform().GetComponent<IngredientNetworkAdapter>();
             if(ingredientAdapter == null) return false;
 
-            Debug.Log($"PotNetworkAdapter.CanCarry: holdable is an IngredientNetworkAdapter with IngredientId: {ingredientAdapter.IngredientData.IngredientId} and PreparationState: {ingredientAdapter.IngredientState}");
             //Nếu là loại nguyên liệu ko thể nấu -> không thể đặt vào nồi
             IngredientSO ingredientData = ingredientAdapter.IngredientData;
             PreparationState ingredientState = ingredientAdapter.IngredientState;
             if(!ingredientData.canBeCooked) return false;
 
-            Debug.Log($"PotNetworkAdapter.CanCarry: ingredient can be cooked: {ingredientData.canBeCooked}");
             //Nếu nguyên liệu vừa có thể thái vừa có thể nấu -> phải được thái trước khi nấu
             if(ingredientData.canBeChopped && ingredientData.canBeCooked && ingredientState != PreparationState.Chopped) return false;
             
-            Debug.Log($"PotNetworkAdapter.CanCarry: ingredient can be chopped: {ingredientData.canBeChopped}, ingredient can be cooked: {ingredientData.canBeCooked}, ingredient state: {ingredientState}");
-            //Nếu đã tồn tại nguyên liệu rồi thì ko thêm được
-            for(int i = 0; i < _carryingItemsNet.Count; i++)
-            {
-                var item = _carryingItemsNet[i];
-                if(item.ingredientId == ingredientData.IngredientId && item.requiredState == ingredientState)
-                {
-                    return false;
-                }
-            }
-
             return true;
         }
 
@@ -196,6 +206,28 @@ namespace PanicKitchen.Network.Gameplay
 
             //Cập nhật lại danh sách nguyên liệu đang được mang theo
             _carryingItemsNet.Add(new IngredientRequirementNet { ingredientId = ingredientData.IngredientId, requiredState = ingredientState });
+
+            //Thêm nguyên liệu thì thời gian nấu giảm 1 nửa
+            ProgressNet progress = _cookingProgress.Value;
+            double currentTime = NetworkManager.ServerTime.Time;
+
+            float currentProgress = progress.Progress;
+
+            if (progress.IsStarted && progress.TotalTime > 0)
+            {
+                currentProgress += Mathf.Clamp01(
+                    (float)((currentTime - progress.StartTime) / progress.TotalTime));
+            }
+
+            currentProgress *= 0.5f;
+
+            _cookingProgress.Value = new ProgressNet
+            {
+                IsStarted = progress.IsStarted,
+                StartTime = currentTime,
+                TotalTime = progress.TotalTime,
+                Progress = currentProgress
+            };
 
             //Xóa nguyên liệu khỏi scene
             NetworkItemSpawner.Instance.Server_DespawnItem(holdable.GetTransform().gameObject);
@@ -215,6 +247,7 @@ namespace PanicKitchen.Network.Gameplay
         public void Server_DropItem()
         {
             _carryingItemsNet.Clear();
+            _cookingProgress.Value = new ProgressNet();
         }
         #endregion
     }
