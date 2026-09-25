@@ -8,6 +8,7 @@ namespace PanicKitchen.Holdable
 {
     public class IngredientCarrierUI : MonoBehaviour
     {
+        public int CurrentPlaceholderCount => _placeholderUI.FindAll(p => p.gameObject.activeSelf).Count;
         [SerializeField] private List<Image> _placeholderUI;
         [SerializeField] private Sprite _defaultPlaceholderSprite;
         [SerializeField] private int _defaultPlaceholderCount = 1;

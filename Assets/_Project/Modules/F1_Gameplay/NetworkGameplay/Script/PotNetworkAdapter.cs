@@ -189,6 +189,9 @@ namespace PanicKitchen.Network.Gameplay
             //Nếu nguyên liệu vừa có thể thái vừa có thể nấu -> phải được thái trước khi nấu
             if(ingredientData.canBeChopped && ingredientData.canBeCooked && ingredientState != PreparationState.Chopped) return false;
             
+            //Nếu đạt số lượng tối đa nồi có thể đựng -> không thể đặt thêm nguyên liệu
+            if(_carryingItemsNet.Count >= _potVisual.CurrentPlaceholderCount) return false;
+
             return true;
         }
 

@@ -7,6 +7,7 @@ namespace PanicKitchen.Holdable
 {
     public class PotVisual : MonoBehaviour
     {
+        public int CurrentPlaceholderCount => _plateIngredientUI.CurrentPlaceholderCount;
         [SerializeField] private IngredientCarrierUI _plateIngredientUI;        
         [SerializeField] private Renderer _potLiquid;
 
