@@ -59,7 +59,10 @@ namespace PanicKitchen.Data
         {
             base.Awake();
             if (Instance == this)
+            {
+                transform.SetParent(null);
                 DontDestroyOnLoad(gameObject);
+            }
         }
 
         public void SetupAsHost(string lobbyCode, int maxPlayers = 4)
