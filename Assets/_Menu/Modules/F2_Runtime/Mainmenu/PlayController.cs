@@ -44,7 +44,11 @@ public class PlayController : MonoBehaviour
 
     private void OnCreateLobbyClicked()
     {
-        if (RoomData.Instance == null || GameFlowManager.Instance == null) return;
+        if (RoomData.Instance == null || GameFlowManager.Instance == null)
+        {
+            Debug.LogError("[PlayController] Cannot create lobby: core systems are missing. Start from Bootstrap_Scene.", this);
+            return;
+        }
 
         string code = GenerateLobbyCode();
         RoomData.Instance.SetupAsHost(code, maxPlayers: 4);

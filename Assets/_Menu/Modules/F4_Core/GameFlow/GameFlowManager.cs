@@ -10,13 +10,27 @@ namespace PanicKitchen.UI
         [Header("Scene Names")]
         [SerializeField] private string mainMenuScene = "MainMenu_Scene";
         [SerializeField] private string lobbyScene    = "Lobby_Scene";
-        [SerializeField] private string gameplayScene = "GamePlay_Scene";
+        [SerializeField] private string gameplayScene = "Gameplay";
 
         [Header("Characters")]
         [Tooltip("Kéo thả các file PlayerData (ScriptableObject) vào đây")]
         [SerializeField] private PlayerData[] availableCharacters;
 
         public PlayerData[] AvailableCharacters => availableCharacters;
+
+        public static int CharacterCount => Instance != null && Instance.availableCharacters != null
+            && Instance.availableCharacters.Length > 0 ? Instance.availableCharacters.Length : 4;
+
+        public static Color GetCharacterColor(int index)
+        {
+            switch (index % 4)
+            {
+                case 0: return new Color(0.85f, 0.25f, 0.25f);
+                case 1: return new Color(0.25f, 0.45f, 0.9f);
+                case 2: return new Color(0.3f, 0.8f, 0.4f);
+                default: return new Color(1f, 0.75f, 0.2f);
+            }
+        }
 
         public string GetCharacterName(int index)
         {

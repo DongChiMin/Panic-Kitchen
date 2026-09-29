@@ -9,49 +9,40 @@ public class LobbyController : MonoBehaviour
     [SerializeField] private LobbyView lobbyView;
     [SerializeField] private MapView   mapView;
 
-    private string _selectedMap  = string.Empty;
     private bool   _isLocalReady = false;
     private bool   _isAllReady   = false;
     private bool   _nameSent     = false;
+    private int _localCharacterIndex;
+    private readonly List<int> _visualCharacters = new List<int>();
 
     private readonly List<GameObject> _spawnedObjects   = new List<GameObject>();
-    private List<PlayerLobbyState>    _lastKnownPlayers = new List<PlayerLobbyState>();
 
     private void OnEnable()
     {
         if (lobbyView != null)
         {
+            lobbyView.CharacterStepRequested += OnCharacterStep;
             if (lobbyView.ReadyBtn != null) lobbyView.ReadyBtn.onClick.AddListener(OnReadyClicked);
             if (lobbyView.OutBtn   != null) lobbyView.OutBtn.onClick.AddListener(OnLeaveLobbyClicked);
         }
 
-        if (mapView != null)
-        {
-            if (mapView.ConfirmBtn != null) mapView.ConfirmBtn.onClick.AddListener(OnMapConfirmed);
-            if (mapView.BackBtn   != null) mapView.BackBtn.onClick.AddListener(OnMapBackClicked);
-            BindMapButtons();
-        }
+
     }
 
     private void OnDisable()
     {
         if (lobbyView != null)
         {
+            lobbyView.CharacterStepRequested -= OnCharacterStep;
             if (lobbyView.ReadyBtn != null) lobbyView.ReadyBtn.onClick.RemoveListener(OnReadyClicked);
             if (lobbyView.OutBtn   != null) lobbyView.OutBtn.onClick.RemoveListener(OnLeaveLobbyClicked);
         }
 
-        if (mapView != null)
-        {
-            if (mapView.ConfirmBtn != null) mapView.ConfirmBtn.onClick.RemoveListener(OnMapConfirmed);
-            if (mapView.BackBtn   != null) mapView.BackBtn.onClick.RemoveListener(OnMapBackClicked);
-        }
 
         if (LobbyNetworkManager.Instance != null)
         {
             LobbyNetworkManager.Instance.OnPlayerListChanged -= OnPlayerListChanged;
             LobbyNetworkManager.Instance.OnDisconnected      -= OnDisconnectedFromHost;
-            LobbyNetworkManager.Instance.OnHostStartGame     -= OnGameStartedByHost;
         }
     }
 
@@ -72,7 +63,6 @@ public class LobbyController : MonoBehaviour
 
         LobbyNetworkManager.Instance.OnPlayerListChanged += OnPlayerListChanged;
         LobbyNetworkManager.Instance.OnDisconnected      += OnDisconnectedFromHost;
-        LobbyNetworkManager.Instance.OnHostStartGame     += OnGameStartedByHost;
 
         bool isHost = RoomData.Instance != null && RoomData.Instance.IsHost;
         if (isHost)
@@ -103,6 +93,9 @@ public class LobbyController : MonoBehaviour
     private void ResetUI()
     {
         if (lobbyView == null) return;
+        DespawnAllPlayers();
+        lobbyView.UpdatePlayerNames(new List<string>());
+        lobbyView.UpdateCharacterSelection(0, false);
         lobbyView.RefreshPlayerList(new List<(string, bool)>());
         lobbyView.UpdateReadyCount(0, 0);
         bool isHost = RoomData.Instance != null && RoomData.Instance.IsHost;
@@ -123,7 +116,7 @@ public class LobbyController : MonoBehaviour
             return;
         }
 
-        _lastKnownPlayers = players;
+        SaveLobbyDataToRoom();
 
         ulong localId = NetworkManager.Singleton != null ? NetworkManager.Singleton.LocalClientId : 0;
         bool  isHost  = RoomData.Instance != null && RoomData.Instance.IsHost;
@@ -141,7 +134,12 @@ public class LobbyController : MonoBehaviour
             var p = players[i];
             bool isLocal = p.ClientId == localId;
 
-            if (isLocal) _isLocalReady = p.IsReady;
+            if (isLocal)
+            {
+                _isLocalReady = p.IsReady;
+                _localCharacterIndex = p.CharacterIndex;
+                lobbyView.UpdateCharacterSelection(p.CharacterIndex, true);
+            }
             if (p.IsReady) readyCount++;
 
             // Dùng PlayerName từ SessionManager — fallback "Chef #i" nếu chưa sync
@@ -156,9 +154,16 @@ public class LobbyController : MonoBehaviour
 
             if (needRespawn)
                 SpawnPlayerVisual(i, p.CharacterIndex);
+            else if (_visualCharacters[i] != p.CharacterIndex)
+            {
+                if (_spawnedObjects[i] != null) Destroy(_spawnedObjects[i]);
+                _spawnedObjects[i] = CreatePlayerVisual(i, p.CharacterIndex);
+                _visualCharacters[i] = p.CharacterIndex;
+            }
         }
 
         _isAllReady = (readyCount == totalCount) && (totalCount > 0);
+        if (!_isAllReady && mapView != null) mapView.gameObject.SetActive(false);
 
         lobbyView.UpdatePlayerNames(viewNames);
         lobbyView.RefreshPlayerList(viewPlayers);
@@ -177,20 +182,50 @@ public class LobbyController : MonoBehaviour
 
     private void SpawnPlayerVisual(int slotIndex, int characterIndex)
     {
-        if (lobbyView == null) return;
+        _spawnedObjects.Add(CreatePlayerVisual(slotIndex, characterIndex));
+        _visualCharacters.Add(characterIndex);
+    }
+
+    private GameObject CreatePlayerVisual(int slotIndex, int characterIndex)
+    {
+        if (lobbyView == null) return null;
 
         Transform spawnPoint = lobbyView.GetSpawnPoint(slotIndex);
-        if (spawnPoint == null) return;
+        if (spawnPoint == null) return null;
 
         // Dùng PlayerPrefab từ NetworkManager — chỉ để hiển thị (visual-only), không spawn qua network
         GameObject prefab = NetworkManager.Singleton != null
             ? NetworkManager.Singleton.NetworkConfig.PlayerPrefab
             : null;
 
-        if (prefab == null) return;
+        var characters = GameFlowManager.Instance != null ? GameFlowManager.Instance.AvailableCharacters : null;
+        bool hasModel = characters != null && characterIndex >= 0 && characterIndex < characters.Length
+            && characters[characterIndex] != null && characters[characterIndex].ModelPrefab != null;
+        if (hasModel) prefab = characters[characterIndex].ModelPrefab;
+        if (prefab == null) return null;
 
-        GameObject go = Instantiate(prefab, spawnPoint.position, spawnPoint.rotation);
+        // Instantiate inactive so gameplay input/network scripts cannot run in the lobby.
+        var staging = new GameObject("Preview staging");
+        staging.SetActive(false);
+        GameObject go = Instantiate(prefab, spawnPoint.position, spawnPoint.rotation, staging.transform);
+        foreach (var script in go.GetComponentsInChildren<MonoBehaviour>(true)) script.enabled = false;
+        foreach (var collider in go.GetComponentsInChildren<Collider>(true)) collider.enabled = false;
+        go.transform.SetParent(spawnPoint, true);
+        Destroy(staging);
         go.SetActive(true);
+
+        if (!hasModel)
+        {
+            var properties = new MaterialPropertyBlock();
+            Color color = GameFlowManager.GetCharacterColor(characterIndex);
+            foreach (var renderer in go.GetComponentsInChildren<Renderer>(true))
+            {
+                renderer.GetPropertyBlock(properties);
+                properties.SetColor("_BaseColor", color);
+                properties.SetColor("_Color", color);
+                renderer.SetPropertyBlock(properties);
+            }
+        }
 
         foreach (var rb in go.GetComponentsInChildren<Rigidbody>())
         {
@@ -201,7 +236,7 @@ public class LobbyController : MonoBehaviour
         var netObj = go.GetComponent<NetworkObject>();
         if (netObj != null) netObj.enabled = false;
 
-        _spawnedObjects.Add(go);
+        return go;
     }
 
     private void DespawnAllPlayers()
@@ -209,6 +244,15 @@ public class LobbyController : MonoBehaviour
         foreach (var go in _spawnedObjects)
             if (go != null) Destroy(go);
         _spawnedObjects.Clear();
+        _visualCharacters.Clear();
+    }
+
+    private void OnDestroy() => DespawnAllPlayers();
+
+    private void OnCharacterStep(int direction)
+    {
+        int count = GameFlowManager.CharacterCount;
+        LobbyNetworkManager.Instance?.SendCharacterSelection((_localCharacterIndex + direction + count) % count);
     }
 
     // --- Các Trình xử lý Nút bấm ---
@@ -219,7 +263,7 @@ public class LobbyController : MonoBehaviour
 
         if (isHost && _isAllReady)
         {
-            if (mapView != null) mapView.gameObject.SetActive(true);
+            LevelSelectionSession.Instance?.OpenWorldMap();
         }
         else
         {
@@ -242,44 +286,6 @@ public class LobbyController : MonoBehaviour
     }
 
     // --- Chọn Bản đồ ---
-
-    private void BindMapButtons()
-    {
-        if (mapView == null || mapView.MapButtons == null) return;
-
-        string[] mapNames = { "Kitchen 1", "Kitchen 2", "Kitchen 3" };
-        for (int i = 0; i < mapView.MapButtons.Length; i++)
-        {
-            string name = (i < mapNames.Length) ? mapNames[i] : $"Map {i + 1}";
-            mapView.MapButtons[i].onClick.AddListener(() =>
-            {
-                _selectedMap = name;
-                mapView.SetSelectedMapName(name);
-            });
-        }
-    }
-
-    private void OnMapConfirmed()
-    {
-        if (string.IsNullOrEmpty(_selectedMap)) return;
-
-        RoomData.Instance?.SetSelectedMap(_selectedMap);
-        SaveLobbyDataToRoom();
-
-        // Host broadcast start → Netcode kéo tất cả client chuyển scene theo
-        LobbyNetworkManager.Instance?.NotifyStartGame();
-        GameFlowManager.Instance?.GoToGameplay();
-    }
-
-    private void OnMapBackClicked() => mapView.gameObject.SetActive(false);
-
-    private void OnGameStartedByHost()
-    {
-        SaveLobbyDataToRoom();
-        GameFlowManager.Instance?.GoToGameplay();
-    }
-
-    // --- Dữ liệu ---
 
     private void SaveLobbyDataToRoom()
     {

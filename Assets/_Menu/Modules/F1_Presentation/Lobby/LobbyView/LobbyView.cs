@@ -6,6 +6,68 @@ using UnityEngine.UI;
 
 public class LobbyView : MonoBehaviour
 {
+    public event System.Action<int> CharacterStepRequested;
+    private Button _previousCharacter;
+    private Button _nextCharacter;
+    private TMP_Text _characterLabel;
+
+    public void UpdateCharacterSelection(int index, bool canSelect)
+    {
+        if (_characterLabel == null) CreateCharacterSelector();
+        _characterLabel.text = GameFlowManager.Instance != null
+            ? GameFlowManager.Instance.GetCharacterName(index) : $"Chef {index + 1}";
+        _previousCharacter.interactable = _nextCharacter.interactable = canSelect
+            && GameFlowManager.CharacterCount > 1;
+    }
+
+    private void CreateCharacterSelector()
+    {
+        var panel = new GameObject("Character Selection", typeof(RectTransform), typeof(Image));
+        panel.transform.SetParent(transform, false);
+        var rect = (RectTransform)panel.transform;
+        rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
+        rect.anchoredPosition = new Vector2(0, -330);
+        rect.sizeDelta = new Vector2(460, 80);
+        panel.GetComponent<Image>().color = new Color(0.08f, 0.1f, 0.16f, 0.95f);
+        _characterLabel = CreateSelectorLabel(panel.transform, "Character", Vector2.zero, new Vector2(280, 70));
+        _previousCharacter = CreateSelectorButton(panel.transform, "<", -185, -1);
+        _nextCharacter = CreateSelectorButton(panel.transform, ">", 185, 1);
+    }
+
+    private TMP_Text CreateSelectorLabel(Transform parent, string text, Vector2 position, Vector2 size)
+    {
+        var go = new GameObject("Label", typeof(RectTransform), typeof(TextMeshProUGUI));
+        go.transform.SetParent(parent, false);
+        var label = go.GetComponent<TextMeshProUGUI>();
+        if (readyBtn != null)
+        {
+            var source = readyBtn.GetComponentInChildren<TMP_Text>();
+            if (source != null) label.font = source.font;
+        }
+        label.text = text;
+        label.fontSize = 28;
+        label.alignment = TextAlignmentOptions.Center;
+        label.raycastTarget = false;
+        label.rectTransform.anchoredPosition = position;
+        label.rectTransform.sizeDelta = size;
+        return label;
+    }
+
+    private Button CreateSelectorButton(Transform parent, string text, float x, int direction)
+    {
+        var go = new GameObject(direction < 0 ? "Previous" : "Next", typeof(RectTransform), typeof(Image), typeof(Button));
+        go.transform.SetParent(parent, false);
+        var rect = (RectTransform)go.transform;
+        rect.anchoredPosition = new Vector2(x, 0);
+        rect.sizeDelta = new Vector2(70, 64);
+        var button = go.GetComponent<Button>();
+        button.targetGraphic = go.GetComponent<Image>();
+        button.targetGraphic.color = new Color(0.25f, 0.35f, 0.5f);
+        CreateSelectorLabel(go.transform, text, Vector2.zero, rect.sizeDelta);
+        button.onClick.AddListener(() => CharacterStepRequested?.Invoke(direction));
+        return button;
+    }
+
     [Header("3D Character Spawn Points")]
     [Tooltip("4 vị trí world-space để spawn model nhân vật trong lobby")]
     [SerializeField] private Transform[] spawnPoints = new Transform[4];

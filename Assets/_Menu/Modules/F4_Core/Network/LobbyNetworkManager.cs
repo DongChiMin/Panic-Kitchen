@@ -50,6 +50,7 @@ namespace PanicKitchen.UI
                 transport.SetConnectionData("0.0.0.0", 7777, "0.0.0.0");
 
             NetworkManager.Singleton.ConnectionApprovalCallback = ApprovalCheck;
+            NetworkManager.Singleton.NetworkConfig.ConnectionApproval = true;
             BindEventCallbacks();
             NetworkManager.Singleton.StartHost();
             BindMessageHandlers();
@@ -58,6 +59,7 @@ namespace PanicKitchen.UI
         public void StartClient()
         {
             if (NetworkManager.Singleton == null) return;
+            NetworkManager.Singleton.NetworkConfig.ConnectionApproval = true;
 
             var transport = NetworkManager.Singleton.GetComponent<Unity.Netcode.Transports.UTP.UnityTransport>();
             if (transport != null)
@@ -100,6 +102,7 @@ namespace PanicKitchen.UI
         private const byte MSG_SYNC_PLAYERS_SERVER_TO_CLIENT = 2;
         private const byte MSG_START_GAME                    = 3;
         private const byte MSG_PLAYER_INFO_CLIENT_TO_SERVER  = 4;
+        private const byte MSG_CHARACTER_CLIENT_TO_SERVER = 5;
 
         /// <summary>Event callbacks — an toàn gọi TRƯỚC StartHost/StartClient.</summary>
         private void BindEventCallbacks()
@@ -115,6 +118,8 @@ namespace PanicKitchen.UI
         private void BindMessageHandlers()
         {
             if (NetworkManager.Singleton?.CustomMessagingManager == null) return;
+            LevelSelectionSession.EnsureCreated();
+            NetworkManager.Singleton.CustomMessagingManager.RegisterNamedMessageHandler(nameof(MSG_CHARACTER_CLIENT_TO_SERVER), OnReceiveCharacterFromClient);
             NetworkManager.Singleton.CustomMessagingManager.RegisterNamedMessageHandler(nameof(MSG_READY_STATE_CLIENT_TO_SERVER),  OnReceiveReadyStateFromClient);
             NetworkManager.Singleton.CustomMessagingManager.RegisterNamedMessageHandler(nameof(MSG_SYNC_PLAYERS_SERVER_TO_CLIENT), OnReceiveSyncFromServer);
             NetworkManager.Singleton.CustomMessagingManager.RegisterNamedMessageHandler(nameof(MSG_START_GAME),                    OnReceiveStartGameFromServer);
@@ -131,6 +136,7 @@ namespace PanicKitchen.UI
 
             if (NetworkManager.Singleton.CustomMessagingManager != null)
             {
+                NetworkManager.Singleton.CustomMessagingManager.UnregisterNamedMessageHandler(nameof(MSG_CHARACTER_CLIENT_TO_SERVER));
                 NetworkManager.Singleton.CustomMessagingManager.UnregisterNamedMessageHandler(nameof(MSG_READY_STATE_CLIENT_TO_SERVER));
                 NetworkManager.Singleton.CustomMessagingManager.UnregisterNamedMessageHandler(nameof(MSG_SYNC_PLAYERS_SERVER_TO_CLIENT));
                 NetworkManager.Singleton.CustomMessagingManager.UnregisterNamedMessageHandler(nameof(MSG_START_GAME));
@@ -140,6 +146,12 @@ namespace PanicKitchen.UI
 
         private void ApprovalCheck(NetworkManager.ConnectionApprovalRequest request, NetworkManager.ConnectionApprovalResponse response)
         {
+            if (LevelSelectionSession.Instance != null && LevelSelectionSession.Instance.HasStarted)
+            {
+                response.Approved = false;
+                response.Reason = "The room has already started.";
+                return;
+            }
             if (_lobbyPlayers.Count >= 4)
             {
                 response.Approved = false;
@@ -178,6 +190,39 @@ namespace PanicKitchen.UI
         private void OnTransportFailure() => OnDisconnected?.Invoke();
 
         // --- Client Actions ---
+
+        public void SendCharacterSelection(int characterIndex)
+        {
+            var network = NetworkManager.Singleton;
+            if (network == null || !network.IsConnectedClient || characterIndex < 0
+                || characterIndex >= GameFlowManager.CharacterCount) return;
+            if (network.IsServer)
+                SetCharacter(network.LocalClientId, characterIndex);
+            else
+            {
+                using var writer = new FastBufferWriter(sizeof(int), Allocator.Temp);
+                writer.WriteValueSafe(characterIndex);
+                network.CustomMessagingManager.SendNamedMessage(nameof(MSG_CHARACTER_CLIENT_TO_SERVER),
+                    NetworkManager.ServerClientId, writer, NetworkDelivery.ReliableSequenced);
+            }
+        }
+
+        private void OnReceiveCharacterFromClient(ulong senderId, FastBufferReader payload)
+        {
+            if (!IsHost || !payload.TryBeginRead(sizeof(int))) return;
+            payload.ReadValueSafe(out int index);
+            SetCharacter(senderId, index);
+        }
+
+        private void SetCharacter(ulong clientId, int index)
+        {
+            if (index < 0 || index >= GameFlowManager.CharacterCount) return;
+            var player = _lobbyPlayers.Find(p => p.ClientId == clientId);
+            if (player == null || player.CharacterIndex == index) return;
+            player.CharacterIndex = index;
+            player.IsReady = false;
+            BroadcastLobbyState();
+        }
 
         public void SendReadyState(bool isReady)
         {
@@ -269,7 +314,7 @@ namespace PanicKitchen.UI
 
         private void OnReceiveSyncFromServer(ulong senderId, FastBufferReader messagePayload)
         {
-            if (NetworkManager.Singleton.IsServer) return;
+            if (NetworkManager.Singleton.IsServer || senderId != NetworkManager.ServerClientId) return;
 
             messagePayload.ReadValueSafe(out int count);
             _lobbyPlayers.Clear();
