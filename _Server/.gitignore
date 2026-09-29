@@ -1,0 +1,25 @@
+# .NET
+bin/
+obj/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.dll
+*.pdb
+*.exe
+*.log
+*.sqlite
+*.mdf
+*.ldf
+
+# Docker
+.env
+volumes/
+!docker-compose.yml
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*~
