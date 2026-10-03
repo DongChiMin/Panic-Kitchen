@@ -202,6 +202,10 @@ namespace PanicKitchen.Network.Gameplay
             {
                 _plate.SetDirty();
             }
+            else
+            {
+                _plate.SetClean();
+            }
         }
         #endregion
 
