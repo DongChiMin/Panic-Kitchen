@@ -39,7 +39,7 @@ namespace PanicKitchen.Network.Gameplay
             //Tìm món ăn khóp với danh sách nguyên liệu trong nồi
             foreach (var recipe in _availableRecipes)
             {
-                if (recipe.IsDishMatch(ingredients))
+                if (recipe.IsContainAny(ingredients))
                 {
                     totalCookTime = recipe.CookTime;
                     break;

@@ -43,7 +43,7 @@ namespace PanicKitchen.Holdable
             DishSO matchingRecipe = null;
             foreach (var recipe in _availableRecipes)
             {
-                if (recipe.IsDishMatch(ingredients))
+                if (recipe.IsContainAny(ingredients))
                 {
                     matchingRecipe = recipe;
                     break;
@@ -54,7 +54,9 @@ namespace PanicKitchen.Holdable
             // Nếu tìm thấy công thức khớp, cập nhật UI dựa trên số lượng nguyên liệu yêu cầu
             if(matchingRecipe != null)
             {
-                TogglePlaceholderByQuantity(matchingRecipe.requiredIngredients.Count);
+                int requiredCount = matchingRecipe.requiredIngredients.Count;
+
+                TogglePlaceholderByQuantity(requiredCount);
             }
             //Nếu không, hiển thị số placeholder dựa theo món yêu cầu nhiều nguyên liệu nhất
             else
@@ -96,5 +98,17 @@ namespace PanicKitchen.Holdable
             }
         }
 
+        private int GetCookedIngredientCount(List<IngredientRequirement> ingredients)
+        {
+            int count = 0;
+            foreach(var ingredient in ingredients)
+            {
+                if(ingredient.requiredState == PreparationState.Cooked)
+                {
+                    count++;
+                }
+            }
+            return count;
+        }
     }
 }

@@ -102,11 +102,11 @@ namespace PanicKitchen.Network.Gameplay
         /// <param name="ingredientData"></param>
         /// <param name="ingredientState"></param>
         /// <returns></returns>
-        private DishSO GetMatchingRecipe(IngredientSO ingredientData, PreparationState ingredientState)
+        private DishSO GetFirstMatchRecipe(IngredientSO ingredientData, PreparationState ingredientState)
         {
             foreach(DishSO recipe in _availableRecipes)
             {
-                if(recipe.IsDishMatch(ingredientData, ingredientState))
+                if(recipe.IsContain(ingredientData, ingredientState))
                 {
                     return recipe;
                 }
@@ -154,7 +154,7 @@ namespace PanicKitchen.Network.Gameplay
             // Nếu chưa có gameObject visual, tạo mới
             if(_dishVisual == null)
             {
-                DishSO recipe = GetMatchingRecipe(localList[0].ingredient, localList[0].requiredState);
+                DishSO recipe = GetFirstMatchRecipe(localList[0].ingredient, localList[0].requiredState);
                 if(recipe == null)
                 {
                     Debug.LogError("No matching recipe found for the given ingredient. Cannot create dish visual.");
@@ -213,6 +213,20 @@ namespace PanicKitchen.Network.Gameplay
         
         public bool CanCarry(IHoldable holdable)
         {
+            //Nếu holdable là pot và list nguyên liệu ghép thành món được -> trả true
+            PotNetworkAdapter potAdapter = holdable?.GetTransform().GetComponent<PotNetworkAdapter>();
+            if(potAdapter != null)
+            {
+                List<IngredientRequirement> ingredientsInPot = potAdapter.IngredientsInPot;
+                foreach(var recipe in _availableRecipes)
+                {
+                    if(recipe.IsContainAllCooked(ingredientsInPot))
+                    {
+                        return true;
+                    }
+                }
+            }
+
             //Nếu holdable không phải là nguyên liệu -> không thể đặt lên đĩa
             IngredientNetworkAdapter ingredientAdapter = holdable?.GetTransform().GetComponent<IngredientNetworkAdapter>();
             if(ingredientAdapter == null) return false;     
@@ -220,7 +234,7 @@ namespace PanicKitchen.Network.Gameplay
             //Nếu Không có công thức nào phù hợp với nguyên liệu này -> không thể đặt lên đĩa
             IngredientSO ingredientData = ingredientAdapter.IngredientData;
             PreparationState ingredientState = ingredientAdapter.IngredientState;
-            DishSO matchingRecipe = GetMatchingRecipe(ingredientData, ingredientState);
+            DishSO matchingRecipe = GetFirstMatchRecipe(ingredientData, ingredientState);
             if(matchingRecipe == null)
             {
                 return false;
@@ -241,16 +255,37 @@ namespace PanicKitchen.Network.Gameplay
 
         public void Server_CarryItem(IHoldable holdable)
         {
-            //Xác định holdable là nguyên liệu cho món nào
+            //Nếu holdable là pot và list nguyên liệu ghép thành món được -> đặt món lên đĩa
+            PotNetworkAdapter potAdapter = holdable.GetTransform().GetComponent<PotNetworkAdapter>();
+            if(potAdapter != null)
+            {
+                List<IngredientRequirement> ingredientsInPot = potAdapter.IngredientsInPot;
+                foreach(var recipe in _availableRecipes)
+                {
+                    if(recipe.IsContainAllCooked(ingredientsInPot))
+                    {
+                        //Cập nhật lại danh sách nguyên liệu đang được mang theo
+                        _carryingItemsNet.Clear();
+                        foreach(var ingredient in ingredientsInPot)
+                        {
+                            _carryingItemsNet.Add(new IngredientRequirementNet { ingredientId = ingredient.ingredient.IngredientId, requiredState = ingredient.requiredState });
+                        }
+
+                        return;
+                    }
+                }
+            }
+            
+            //Nếu holdable không phải pot mà là nguyên liệu 
             IngredientNetworkAdapter ingredientAdapter = holdable.GetTransform().GetComponent<IngredientNetworkAdapter>();
             IngredientSO ingredientData = ingredientAdapter?.IngredientData;
-            PreparationState ingredientState = ingredientAdapter.IngredientState;
             if(ingredientAdapter == null)
             {
                 Debug.LogError("Holdable is not an IngredientNetworkAdapter. Cannot carry.");
                 return;
             }
-            DishSO matchingRecipe = GetMatchingRecipe(ingredientData, ingredientState);
+            PreparationState ingredientState = ingredientAdapter.IngredientState;
+            DishSO matchingRecipe = GetFirstMatchRecipe(ingredientData, ingredientState);
             if(matchingRecipe == null)
             {
                 Debug.LogError("No matching recipe found for the given ingredient. Cannot carry.");

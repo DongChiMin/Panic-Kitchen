@@ -199,7 +199,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  GlobalObjectIdHash: 984353573
+  GlobalObjectIdHash: 3781706235
   InScenePlacedSourceGlobalObjectIdHash: 3781706235
   DeferredDespawnTick: 0
   Ownership: 1
@@ -309,6 +309,7 @@ MonoBehaviour:
   _potVisual: {fileID: 5950829508056889846}
   _ingredientDatabase: {fileID: 11400000, guid: b5ac5c300febbca44b6d2da3dc71b8d2, type: 2}
   _carryingItemsDebug: []
+  _carryingItemsLocal: []
 --- !u!114 &1800739912024302338
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -324,7 +325,6 @@ MonoBehaviour:
   _cookProgressUI: {fileID: 4406771380792665044}
   _slider: {fileID: 6152989509382811314}
   _availableRecipes: []
-  _cookTime: 0
 --- !u!114 &5950829508056889846
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -602,6 +602,7 @@ MonoBehaviour:
   - {fileID: 4222483231015677518}
   _defaultPlaceholderSprite: {fileID: 21300000, guid: 0414f7eae529d7c4aaf18210664199db, type: 3}
   _defaultPlaceholderCount: 1
+  _cookedIngredientOnly: 1
   _availableRecipes: []
 --- !u!1 &2055301960812212155
 GameObject:

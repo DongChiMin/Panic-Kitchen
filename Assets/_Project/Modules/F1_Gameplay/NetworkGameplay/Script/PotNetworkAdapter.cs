@@ -12,6 +12,7 @@ namespace PanicKitchen.Network.Gameplay
     public class PotNetworkAdapter : NetworkBehaviour, IHoldable, ICarrier, IDropper
     {
         public bool IsCarrying => _carryingItemsNet.Count > 0;
+        public List<IngredientRequirement> IngredientsInPot => _carryingItemsLocal;
         [Header("References")]
         [SerializeField] private Pot _pot;
         [SerializeField] private PotLogic _potLogic;
@@ -147,6 +148,7 @@ namespace PanicKitchen.Network.Gameplay
             //Set trạng thái nguyên liệu thành Cooked
             for(int i = 0; i < _carryingItemsNet.Count; i++)
             {
+                
                 var item = _carryingItemsNet[i];
                 item.requiredState = PreparationState.Cooked;
                 _carryingItemsNet[i] = item;
