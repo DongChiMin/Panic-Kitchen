@@ -6,16 +6,27 @@ namespace PanicKitchen.Network.Gameplay
 {
     public class PotDishDetector : MonoBehaviour
     {
-        public bool IsCooked => _isCooked;
+        public bool IsAllIngredientsCooked => _isCooked;
         public DishSO MatchingRecipe => _matchingRecipe;
         public List<DishSO> Recipes => _availableRecipes;
         public DishSO MaxCookedCountRecipe => _maxCookedCountRecipe;
 
         [Header("Debug")]
         [SerializeField] private List<DishSO> _availableRecipes;
-        private DishSO _maxCookedCountRecipe;   // Recipe có số lượng nguyên liệu cooked nhiều nhất
-        private DishSO _matchingRecipe;
-        private bool _isCooked;
+        [SerializeField] private DishSO _maxCookedCountRecipe;   // Recipe có số lượng nguyên liệu cooked nhiều nhất
+        [SerializeField] private DishSO _matchingRecipe;
+        [SerializeField] private bool _isCooked;
+
+        private List<IngredientRequirement> _cookedIngredientsTemp;
+
+        void Awake()
+        {
+            _cookedIngredientsTemp = new List<IngredientRequirement>();
+            _availableRecipes = new List<DishSO>();
+            _maxCookedCountRecipe = null;
+            _matchingRecipe = null;
+            _isCooked = false;
+        }
 
         public void Init(LevelSO levelData)
         {
@@ -81,18 +92,25 @@ namespace PanicKitchen.Network.Gameplay
 
         private void RefreshMatchingRecipe(List<IngredientRequirement> ingredients)
         {
-            //Chuyển preparationState thành cooked để kiểm tra công thức
-            List<IngredientRequirement> cookedIngredients = new List<IngredientRequirement>(ingredients);
-            for(int i = 0; i < cookedIngredients.Count; i++)
+            if(ingredients == null || ingredients.Count == 0)
             {
-                var ingredient = cookedIngredients[i];
+                _matchingRecipe = null;
+                return;
+            }
+
+            //Chuyển preparationState thành cooked để kiểm tra công thức
+            _cookedIngredientsTemp.Clear();
+            _cookedIngredientsTemp.AddRange(ingredients);
+            for(int i = 0; i < _cookedIngredientsTemp.Count; i++)
+            {
+                var ingredient = _cookedIngredientsTemp[i];
                 ingredient.requiredState = PreparationState.Cooked;
             }
 
             //Tìm công thức khớp với danh sách nguyên liệu đã nấu chín
             foreach (var recipe in _availableRecipes)
             {
-                if (recipe.IsContainAllCooked(cookedIngredients))
+                if (recipe.IsContainAllCooked(_cookedIngredientsTemp))
                 {
                     _matchingRecipe = recipe;
                     return;

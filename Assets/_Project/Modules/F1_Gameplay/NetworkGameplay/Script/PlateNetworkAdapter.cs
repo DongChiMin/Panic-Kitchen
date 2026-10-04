@@ -25,22 +25,27 @@ namespace PanicKitchen.Network.Gameplay
         [Header("Debug")]
         [SerializeField] private List<DishSO> _availableRecipes;
         [SerializeField] private Dish _dishVisual;
-        [SerializeField] private List<IngredientRequirement> _carryingItemsDebug;
+        [SerializeField] private List<IngredientRequirement> _carryingItemsLocal;
         
         private NetworkVariable<bool> _isDirty = new NetworkVariable<bool>(false, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
         private NetworkList<IngredientRequirementNet> _carryingItemsNet;
         private NetworkVariable<NetworkObjectReference> _carrierRef = new NetworkVariable<NetworkObjectReference>(default, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
         private ulong _networkId;
+        private List<IngredientRequirement> _ingredientsTemp;
+        private DishSO _matchingRecipe;
+
+
         #endregion
 
 
         #region Unity Methods
         void Awake()
         {
+            _ingredientsTemp = new List<IngredientRequirement>();
             _availableRecipes = new List<DishSO>();
             _dishVisual = null;
             _carryingItemsNet = new NetworkList<IngredientRequirementNet>(default, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
-            _carryingItemsDebug = new List<IngredientRequirement>();
+            _carryingItemsLocal = new List<IngredientRequirement>();
         }
 
         public override void OnNetworkSpawn()
@@ -63,7 +68,7 @@ namespace PanicKitchen.Network.Gameplay
             // Nếu Client vào muộn (Late-Join), tự render lại trạng thái hiện tại
             if (!IsServer)
             {
-                RefreshPlateVisualFromNetworkList();
+                UpdateDishVisualLocally();
             }
 
             _networkId = NetworkObjectId;
@@ -82,6 +87,7 @@ namespace PanicKitchen.Network.Gameplay
         public void Init(LevelSO levelData)
         {
             _availableRecipes = levelData.availableRecipes;
+            _availableRecipes.Sort((a, b) => b.requiredIngredients.Count.CompareTo(a.requiredIngredients.Count)); // Sắp xếp công thức theo số lượng nguyên liệu tăng dần
             _plateIngredientUI.gameObject.SetActive(true);
             _plateIngredientUI.Init(levelData);
         }
@@ -102,11 +108,11 @@ namespace PanicKitchen.Network.Gameplay
         /// <param name="ingredientData"></param>
         /// <param name="ingredientState"></param>
         /// <returns></returns>
-        private DishSO GetFirstMatchRecipe(IngredientSO ingredientData, PreparationState ingredientState)
+        private DishSO GetFirstMatchRecipe(List<IngredientRequirement> ingredients)
         {
             foreach(DishSO recipe in _availableRecipes)
             {
-                if(recipe.IsContain(ingredientData, ingredientState))
+                if(recipe.IsContainAny(ingredients))
                 {
                     return recipe;
                 }
@@ -116,35 +122,29 @@ namespace PanicKitchen.Network.Gameplay
 
         private void OnCarryingItemsChanged(NetworkListEvent<IngredientRequirementNet> changeEvent)
         {
-            RefreshPlateVisualFromNetworkList();
-        }
-
-        private void RefreshPlateVisualFromNetworkList()
-        {
-            // Convert từ Network Data -> Local Data để hiển thị Visual
+            // Convert từ Network Data -> Local Data
             List<IngredientRequirement> localList = new List<IngredientRequirement>();
             foreach (var item in _carryingItemsNet)
             {
                 IngredientSO so = _ingredientDatabase.GetSOById(item.ingredientId.ToString());
                 localList.Add(new IngredientRequirement { ingredient = so, requiredState = item.requiredState });
             }
+            _carryingItemsLocal = localList;
 
-            #if UNITY_EDITOR
-            _carryingItemsDebug = localList;
-            #endif
+            //Tìm công thức, nếu ko có nguyên liệu thì matchingRecipe = null
+            _matchingRecipe = GetFirstMatchRecipe(_carryingItemsLocal);
 
-            // Client tự làm mới visual của Dish
-            UpdateDishVisualLocally(localList);
+            UpdateDishVisualLocally();
         }
 
-        private void UpdateDishVisualLocally(List<IngredientRequirement> localList)
+        private void UpdateDishVisualLocally()
         {
             // Nếu không có nguyên liệu nào, xóa visual hiện tại
-            if (localList.Count == 0)
+            if (_carryingItemsLocal.Count == 0)
             {
                 if (_dishVisual != null)
                 {
-                    _plateIngredientUI.UpdateIngredientUI(localList);
+                    _plateIngredientUI.UpdateIngredientUI(_matchingRecipe, _carryingItemsLocal);
                     LocalItemSpawner.Instance.Local_DespawnItem(_dishVisual.gameObject);
                     _dishVisual = null;
                 }
@@ -154,7 +154,7 @@ namespace PanicKitchen.Network.Gameplay
             // Nếu chưa có gameObject visual, tạo mới
             if(_dishVisual == null)
             {
-                DishSO recipe = GetFirstMatchRecipe(localList[0].ingredient, localList[0].requiredState);
+                DishSO recipe = GetFirstMatchRecipe(_carryingItemsLocal);
                 if(recipe == null)
                 {
                     Debug.LogError("No matching recipe found for the given ingredient. Cannot create dish visual.");
@@ -173,10 +173,10 @@ namespace PanicKitchen.Network.Gameplay
                     return;
                 }
             }
-            _plateIngredientUI.UpdateIngredientUI(localList);
+            _plateIngredientUI.UpdateIngredientUI(_matchingRecipe, _carryingItemsLocal);
 
             //Yêu cầu cập nhật lại hình ảnh dựa theo danh sách nguyên liệu hiện có trên đĩa
-            _dishVisual.RefreshVisual(localList);
+            _dishVisual.RefreshVisual(_carryingItemsLocal);
         }
 
         private void OnCarrierChanged(NetworkObjectReference previousCarrier, NetworkObjectReference newCarrier)
@@ -217,17 +217,13 @@ namespace PanicKitchen.Network.Gameplay
         
         public bool CanCarry(IHoldable holdable)
         {
-            //Nếu holdable là pot và list nguyên liệu đúng công thức của nồi -> trả true
+            //Nếu holdable là pot và toàn bộ nguyên liệu được nấu xong + đúng công thức -> true
             PotNetworkAdapter potAdapter = holdable?.GetTransform().GetComponent<PotNetworkAdapter>();
             if(potAdapter != null)
             {
-                List<IngredientRequirement> ingredientsInPot = potAdapter.IngredientsInPot;
-                foreach(var recipe in _availableRecipes)
+                if(potAdapter.IsAllIngredientsCooked && potAdapter.MatchingRecipe != null)
                 {
-                    if(recipe.IsContainAllCooked(ingredientsInPot))
-                    {
-                        return true;
-                    }
+                    return true;
                 }
             }
 
@@ -235,10 +231,14 @@ namespace PanicKitchen.Network.Gameplay
             IngredientNetworkAdapter ingredientAdapter = holdable?.GetTransform().GetComponent<IngredientNetworkAdapter>();
             if(ingredientAdapter == null) return false;     
 
-            //Nếu Không có công thức nào phù hợp với nguyên liệu này -> không thể đặt lên đĩa
+            //Nếu là nguyên liệu: kiểm tra xem ghép được với list hiện tại thành món ăn hay không
             IngredientSO ingredientData = ingredientAdapter.IngredientData;
             PreparationState ingredientState = ingredientAdapter.IngredientState;
-            DishSO matchingRecipe = GetFirstMatchRecipe(ingredientData, ingredientState);
+
+            _ingredientsTemp.Clear();
+            _ingredientsTemp.AddRange(_carryingItemsLocal);
+            _ingredientsTemp.Add(new IngredientRequirement { ingredient = ingredientData, requiredState = ingredientState });
+            DishSO matchingRecipe = GetFirstMatchRecipe(_ingredientsTemp);
             if(matchingRecipe == null)
             {
                 return false;
@@ -263,21 +263,20 @@ namespace PanicKitchen.Network.Gameplay
             PotNetworkAdapter potAdapter = holdable.GetTransform().GetComponent<PotNetworkAdapter>();
             if(potAdapter != null)
             {
-                List<IngredientRequirement> ingredientsInPot = potAdapter.IngredientsInPot;
-                foreach(var recipe in _availableRecipes)
+                if(!potAdapter.IsAllIngredientsCooked || potAdapter.MatchingRecipe == null)
                 {
-                    if(recipe.IsContainAllCooked(ingredientsInPot))
-                    {
-                        //Cập nhật lại danh sách nguyên liệu đang được mang theo
-                        _carryingItemsNet.Clear();
-                        foreach(var ingredient in ingredientsInPot)
-                        {
-                            _carryingItemsNet.Add(new IngredientRequirementNet { ingredientId = ingredient.ingredient.IngredientId, requiredState = ingredient.requiredState });
-                        }
-
-                        return;
-                    }
+                    Debug.LogError("Pot is not ready to be placed on the plate. Either not all ingredients are cooked or no matching recipe found.");
+                    return;
                 }
+
+                //Cập nhật lại danh sách nguyên liệu đang được mang theo
+                List<IngredientRequirement> ingredientsInPot = potAdapter.IngredientsInPot;                
+                foreach(var ingredient in ingredientsInPot)
+                {
+                    _carryingItemsNet.Add(new IngredientRequirementNet { ingredientId = ingredient.ingredient.IngredientId, requiredState = ingredient.requiredState });
+                }
+
+                return;
             }
             
             //Nếu holdable không phải pot mà là nguyên liệu 
@@ -289,12 +288,6 @@ namespace PanicKitchen.Network.Gameplay
                 return;
             }
             PreparationState ingredientState = ingredientAdapter.IngredientState;
-            DishSO matchingRecipe = GetFirstMatchRecipe(ingredientData, ingredientState);
-            if(matchingRecipe == null)
-            {
-                Debug.LogError("No matching recipe found for the given ingredient. Cannot carry.");
-                return;
-            }
 
             //Cập nhật lại danh sách nguyên liệu đang được mang theo
             _carryingItemsNet.Add(new IngredientRequirementNet { ingredientId = ingredientData.IngredientId, requiredState = ingredientState });

@@ -12,6 +12,7 @@ namespace PanicKitchen.Network.Gameplay
     public class PotNetworkAdapter : NetworkBehaviour, IHoldable, ICarrier, IDropper
     {
         public DishSO MatchingRecipe => _matchingRecipe;
+        public bool IsAllIngredientsCooked => _isAllIngredientCooked;
         public bool IsCarrying => _carryingItemsNet.Count > 0;
         public List<IngredientRequirement> IngredientsInPot => _carryingItemsLocal;
         [Header("References")]
@@ -24,6 +25,9 @@ namespace PanicKitchen.Network.Gameplay
         [SerializeField] private IngredientDatabaseSO _ingredientDatabase;
         [Header("Debug")]
         [SerializeField] private List<IngredientRequirement> _carryingItemsDebug;
+        [SerializeField] private int _maxCarry = 1;
+        [SerializeField] private DishSO _matchingRecipe;
+        [SerializeField] private bool _isAllIngredientCooked;
 
         private NetworkVariable<ProgressNet> _cookingProgress = new NetworkVariable<ProgressNet>(default, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
         
@@ -32,8 +36,13 @@ namespace PanicKitchen.Network.Gameplay
         private ulong _networkId;
         [SerializeField] private List<IngredientRequirement> _carryingItemsLocal = new List<IngredientRequirement>();
 
-        private int _maxCarry = 1;
-        private DishSO _matchingRecipe;
+        void Awake()
+        {
+            _carryingItemsDebug.Clear();
+            _maxCarry = 1;
+            _matchingRecipe = null;
+            _isAllIngredientCooked = false;
+        }
 
         public override void OnNetworkSpawn()
         {
@@ -144,6 +153,12 @@ namespace PanicKitchen.Network.Gameplay
             {
                 _maxCarry = _matchingRecipe.GetCookedIngredientCount();
                 _potVisual.UpdateDishVisualLocally(_matchingRecipe, _carryingItemsLocal);
+            }
+
+            //Nếu công thức khớp và tất cả nguyên liệu đều ở trạng thái Cooked -> nấu xong
+            if(_matchingRecipe != null && _potDishDectector.IsAllIngredientsCooked)
+            {
+                _isAllIngredientCooked = true;
             }
         }
 
