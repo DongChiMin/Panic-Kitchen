@@ -217,7 +217,7 @@ namespace PanicKitchen.Network.Gameplay
         
         public bool CanCarry(IHoldable holdable)
         {
-            //Nếu holdable là pot và list nguyên liệu ghép thành món được -> trả true
+            //Nếu holdable là pot và list nguyên liệu đúng công thức của nồi -> trả true
             PotNetworkAdapter potAdapter = holdable?.GetTransform().GetComponent<PotNetworkAdapter>();
             if(potAdapter != null)
             {

@@ -146,5 +146,18 @@ namespace PanicKitchen.Item
             if(checkingCookedCount != requiredCookedCount) return false; // Nếu số lượng nguyên liệu nấu chín trong nồi khác với yêu cầu -> Sai
             return true; // Tất cả nguyên liệu đều khớp
         }
+
+        public int GetCookedIngredientCount()
+        {
+            int cookedCount = 0;
+            foreach (var ingredient in requiredIngredients)
+            {
+                if (ingredient.requiredState == PreparationState.Cooked)
+                {
+                    cookedCount++;
+                }
+            }
+            return cookedCount;
+        }
     }
 }

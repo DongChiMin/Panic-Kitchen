@@ -8,15 +8,13 @@ using UnityEngine;
 
 namespace PanicKitchen.Network.Gameplay
 {
-    public class PotLogic : MonoBehaviour
+    public class PotCookLogic : MonoBehaviour
     {
         public event Action OnCookCompleted;
 
+        [SerializeField] private PotDishDetector _potDishDetector;
         [SerializeField] private GameObject _cookProgressUI;
         [SerializeField] private UnityEngine.UI.Slider _slider;
-
-        [Header("Debug")]
-        [SerializeField] private List<DishSO> _availableRecipes;
 
         private double _activeStartTime;
         private double _activeTotalTime;
@@ -28,16 +26,11 @@ namespace PanicKitchen.Network.Gameplay
             _cookProgressUI.SetActive(false);
         }
 
-        public void Init(LevelSO levelData)
-        {
-            _availableRecipes = levelData.availableRecipes;
-        }
-
         public double GetCookTime(List<IngredientRequirement> ingredients)
         {
             double totalCookTime = 0f;
             //Tìm món ăn khóp với danh sách nguyên liệu trong nồi
-            foreach (var recipe in _availableRecipes)
+            foreach (var recipe in _potDishDetector.Recipes)
             {
                 if (recipe.IsContainAny(ingredients))
                 {
@@ -49,7 +42,7 @@ namespace PanicKitchen.Network.Gameplay
             // Nếu không tìm thấy món ăn khớp, lấy thời gian nấu lâu nhất trong danh sách món ăn
             if (totalCookTime <= 0f)
             {
-                foreach(var recipe in _availableRecipes)
+                foreach(var recipe in _potDishDetector.Recipes)
                 {
                     if (recipe.CookTime > totalCookTime)
                     {

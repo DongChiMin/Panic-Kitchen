@@ -7,7 +7,6 @@ namespace PanicKitchen.Holdable
 {
     public class PotVisual : MonoBehaviour
     {
-        public int CurrentPlaceholderCount => _plateIngredientUI.CurrentPlaceholderCount;
         [SerializeField] private IngredientCarrierUI _plateIngredientUI;        
         [SerializeField] private Renderer _potLiquid;
 
@@ -22,12 +21,12 @@ namespace PanicKitchen.Holdable
             _potLiquid.gameObject.SetActive(false);
         }
 
-        public void UpdateDishVisualLocally(List<IngredientRequirement> localList)
+        public void UpdateDishVisualLocally(DishSO showingRecipe, List<IngredientRequirement> localList)
         {
             // Nếu không có nguyên liệu nào, xóa visual hiện tại
             if (localList.Count == 0)
             {
-                _plateIngredientUI.UpdateIngredientUI(localList);
+                _plateIngredientUI.UpdateIngredientUI(showingRecipe, localList);
                 _potLiquid.gameObject.SetActive(false);
                 return;
             }
@@ -37,7 +36,7 @@ namespace PanicKitchen.Holdable
             _potLiquid.material.color = GetAverageColor(localList);
 
             // Cập nhật UI hiển thị nguyên liệu trong nồi
-            _plateIngredientUI.UpdateIngredientUI(localList);
+            _plateIngredientUI.UpdateIngredientUI(showingRecipe, localList);
         }
 
         private Color GetAverageColor(List<IngredientRequirement> ingredients)
