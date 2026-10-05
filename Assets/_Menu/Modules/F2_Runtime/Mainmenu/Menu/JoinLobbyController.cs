@@ -5,16 +5,10 @@ using Unity.Netcode;
 using Unity.Netcode.Transports.UTP;
 using UnityEngine;
 
-/// <summary>
-/// Xử lý UI Join Lobby ở Main Menu Scene.
-/// Dùng NetworkManager.Singleton trực tiếp vì LobbyNetworkManager
-/// chỉ tồn tại trong Lobby Scene.
-/// </summary>
 public class JoinLobbyController : MonoBehaviour
 {
     [SerializeField] private JoinLobbyView view;
 
-    [Tooltip("Thời gian tối đa chờ kết nối (giây) trước khi báo lỗi timeout")]
     [SerializeField] private float connectionTimeoutSeconds = 5f;
 
     private bool _isConnecting = false;
@@ -124,7 +118,6 @@ public class JoinLobbyController : MonoBehaviour
         NetworkManager.Singleton.OnClientDisconnectCallback -= OnConnectionRejected;
     }
 
-    // OnClientConnectedCallback fires for every client — filter to local only
     private void OnConnectedSuccessfully(ulong clientId)
     {
         if (NetworkManager.Singleton == null) return;
@@ -152,7 +145,6 @@ public class JoinLobbyController : MonoBehaviour
         view.JoinButon.interactable = true;
     }
 
-    // OnClientDisconnectCallback với clientId == ServerClientId = server từ chối kết nối
     private void OnConnectionRejected(ulong clientId)
     {
         if (NetworkManager.Singleton != null && clientId != NetworkManager.ServerClientId) return;

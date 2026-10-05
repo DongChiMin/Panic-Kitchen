@@ -18,7 +18,7 @@ public class FriendRequest
     public Guid ReceiverId { get; set; }
     public User Receiver { get; set; } = null!;
 
+    public string? Body { get; set; }
     public FriendRequestStatus Status { get; set; } = FriendRequestStatus.Pending;
-    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
-    public DateTime? UpdatedAt { get; set; }
+    public DateTime CreateAt { get; set; } = DateTime.UtcNow;
 }

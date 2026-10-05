@@ -78,12 +78,10 @@ public class LobbyController : MonoBehaviour
         if (isHost)
         {
             LobbyNetworkManager.Instance.StartHost();
-            // Host kết nối thành công — gửi tên ngay lập tức
             SendLocalPlayerName();
         }
         else
         {
-            // Client đã StartClient từ JoinLobbyController — chỉ rebind các message handlers
             bool alreadyConnected = NetworkManager.Singleton != null
                 && NetworkManager.Singleton.IsConnectedClient;
 
@@ -94,8 +92,7 @@ public class LobbyController : MonoBehaviour
             }
             else
             {
-                LobbyNetworkManager.Instance.StartClient(); // dự phòng: trường hợp vào thẳng scene Lobby
-                // Tên sẽ được gửi trong lần gọi OnPlayerListChanged đầu tiên (khi nhận được đồng bộ từ server)
+                LobbyNetworkManager.Instance.StartClient();
             }
         }
     }
@@ -109,11 +106,8 @@ public class LobbyController : MonoBehaviour
         lobbyView.UpdateReadyButtonState(isHost, false, false);
     }
 
-    // --- Các Callback Mạng ---
-
     private void OnPlayerListChanged(List<PlayerLobbyState> players)
     {
-        // Dự phòng: gửi tên khi nhận được đồng bộ đầu tiên (bao gồm cả trường hợp vào thẳng scene Lobby)
         if (!_nameSent)
             SendLocalPlayerName();
 
@@ -144,7 +138,6 @@ public class LobbyController : MonoBehaviour
             if (isLocal) _isLocalReady = p.IsReady;
             if (p.IsReady) readyCount++;
 
-            // Dùng PlayerName từ SessionManager — fallback "Chef #i" nếu chưa sync
             string displayName = !string.IsNullOrEmpty(p.PlayerName)
                 ? p.PlayerName
                 : $"Chef #{i + 1}";
@@ -166,14 +159,25 @@ public class LobbyController : MonoBehaviour
         lobbyView.UpdateReadyButtonState(isHost, _isAllReady, _isLocalReady);
     }
 
-    private void SendLocalPlayerName()
+    private async void SendLocalPlayerName()
     {
+        if (_nameSent) return;
         _nameSent = true;
-        string name = SessionManager.Current?.name ?? "Chef";
+        
+        string name = "Chef";
+        var profile = await ProfileClient.GetProfileAsync();
+        
+        if (profile != null && !string.IsNullOrEmpty(profile.FullName))
+        {
+            name = profile.FullName;
+        }
+        else if (SessionManager.Current != null && !string.IsNullOrEmpty(SessionManager.Current.name))
+        {
+            name = SessionManager.Current.name;
+        }
+
         LobbyNetworkManager.Instance?.SendPlayerInfo(name);
     }
-
-    // --- Hiển thị Người chơi ---
 
     private void SpawnPlayerVisual(int slotIndex, int characterIndex)
     {
@@ -182,7 +186,6 @@ public class LobbyController : MonoBehaviour
         Transform spawnPoint = lobbyView.GetSpawnPoint(slotIndex);
         if (spawnPoint == null) return;
 
-        // Dùng PlayerPrefab từ NetworkManager — chỉ để hiển thị (visual-only), không spawn qua network
         GameObject prefab = NetworkManager.Singleton != null
             ? NetworkManager.Singleton.NetworkConfig.PlayerPrefab
             : null;
@@ -210,8 +213,6 @@ public class LobbyController : MonoBehaviour
             if (go != null) Destroy(go);
         _spawnedObjects.Clear();
     }
-
-    // --- Các Trình xử lý Nút bấm ---
 
     private void OnReadyClicked()
     {
@@ -241,8 +242,6 @@ public class LobbyController : MonoBehaviour
         GameFlowManager.Instance?.GoToMainMenu();
     }
 
-    // --- Chọn Bản đồ ---
-
     private void BindMapButtons()
     {
         if (mapView == null || mapView.MapButtons == null) return;
@@ -266,7 +265,6 @@ public class LobbyController : MonoBehaviour
         RoomData.Instance?.SetSelectedMap(_selectedMap);
         SaveLobbyDataToRoom();
 
-        // Host broadcast start → Netcode kéo tất cả client chuyển scene theo
         LobbyNetworkManager.Instance?.NotifyStartGame();
         GameFlowManager.Instance?.GoToGameplay();
     }
@@ -278,8 +276,6 @@ public class LobbyController : MonoBehaviour
         SaveLobbyDataToRoom();
         GameFlowManager.Instance?.GoToGameplay();
     }
-
-    // --- Dữ liệu ---
 
     private void SaveLobbyDataToRoom()
     {

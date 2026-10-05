@@ -56,4 +56,27 @@ public class AuthController : ControllerBase
             return Unauthorized(new { message = ex.Message });
         }
     }
+
+    [HttpPost("refresh")]
+    public async Task<IActionResult> Refresh([FromBody] RefreshTokenRequest request)
+    {
+        try
+        {
+            var response = await _authService.RefreshTokenAsync(request.RefreshToken);
+            return Ok(response);
+        }
+        catch (Exception ex)
+        {
+            return Unauthorized(new { message = ex.Message });
+        }
+    }
+
+    [HttpGet("oauth-success")]
+    public IActionResult OAuthSuccess()
+    {
+        var path = Path.Combine(AppContext.BaseDirectory, "Pages", "oauth-success.html");
+        if (!System.IO.File.Exists(path))
+            return NotFound("Success page not found.");
+        return PhysicalFile(path, "text/html; charset=utf-8");
+    }
 }

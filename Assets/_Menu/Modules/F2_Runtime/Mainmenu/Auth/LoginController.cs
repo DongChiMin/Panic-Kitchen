@@ -9,24 +9,15 @@ namespace PanicKitchen.Runtime
     {
         [Header("View")]
         [SerializeField] private LoginView view;
-        
+
         [Header("Navigation Target (Optional)")]
         [SerializeField] private GameObject registerViewObject;
         [SerializeField] private GameObject mainMenuObject;
 
         private void Start()
         {
-            // Kiểm tra xem đã lưu AccessToken chưa, nếu có thì tự động vào thẳng Main Menu
-            string savedToken = PlayerPrefs.GetString("AccessToken", "");
-            if (!string.IsNullOrEmpty(savedToken))
-            {
-                Debug.Log($"[Login] Auto-login! Found token: {savedToken}");
-                if (mainMenuObject != null)
-                {
-                    mainMenuObject.SetActive(true);
-                    view.gameObject.SetActive(false);
-                }
-            }
+            if (!string.IsNullOrEmpty(PlayerPrefs.GetString("AccessToken", "")))
+                NavigateToMainMenu();
         }
 
         private void OnEnable()
@@ -59,28 +50,51 @@ namespace PanicKitchen.Runtime
             }
 
             var response = await AuthClient.LoginAsync(email, password);
-            HandleLoginResponse(response);
+            HandleAuthResponse(response);
         }
 
-        private void HandleLoginResponse(AuthResponseDto response)
+        private async void OnGoogleLoginClicked()
+        {
+            try
+            {
+                var firebaseToken = await GoogleOAuthPC.GetFirebaseIdTokenAsync();
+                if (string.IsNullOrEmpty(firebaseToken))
+                {
+                    Debug.LogError("[Login] Failed to get Firebase token.");
+                    return;
+                }
+
+                var response = await AuthClient.GoogleLoginAsync(firebaseToken);
+                HandleAuthResponse(response);
+            }
+            catch (System.Exception ex)
+            {
+                Debug.LogError($"[Login] Google Login failed: {ex.Message}");
+            }
+        }
+
+        private void HandleAuthResponse(AuthResponseDto response)
         {
             if (response != null && !string.IsNullOrEmpty(response.AccessToken))
             {
-                Debug.Log($"[Login] Success!");
-                
                 PlayerPrefs.SetString("AccessToken", response.AccessToken);
                 PlayerPrefs.SetString("RefreshToken", response.RefreshToken);
                 PlayerPrefs.Save();
-
-                if (mainMenuObject != null)
-                {
-                    mainMenuObject.SetActive(true);
-                    view.gameObject.SetActive(false);
-                }
+                NavigateToMainMenu();
             }
             else
             {
-                Debug.LogError("[Login] Failed to login.");
+                // Bỏ log error để sạch console
+                // Debug.LogError("[Login] Authentication failed.");
+            }
+        }
+
+        private void NavigateToMainMenu()
+        {
+            if (mainMenuObject != null)
+            {
+                mainMenuObject.SetActive(true);
+                view.gameObject.SetActive(false);
             }
         }
 
@@ -93,22 +107,6 @@ namespace PanicKitchen.Runtime
             }
         }
 
-        private void OnGoogleLoginClicked()
-        {
-            Debug.Log("[Login] Chức năng Google Login trên PC (Windows) sẽ được cập nhật trong tương lai.");
-            Debug.Log("[Login] Hướng đi: Sử dụng Firebase.Auth.FirebaseAuth.DefaultInstance.SignInWithProviderAsync(new GoogleAuthProvider())");
-            
-            // Khi làm thực tế với Firebase trên PC:
-            // 1. Firebase sẽ tự động mở trình duyệt Web (Chrome, Edge) để bạn đăng nhập Google.
-            // 2. Đăng nhập xong trình duyệt tự đóng, Unity nhận được FirebaseUser.
-            // 3. Gọi user.TokenAsync(true) để lấy JWT token.
-            // 4. Bắn token đó qua AuthClient.GoogleLoginAsync(idToken) của Server.
-        }
-
-        private void OnBackClicked()
-        {
-            // Back out to previous state, e.g., Title screen or exit app
-            Debug.Log("[Login] Back clicked");
-        }
+        private void OnBackClicked() { }
     }
 }

@@ -24,18 +24,24 @@ namespace GameBackend.Infrastructure.Migrations
 
             modelBuilder.Entity("GameBackend.Domain.Entities.Friend", b =>
                 {
-                    b.Property<Guid>("UserId")
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
-                    b.Property<Guid>("FriendId")
-                        .HasColumnType("uuid");
-
-                    b.Property<DateTime>("CreatedAt")
+                    b.Property<DateTime>("CreateAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.HasKey("UserId", "FriendId");
+                    b.Property<Guid>("UserId1")
+                        .HasColumnType("uuid");
 
-                    b.HasIndex("FriendId");
+                    b.Property<Guid>("UserId2")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId1");
+
+                    b.HasIndex("UserId2");
 
                     b.ToTable("Friends");
                 });
@@ -46,7 +52,10 @@ namespace GameBackend.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
-                    b.Property<DateTime>("CreatedAt")
+                    b.Property<string>("Body")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("CreateAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<Guid>("ReceiverId")
@@ -57,9 +66,6 @@ namespace GameBackend.Infrastructure.Migrations
 
                     b.Property<int>("Status")
                         .HasColumnType("integer");
-
-                    b.Property<DateTime?>("UpdatedAt")
-                        .HasColumnType("timestamp with time zone");
 
                     b.HasKey("Id");
 
@@ -76,10 +82,10 @@ namespace GameBackend.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
-                    b.Property<DateTime>("CreatedAt")
+                    b.Property<DateTime>("CreateAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<DateTime>("ExpiryDate")
+                    b.Property<DateTime>("ExpDate")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<bool>("IsRevoked")
@@ -99,23 +105,27 @@ namespace GameBackend.Infrastructure.Migrations
                     b.ToTable("RefreshTokens");
                 });
 
-            modelBuilder.Entity("GameBackend.Domain.Entities.StageScore", b =>
+            modelBuilder.Entity("GameBackend.Domain.Entities.Stage", b =>
                 {
-                    b.Property<Guid>("UserId")
-                        .HasColumnType("uuid");
+                    b.Property<string>("Id")
+                        .HasColumnType("text");
 
-                    b.Property<int>("StageId")
+                    b.Property<string>("Description")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<int>("Level")
                         .HasColumnType("integer");
 
-                    b.Property<int>("HighScore")
+                    b.Property<int>("StageNumber")
                         .HasColumnType("integer");
 
-                    b.Property<DateTime>("UpdatedAt")
-                        .HasColumnType("timestamp with time zone");
+                    b.Property<int>("Time")
+                        .HasColumnType("integer");
 
-                    b.HasKey("UserId", "StageId");
+                    b.HasKey("Id");
 
-                    b.ToTable("StageScores");
+                    b.ToTable("Stages");
                 });
 
             modelBuilder.Entity("GameBackend.Domain.Entities.User", b =>
@@ -125,72 +135,101 @@ namespace GameBackend.Infrastructure.Migrations
                         .HasColumnType("uuid");
 
                     b.Property<string>("AvatarUrl")
-                        .HasColumnType("text");
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
 
-                    b.Property<DateTime>("CreatedAt")
+                    b.Property<DateTime>("CreateAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Description")
-                        .HasColumnType("text");
-
-                    b.Property<string>("DisplayName")
-                        .HasColumnType("text");
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
 
                     b.Property<string>("Email")
                         .IsRequired()
                         .HasMaxLength(255)
                         .HasColumnType("character varying(255)");
 
-                    b.Property<string>("PasswordHash")
-                        .IsRequired()
+                    b.Property<string>("FullName")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<string>("GoogleUid")
                         .HasColumnType("text");
 
-                    b.Property<string>("Username")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)");
+                    b.Property<int>("MaxStage")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("PasswordHash")
+                        .HasColumnType("text");
+
+                    b.Property<int>("TotalPlayed")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0);
+
+                    b.Property<int>("TotalStars")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0);
 
                     b.HasKey("Id");
 
                     b.HasIndex("Email")
                         .IsUnique();
 
+                    b.HasIndex("GoogleUid")
+                        .IsUnique()
+                        .HasFilter("\"GoogleUid\" IS NOT NULL");
+
                     b.ToTable("Users");
                 });
 
             modelBuilder.Entity("GameBackend.Domain.Entities.UserProgress", b =>
                 {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Score")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("StageId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("UpdateAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid");
 
-                    b.Property<int>("MaxStage")
-                        .HasColumnType("integer");
+                    b.HasKey("Id");
 
-                    b.Property<DateTime>("UpdatedAt")
-                        .HasColumnType("timestamp with time zone");
+                    b.HasIndex("StageId");
 
-                    b.HasKey("UserId");
+                    b.HasIndex("UserId");
 
                     b.ToTable("UserProgresses");
                 });
 
             modelBuilder.Entity("GameBackend.Domain.Entities.Friend", b =>
                 {
-                    b.HasOne("GameBackend.Domain.Entities.User", "FriendUser")
-                        .WithMany()
-                        .HasForeignKey("FriendId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("GameBackend.Domain.Entities.User", "User")
-                        .WithMany("Friends")
-                        .HasForeignKey("UserId")
+                    b.HasOne("GameBackend.Domain.Entities.User", "User1")
+                        .WithMany("FriendsAsUser1")
+                        .HasForeignKey("UserId1")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.Navigation("FriendUser");
+                    b.HasOne("GameBackend.Domain.Entities.User", "User2")
+                        .WithMany("FriendsAsUser2")
+                        .HasForeignKey("UserId2")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
 
-                    b.Navigation("User");
+                    b.Navigation("User1");
+
+                    b.Navigation("User2");
                 });
 
             modelBuilder.Entity("GameBackend.Domain.Entities.FriendRequest", b =>
@@ -223,26 +262,28 @@ namespace GameBackend.Infrastructure.Migrations
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("GameBackend.Domain.Entities.StageScore", b =>
+            modelBuilder.Entity("GameBackend.Domain.Entities.UserProgress", b =>
                 {
+                    b.HasOne("GameBackend.Domain.Entities.Stage", "Stage")
+                        .WithMany("UserProgresses")
+                        .HasForeignKey("StageId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
                     b.HasOne("GameBackend.Domain.Entities.User", "User")
-                        .WithMany("StageScores")
+                        .WithMany("UserProgresses")
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.Navigation("Stage");
+
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("GameBackend.Domain.Entities.UserProgress", b =>
+            modelBuilder.Entity("GameBackend.Domain.Entities.Stage", b =>
                 {
-                    b.HasOne("GameBackend.Domain.Entities.User", "User")
-                        .WithOne("Progress")
-                        .HasForeignKey("GameBackend.Domain.Entities.UserProgress", "UserId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("User");
+                    b.Navigation("UserProgresses");
                 });
 
             modelBuilder.Entity("GameBackend.Domain.Entities.User", b =>
@@ -251,13 +292,13 @@ namespace GameBackend.Infrastructure.Migrations
 
                     b.Navigation("FriendRequestsSent");
 
-                    b.Navigation("Friends");
+                    b.Navigation("FriendsAsUser1");
 
-                    b.Navigation("Progress");
+                    b.Navigation("FriendsAsUser2");
 
                     b.Navigation("RefreshTokens");
 
-                    b.Navigation("StageScores");
+                    b.Navigation("UserProgresses");
                 });
 #pragma warning restore 612, 618
         }

@@ -9,7 +9,7 @@ namespace PanicKitchen.Runtime
     {
         [Header("View")]
         [SerializeField] private RegisterView view;
-        
+
         [Header("Navigation Target (Optional)")]
         [SerializeField] private GameObject loginViewObject;
         [SerializeField] private GameObject mainMenuObject;
@@ -46,15 +46,11 @@ namespace PanicKitchen.Runtime
                 return;
             }
 
-            // Mặc định username là phần đầu của email nếu không có trường nhập tên
             string username = email.Split('@')[0];
-
             var response = await AuthClient.RegisterAsync(email, password, username);
-            if (response != null)
+
+            if (response != null && !string.IsNullOrEmpty(response.AccessToken))
             {
-                Debug.Log($"[Register] Success! Token: {response.AccessToken}");
-                
-                // Lưu token vào PlayerPrefs
                 PlayerPrefs.SetString("AccessToken", response.AccessToken);
                 PlayerPrefs.SetString("RefreshToken", response.RefreshToken);
                 PlayerPrefs.Save();
@@ -67,7 +63,7 @@ namespace PanicKitchen.Runtime
             }
             else
             {
-                Debug.LogError("[Register] Failed to register.");
+                // Bỏ log error
             }
         }
 
@@ -79,7 +75,5 @@ namespace PanicKitchen.Runtime
                 view.gameObject.SetActive(false);
             }
         }
-
-
     }
 }

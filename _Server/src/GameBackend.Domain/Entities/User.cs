@@ -2,19 +2,27 @@ namespace GameBackend.Domain.Entities;
 
 public class User
 {
-    public Guid Id { get; set; } = Guid.NewGuid();
-    public string Username { get; set; } = string.Empty;
+    public Guid Id { get; set; } = Guid.NewGuid(); // Maps to userId
     public string Email { get; set; } = string.Empty;
-    public string PasswordHash { get; set; } = string.Empty;
-    public string? DisplayName { get; set; }
+    public string? PasswordHash { get; set; } // Maps to password
+    public string? FullName { get; set; } // Maps to fullname
     public string? AvatarUrl { get; set; }
     public string? Description { get; set; }
-    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public string? GoogleUid { get; set; } // Maps to googleId
+    public int MaxStage { get; set; } = 1;
+    public int TotalPlayed { get; set; } = 0;  // Tổng lượt chơi
+    public int TotalStars { get; set; } = 0;   // Tổng số sao
+    public DateTime CreateAt { get; set; } = DateTime.UtcNow;
 
+    // Navigation properties
     public ICollection<RefreshToken> RefreshTokens { get; set; } = new List<RefreshToken>();
-    public ICollection<Friend> Friends { get; set; } = new List<Friend>();
+    
+    // For Friend relationship (UserId1 or UserId2)
+    public ICollection<Friend> FriendsAsUser1 { get; set; } = new List<Friend>();
+    public ICollection<Friend> FriendsAsUser2 { get; set; } = new List<Friend>();
+
     public ICollection<FriendRequest> FriendRequestsSent { get; set; } = new List<FriendRequest>();
     public ICollection<FriendRequest> FriendRequestsReceived { get; set; } = new List<FriendRequest>();
-    public UserProgress? Progress { get; set; }
-    public ICollection<StageScore> StageScores { get; set; } = new List<StageScore>();
+    
+    public ICollection<UserProgress> UserProgresses { get; set; } = new List<UserProgress>();
 }

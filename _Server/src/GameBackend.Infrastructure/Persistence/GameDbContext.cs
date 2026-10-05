@@ -11,8 +11,8 @@ public class GameDbContext : DbContext
     public DbSet<RefreshToken> RefreshTokens { get; set; } = null!;
     public DbSet<Friend> Friends { get; set; } = null!;
     public DbSet<FriendRequest> FriendRequests { get; set; } = null!;
+    public DbSet<Stage> Stages { get; set; } = null!;
     public DbSet<UserProgress> UserProgresses { get; set; } = null!;
-    public DbSet<StageScore> StageScores { get; set; } = null!;
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -23,8 +23,13 @@ public class GameDbContext : DbContext
         {
             entity.HasKey(e => e.Id);
             entity.HasIndex(e => e.Email).IsUnique();
+            entity.HasIndex(e => e.GoogleUid).IsUnique().HasFilter("\"GoogleUid\" IS NOT NULL");
             entity.Property(e => e.Email).IsRequired().HasMaxLength(255);
-            entity.Property(e => e.Username).IsRequired().HasMaxLength(100);
+            entity.Property(e => e.FullName).HasMaxLength(50);
+            entity.Property(e => e.AvatarUrl).HasMaxLength(500); // URL Cloudinary dài hơn
+            entity.Property(e => e.Description).HasMaxLength(255);
+            entity.Property(e => e.TotalPlayed).HasDefaultValue(0);
+            entity.Property(e => e.TotalStars).HasDefaultValue(0);
         });
 
         // RefreshToken
@@ -40,17 +45,17 @@ public class GameDbContext : DbContext
         // Friend
         modelBuilder.Entity<Friend>(entity =>
         {
-            entity.HasKey(e => new { e.UserId, e.FriendId });
+            entity.HasKey(e => e.Id);
             
-            entity.HasOne(e => e.User)
-                  .WithMany(u => u.Friends)
-                  .HasForeignKey(e => e.UserId)
+            entity.HasOne(e => e.User1)
+                  .WithMany(u => u.FriendsAsUser1)
+                  .HasForeignKey(e => e.UserId1)
                   .OnDelete(DeleteBehavior.Cascade);
             
-            entity.HasOne(e => e.FriendUser)
-                  .WithMany()
-                  .HasForeignKey(e => e.FriendId)
-                  .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(e => e.User2)
+                  .WithMany(u => u.FriendsAsUser2)
+                  .HasForeignKey(e => e.UserId2)
+                  .OnDelete(DeleteBehavior.Cascade);
         });
 
         // FriendRequest
@@ -69,25 +74,26 @@ public class GameDbContext : DbContext
                   .OnDelete(DeleteBehavior.Restrict);
         });
 
+        // Stage
+        modelBuilder.Entity<Stage>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.Description).HasMaxLength(255);
+        });
+
         // UserProgress
         modelBuilder.Entity<UserProgress>(entity =>
         {
-            entity.HasKey(e => e.UserId);
+            entity.HasKey(e => e.Id);
             
             entity.HasOne(e => e.User)
-                  .WithOne(u => u.Progress)
-                  .HasForeignKey<UserProgress>(e => e.UserId)
-                  .OnDelete(DeleteBehavior.Cascade);
-        });
-
-        // StageScore
-        modelBuilder.Entity<StageScore>(entity =>
-        {
-            entity.HasKey(e => new { e.UserId, e.StageId });
-            
-            entity.HasOne(e => e.User)
-                  .WithMany(u => u.StageScores)
+                  .WithMany(u => u.UserProgresses)
                   .HasForeignKey(e => e.UserId)
+                  .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(e => e.Stage)
+                  .WithMany(s => s.UserProgresses)
+                  .HasForeignKey(e => e.StageId)
                   .OnDelete(DeleteBehavior.Cascade);
         });
     }

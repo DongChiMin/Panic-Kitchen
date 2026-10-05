@@ -30,6 +30,10 @@ public class AccountController : MonoBehaviour
         if (profile != null)
         {
             view.SetEmail(profile.Email);
+            
+            // Ẩn nút Change Password nếu tài khoản Google (không có password)
+            if (view.ChangePasswordBtn != null)
+                view.ChangePasswordBtn.gameObject.SetActive(profile.HasPassword);
         }
     }
 

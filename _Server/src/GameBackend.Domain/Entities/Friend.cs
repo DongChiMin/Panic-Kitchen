@@ -2,11 +2,13 @@ namespace GameBackend.Domain.Entities;
 
 public class Friend
 {
-    public Guid UserId { get; set; }
-    public User User { get; set; } = null!;
+    public Guid Id { get; set; } = Guid.NewGuid();
+    
+    public Guid UserId1 { get; set; }
+    public User User1 { get; set; } = null!;
 
-    public Guid FriendId { get; set; }
-    public User FriendUser { get; set; } = null!;
+    public Guid UserId2 { get; set; }
+    public User User2 { get; set; } = null!;
 
-    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime CreateAt { get; set; } = DateTime.UtcNow;
 }

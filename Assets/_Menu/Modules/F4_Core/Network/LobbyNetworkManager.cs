@@ -72,10 +72,6 @@ namespace PanicKitchen.UI
             BindMessageHandlers();
         }
 
-        /// <summary>
-        /// Dùng cho client đã kết nối sẵn (qua JoinLobbyController) khi vào Lobby Scene.
-        /// Chỉ rebind message handlers — không gọi StartClient lần 2.
-        /// </summary>
         public void RebindMessageHandlers()
         {
             BindEventCallbacks();
@@ -94,14 +90,11 @@ namespace PanicKitchen.UI
         }
 
 
-
-        // --- Custom Message IDs ---
         private const byte MSG_READY_STATE_CLIENT_TO_SERVER  = 1;
         private const byte MSG_SYNC_PLAYERS_SERVER_TO_CLIENT = 2;
         private const byte MSG_START_GAME                    = 3;
         private const byte MSG_PLAYER_INFO_CLIENT_TO_SERVER  = 4;
 
-        /// <summary>Event callbacks — an toàn gọi TRƯỚC StartHost/StartClient.</summary>
         private void BindEventCallbacks()
         {
             if (NetworkManager.Singleton == null || _callbacksBound) return;
@@ -111,7 +104,6 @@ namespace PanicKitchen.UI
             NetworkManager.Singleton.OnTransportFailure         += OnTransportFailure;
         }
 
-        /// <summary>Message handlers — phải gọi SAU StartHost/StartClient (CustomMessagingManager chỉ sẵn sàng sau khi network start).</summary>
         private void BindMessageHandlers()
         {
             if (NetworkManager.Singleton?.CustomMessagingManager == null) return;
@@ -176,9 +168,6 @@ namespace PanicKitchen.UI
         }
 
         private void OnTransportFailure() => OnDisconnected?.Invoke();
-
-        // --- Client Actions ---
-
         public void SendReadyState(bool isReady)
         {
             if (NetworkManager.Singleton == null) return;
@@ -197,10 +186,6 @@ namespace PanicKitchen.UI
             }
         }
 
-        /// <summary>
-        /// Gửi tên người chơi lên server để broadcast cho toàn lobby.
-        /// Gọi sau khi kết nối thành công.
-        /// </summary>
         public void SendPlayerInfo(string playerName)
         {
             if (NetworkManager.Singleton == null) return;
@@ -228,9 +213,6 @@ namespace PanicKitchen.UI
             using FastBufferWriter writer = new FastBufferWriter(0, Allocator.Temp);
             NetworkManager.Singleton.CustomMessagingManager.SendNamedMessageToAll(nameof(MSG_START_GAME), writer);
         }
-
-        // --- Message Handlers ---
-
         private void OnReceiveReadyStateFromClient(ulong senderId, FastBufferReader messagePayload)
         {
             if (!NetworkManager.Singleton.IsServer) return;
@@ -249,7 +231,6 @@ namespace PanicKitchen.UI
             if (p != null) { p.PlayerName = nameFixed.ToString(); BroadcastLobbyState(); }
         }
 
-        // Buffer: 4 (count) + per player: 8 (clientId) + 1 (isReady) + 4 (charIdx) + 66 (FixedString64) = 4 + n*79
         private void BroadcastLobbyState()
         {
             int bufferSize = 4 + _lobbyPlayers.Count * 79;
