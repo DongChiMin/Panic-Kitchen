@@ -3,11 +3,10 @@ using System.Collections;
 using System.Collections.Generic;
 using PanicKitchen.Core;
 using PanicKitchen.Item;
-using PanicKitchen.Network.Gameplay;
 using Unity.Netcode;
 using UnityEngine;
 
-namespace PanicKitchen.NetworkGameplay
+namespace PanicKitchen.Network.Gameplay
 {
     public class PlateStationNetworkAdapter : NetworkBehaviour, ICarrier, IDropper
     {

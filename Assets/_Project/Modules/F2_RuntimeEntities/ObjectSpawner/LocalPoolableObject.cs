@@ -1,7 +1,7 @@
 using UnityEngine;
 using System;
 
-namespace PanicKitchen.Gameplay
+namespace PanicKitchen.LocalObjectSpawner
 {
     public class LocalPoolableObject : MonoBehaviour
     {

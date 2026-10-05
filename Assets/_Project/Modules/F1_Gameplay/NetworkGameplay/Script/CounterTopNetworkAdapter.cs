@@ -1,11 +1,10 @@
 
 
 using PanicKitchen.Core;
-using PanicKitchen.Network.Gameplay;
 using Unity.Netcode;
 using UnityEngine;
 
-namespace PanicKitchen.NetworkGameplay
+namespace PanicKitchen.Network.Gameplay
 {
     public class CounterTopNetworkAdapter : NetworkBehaviour, ICarrier, IDropper
     {

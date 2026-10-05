@@ -17,6 +17,7 @@ namespace PanicKitchen.Item
         public Sprite DishIcon;
         public int BaseScore = 100;
         public float CookTime = 10f;
+        public float OrderTimeLimit = 30f;
         public List<IngredientRequirement> requiredIngredients;
         public Dish DishPrefab;
 

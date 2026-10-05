@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
 using PanicKitchen.Core;
-using PanicKitchen.Gameplay;
 using PanicKitchen.Holdable;
 using PanicKitchen.Item;
+using PanicKitchen.LocalObjectSpawner;
 using PanicKitchen.Player;
 using PanicKitchen.Stations;
 using Unity.Netcode;
@@ -15,6 +15,8 @@ namespace PanicKitchen.Network.Gameplay
     {
         #region Properties and Fields
         public bool IsDirty => _isDirty.Value;
+        public DishSO MatchingRecipe => _matchingRecipe;
+        public List<IngredientRequirement> CarryingItems => _carryingItemsLocal;
 
         [Header("References")]
         [SerializeField] private Transform _holdPoint;

@@ -1,10 +1,8 @@
 using System.Collections;
 using System.Collections.Generic;
-using PanicKitchen.Core;
-using PanicKitchen.Item;
 using UnityEngine;
 
-namespace PanicKitchen.Gameplay
+namespace PanicKitchen.LocalObjectSpawner
 {
     public class LocalItemSpawner : MonoBehaviour
     {
