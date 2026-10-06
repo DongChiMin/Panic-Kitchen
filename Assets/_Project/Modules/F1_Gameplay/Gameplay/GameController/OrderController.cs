@@ -4,19 +4,31 @@ using PanicKitchen.Item;
 using System.Collections.Generic;
 using System.Collections;
 using System;
+using PanicKitchen.Network.Gameplay;
 
 namespace PanicKitchen.Gameplay
 {
     public class OrderController : Singleton<OrderController>
     {
+        public event Action <DishSO> OnCorrectOrderDelivered;
+        public event Action OnWrongOrderDelivered;
         public event Action<DishSO> OnOrderSpawned;
-        public event Action<DishSO> OnOrderDespawned;
 
         [SerializeField] private LevelSO _levelData;
         [SerializeField] private float _spawnInterval = 5f;
         private List<DishSO> _activeOrders;
         private int _maxConcurrentOrders;
         private List<DishSO> _currentOrders;
+
+        void OnEnable()
+        {
+            DeliveryCounterNetworkAdapter.Instance.OnPlateDelivered += HandlePlateDelivered;
+        }
+
+        void OnDisable()
+        {
+            DeliveryCounterNetworkAdapter.Instance.OnPlateDelivered -= HandlePlateDelivered;
+        }
 
         protected override void Awake()
         {
@@ -43,6 +55,25 @@ namespace PanicKitchen.Gameplay
                     OnOrderSpawned?.Invoke(newOrder);
                 }
                 yield return new WaitForSeconds(_spawnInterval); // Adjust the spawn interval as needed
+            }
+        }
+
+        private void HandlePlateDelivered(PlateNetworkAdapter plateNet)
+        {
+            DishSO deliveredDish = plateNet.MatchingRecipe;
+            List<IngredientRequirement> deliveredIngredients = plateNet.CarryingItems;
+
+            //Người chơi giao đúng món ăn
+            if (deliveredDish != null && deliveredDish.IsContainAll(deliveredIngredients) && _currentOrders.Contains(deliveredDish))
+            {
+                _currentOrders.Remove(deliveredDish);
+                OnCorrectOrderDelivered?.Invoke(deliveredDish);
+                //TODO: xử lý effect khi người chơi giao đúng món ăn
+            }
+            else
+            {
+                // TODO: xử lý effect khi người chơi giao sai món ăn
+                OnWrongOrderDelivered?.Invoke();
             }
         }
     }

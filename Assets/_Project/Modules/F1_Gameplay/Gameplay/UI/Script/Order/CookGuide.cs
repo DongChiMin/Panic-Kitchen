@@ -11,7 +11,17 @@ namespace PanicKitchen.Gameplay.UI
         public void Setup(Sprite ingredientSprite, Sprite cookingToolSprite)
         {
             _ingredient.sprite = ingredientSprite;
-            _cookingTool.sprite = cookingToolSprite;
+
+            if(cookingToolSprite == null)
+            {
+                _cookingTool.gameObject.SetActive(false);
+                return;
+            }
+            else
+            {
+                _cookingTool.gameObject.SetActive(true);
+                _cookingTool.sprite = cookingToolSprite;
+            }
         }
     }
 }

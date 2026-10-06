@@ -14,5 +14,15 @@ namespace PanicKitchen.Item
     public class IngredientCookGuideDatabaseSO : ScriptableObject
     {
         public List<CookGuide> _cookGuides = new List<CookGuide>();
+
+        public Sprite GetCookingToolSprite(PreparationState preparationState)
+        {
+            CookGuide cookGuide = _cookGuides.Find(cg => cg.PreparationState == preparationState);
+            if(cookGuide.icon == null)
+            {
+                return null;
+            }
+            return cookGuide.icon;
+        }
     }
 }

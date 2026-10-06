@@ -9,7 +9,7 @@ namespace PanicKitchen.Gameplay.UI
 
         public void UpdateScore(int newScore)
         {
-            _scoreText.text = $"Score: {newScore}";
+            _scoreText.text = $"{newScore}";
         }
     }
 }

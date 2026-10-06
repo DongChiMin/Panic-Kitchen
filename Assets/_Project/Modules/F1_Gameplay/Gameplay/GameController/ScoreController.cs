@@ -14,12 +14,12 @@ namespace PanicKitchen.Gameplay
 
         void OnEnable()
         {
-            DeliveryCounterNetworkAdapter.Instance.OnPlateDelivered += HandlePlateDelivered;
+            OrderController.Instance.OnCorrectOrderDelivered += HandleCorrectOrderDelivered;
         }
 
         void OnDisable()
         {
-            DeliveryCounterNetworkAdapter.Instance.OnPlateDelivered -= HandlePlateDelivered;
+            OrderController.Instance.OnCorrectOrderDelivered -= HandleCorrectOrderDelivered;
         }
 
         private void Start()
@@ -27,21 +27,10 @@ namespace PanicKitchen.Gameplay
             _currentScore = 0;
         }
 
-        private void HandlePlateDelivered(PlateNetworkAdapter plateAdapter)
+        private void HandleCorrectOrderDelivered(DishSO dish)
         {
-            DishSO deliveredDish = plateAdapter.MatchingRecipe;
-            List<IngredientRequirement> deliveredIngredients = plateAdapter.CarryingItems;
-
-            if (deliveredDish != null && deliveredDish.IsContainAll(deliveredIngredients))
-            {
-                _currentScore += deliveredDish.BaseScore;
-                OnScoreChanged?.Invoke(_currentScore);
-                //TODO: xử lý effect khi người chơi giao đúng món ăn
-            }
-            else
-            {
-                // TODO: xử lý effect khi người chơi giao sai món ăn 
-            }
+            _currentScore += dish.BaseScore;
+            OnScoreChanged?.Invoke(_currentScore);
         }
     }
 }
