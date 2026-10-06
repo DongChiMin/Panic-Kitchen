@@ -12,16 +12,16 @@ namespace PanicKitchen.Gameplay.UI
 
         void OnEnable()
         {
-            OrderController.Instance.OnOrderSpawned += HandleOrderSpawned;
-            OrderController.Instance.OnCorrectOrderDelivered += HandleOrderDespawned;
-            OrderController.Instance.OnWrongOrderDelivered += HandleWrongOrderDelivered;
+            OrderManager.Instance.OnOrderSpawned += HandleOrderSpawned;
+            OrderManager.Instance.OnCorrectOrderDelivered += HandleOrderDespawned;
+            OrderManager.Instance.OnWrongOrderDelivered += HandleWrongOrderDelivered;
         }
 
         void OnDisable()
         {
-            OrderController.Instance.OnOrderSpawned -= HandleOrderSpawned;
-            OrderController.Instance.OnCorrectOrderDelivered -= HandleOrderDespawned;
-            OrderController.Instance.OnWrongOrderDelivered -= HandleWrongOrderDelivered;
+            OrderManager.Instance.OnOrderSpawned -= HandleOrderSpawned;
+            OrderManager.Instance.OnCorrectOrderDelivered -= HandleOrderDespawned;
+            OrderManager.Instance.OnWrongOrderDelivered -= HandleWrongOrderDelivered;
         }
 
         private void HandleOrderSpawned(DishSO newOrder)

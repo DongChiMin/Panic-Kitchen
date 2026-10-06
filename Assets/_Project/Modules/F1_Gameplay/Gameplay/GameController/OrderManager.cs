@@ -8,7 +8,7 @@ using PanicKitchen.Network.Gameplay;
 
 namespace PanicKitchen.Gameplay
 {
-    public class OrderController : Singleton<OrderController>
+    public class OrderManager : Singleton<OrderManager>
     {
         public event Action <DishSO> OnCorrectOrderDelivered;
         public event Action OnWrongOrderDelivered;

@@ -7,19 +7,19 @@ using System;
 
 namespace PanicKitchen.Gameplay
 {
-    public class ScoreController : Singleton<ScoreController>
+    public class ScoreManager : Singleton<ScoreManager>
     {
        public Action<int> OnScoreChanged;
        private int _currentScore;
 
         void OnEnable()
         {
-            OrderController.Instance.OnCorrectOrderDelivered += HandleCorrectOrderDelivered;
+            OrderManager.Instance.OnCorrectOrderDelivered += HandleCorrectOrderDelivered;
         }
 
         void OnDisable()
         {
-            OrderController.Instance.OnCorrectOrderDelivered -= HandleCorrectOrderDelivered;
+            OrderManager.Instance.OnCorrectOrderDelivered -= HandleCorrectOrderDelivered;
         }
 
         private void Start()

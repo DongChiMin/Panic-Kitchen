@@ -112,6 +112,11 @@ namespace PanicKitchen.Network.Gameplay
         /// <returns></returns>
         private DishSO GetFirstMatchRecipe(List<IngredientRequirement> ingredients)
         {
+            if(ingredients == null || ingredients.Count == 0)
+            {
+                return null;
+            }
+
             foreach(DishSO recipe in _availableRecipes)
             {
                 if(recipe.IsContainAny(ingredients))

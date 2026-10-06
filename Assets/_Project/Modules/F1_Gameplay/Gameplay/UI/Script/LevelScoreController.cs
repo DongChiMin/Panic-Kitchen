@@ -8,12 +8,12 @@ namespace PanicKitchen.Gameplay.UI
 
         void OnEnable()
         {
-            ScoreController.Instance.OnScoreChanged += HandleScoreChanged;
+            ScoreManager.Instance.OnScoreChanged += HandleScoreChanged;
         }
 
         void OnDisable()
         {
-            ScoreController.Instance.OnScoreChanged -= HandleScoreChanged;
+            ScoreManager.Instance.OnScoreChanged -= HandleScoreChanged;
         }
 
         private void HandleScoreChanged(int newScore)
