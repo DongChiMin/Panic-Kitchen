@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test SignalR Presence</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/7.0.5/signalr.min.js"></script>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; }
+        button { padding: 10px 15px; margin: 5px; cursor: pointer; }
+        #logs { background: #1e1e1e; color: #00ff00; padding: 10px; height: 300px; overflow-y: scroll; font-family: monospace; }
+    </style>
+</head>
+<body>
+    <h2>Test PresenceHub (SignalR)</h2>
+    <div>
+        <label>JWT Token (Lấy từ API Login):</label><br/>
+        <textarea id="tokenInput" rows="4" cols="70" placeholder="Paste your JWT token here (ey...)"></textarea>
+    </div>
+    <br/>
+    <button onclick="connect()" style="background-color: #4CAF50; color: white;">1. Connect</button>
+    <button onclick="disconnect()" style="background-color: #f44336; color: white;">2. Disconnect</button>
+    
+    <div style="margin-top:20px;">
+        <h3>Logs:</h3>
+        <pre id="logs"></pre>
+    </div>
+
+    <script>
+        let connection;
+
+        function log(message) {
+            const logs = document.getElementById("logs");
+            logs.innerHTML += new Date().toLocaleTimeString() + " - " + message + "\n";
+            logs.scrollTop = logs.scrollHeight;
+        }
+
+        async function connect() {
+            const token = document.getElementById("tokenInput").value.trim();
+            if (!token) {
+                alert("Vui lòng nhập Token!");
+                return;
+            }
+
+            // Đổi URL này cho khớp với port mà API đang chạy
+            const url = "http://localhost:5000/hubs/presence"; 
+            
+            connection = new signalR.HubConnectionBuilder()
+                .withUrl(url, {
+                    accessTokenFactory: () => token
+                })
+                .withAutomaticReconnect()
+                .build();
+
+            connection.on("UserIsOnline", (userId) => {
+                log(`[SignalR] 🟢 BroadCast: User [${userId}] vừa ONLINE!`);
+            });
+
+            connection.on("UserIsOffline", (userId) => {
+                log(`[SignalR] 🔴 BroadCast: User [${userId}] vừa OFFLINE!`);
+            });
+
+            try {
+                log("Đang kết nối...");
+                await connection.start();
+                log("✅ Kết nối thành công tới PresenceHub!");
+            } catch (err) {
+                log("❌ Lỗi kết nối: " + err.toString());
+            }
+        }
+
+        async function disconnect() {
+            if (connection) {
+                await connection.stop();
+                log("🛑 Đã ngắt kết nối.");
+            }
+        }
+    </script>
+</body>
+</html>

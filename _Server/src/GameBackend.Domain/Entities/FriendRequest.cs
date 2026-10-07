@@ -4,8 +4,7 @@ public enum FriendRequestStatus
 {
     Pending,
     Accepted,
-    Rejected,
-    Blocked
+    Rejected
 }
 
 public class FriendRequest

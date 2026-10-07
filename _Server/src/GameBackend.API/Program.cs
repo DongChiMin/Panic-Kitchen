@@ -25,7 +25,25 @@ builder.Services.AddControllers()
     });
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
+
+// Thêm Cors cho phép tất cả truy cập
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AllowAll", policy =>
+    {
+        policy.SetIsOriginAllowed(_ => true) 
+              .AllowAnyMethod()
+              .AllowAnyHeader()
+              .AllowCredentials();
+    });
+});
+
 builder.Services.AddScoped<GameBackend.Application.Interfaces.IAuthService, GameBackend.Infrastructure.Services.AuthService>();
+builder.Services.AddScoped<GameBackend.Application.Interfaces.IJwtService, GameBackend.Infrastructure.Services.JwtService>();
+builder.Services.AddScoped<GameBackend.Application.Interfaces.IFirebaseAuthService, GameBackend.Infrastructure.Services.FirebaseAuthService>();
+builder.Services.AddScoped<GameBackend.Application.Interfaces.IRefreshTokenService, GameBackend.Infrastructure.Services.RefreshTokenService>();
+builder.Services.AddSignalR();
+builder.Services.AddSingleton<GameBackend.Application.Interfaces.IPresenceTracker, GameBackend.Infrastructure.SignalR.PresenceTracker>();
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
 builder.Services.AddDbContext<GameDbContext>(options =>
@@ -49,6 +67,22 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             ValidAudience = jwtAudience,
             IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSecret))
         };
+
+        // MẸO QUAN TRỌNG: SignalR/WebSockets không gửi Token qua Header được, nó gửi qua QueryString
+        options.Events = new JwtBearerEvents
+        {
+            OnMessageReceived = context =>
+            {
+                var accessToken = context.Request.Query["access_token"];
+                var path = context.HttpContext.Request.Path;
+                // Nếu request gửi đến Hub và có token
+                if (!string.IsNullOrEmpty(accessToken) && path.StartsWithSegments("/hubs/presence"))
+                {
+                    context.Token = accessToken;
+                }
+                return Task.CompletedTask;
+            }
+        };
     });
 
 builder.Services.AddAuthorization();
@@ -61,9 +95,12 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
+app.UseCors("AllowAll");
+
 app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+app.MapHub<GameBackend.API.Hubs.PresenceHub>("/hubs/presence");
 
 app.Run();

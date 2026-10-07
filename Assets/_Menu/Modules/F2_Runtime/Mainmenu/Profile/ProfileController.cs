@@ -105,26 +105,29 @@ public class ProfileController : MonoBehaviour
         }
         else
         {
-            // SAVE: gộp đổi tên, description, và avatar (nếu có) vào 1 request
+            // SAVE: gọi API đổi text trước
             string newName = !string.IsNullOrEmpty(view.EditNameInput?.text)
                 ? view.EditNameInput.text
                 : _currentProfile?.FullName;
             string newDesc = view.EditDescInput?.text ?? _currentProfile?.Description;
 
-            // Gọi API (multipart: text fields + file nếu có)
-            string newAvatarUrl = await ProfileClient.UpdateProfileAsync(
-                newName,
-                newDesc,
-                _pendingAvatarBytes,       // null = không upload ảnh mới
-                _pendingAvatarFileName ?? "avatar.jpg");
+            bool profileOk = await ProfileClient.UpdateProfileAsync(newName, newDesc);
+            if (!profileOk) return;
 
-            if (newAvatarUrl != null) // null = thất bại, "" = thành công nhưng không có ảnh mới
+            // Nếu có ảnh mới thì upload riêng
+            if (_pendingAvatarBytes != null)
             {
-                _pendingAvatarBytes = null;
-                _isEditMode = false;
-                SetModeUI();
-                LoadProfileAsync(); // Reload để lấy data mới nhất
+                string newAvatarUrl = await ProfileClient.UpdateAvatarAsync(
+                    _pendingAvatarBytes,
+                    _pendingAvatarFileName ?? "avatar.jpg");
+
+                if (newAvatarUrl == null) return; // Upload thất bại
             }
+
+            _pendingAvatarBytes = null;
+            _isEditMode = false;
+            SetModeUI();
+            LoadProfileAsync(); // Reload để lấy data mới nhất
         }
     }
 

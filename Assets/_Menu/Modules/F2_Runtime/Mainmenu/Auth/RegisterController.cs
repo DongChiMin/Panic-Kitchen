@@ -17,6 +17,7 @@ namespace PanicKitchen.Runtime
         private void OnEnable()
         {
             if (view == null) return;
+            if (view.ErrorText != null) view.ErrorText.text = "";
             view.RegisterBtn?.onClick.AddListener(OnRegisterClicked);
             view.GoToLoginBtn?.onClick.AddListener(OnGoToLoginClicked);
         }
@@ -30,40 +31,43 @@ namespace PanicKitchen.Runtime
 
         private async void OnRegisterClicked()
         {
+            if (view.ErrorText != null) view.ErrorText.text = "";
             string email = view.EmailInput?.text;
             string password = view.PasswordInput?.text;
             string confirm = view.ConfirmPasswordInput?.text;
 
             if (string.IsNullOrEmpty(email) || string.IsNullOrEmpty(password))
             {
-                Debug.LogWarning("[Register] Email and password cannot be empty.");
+                if (view.ErrorText != null) view.ErrorText.text = "Email and password cannot be empty.";
                 return;
             }
 
             if (password != confirm)
             {
-                Debug.LogError("[Register] Passwords do not match.");
+                if (view.ErrorText != null) view.ErrorText.text = "Passwords do not match.";
                 return;
             }
 
             string username = email.Split('@')[0];
-            var response = await AuthClient.RegisterAsync(email, password, username);
-
-            if (response != null && !string.IsNullOrEmpty(response.AccessToken))
+            try
             {
-                PlayerPrefs.SetString("AccessToken", response.AccessToken);
-                PlayerPrefs.SetString("RefreshToken", response.RefreshToken);
-                PlayerPrefs.Save();
-
-                if (mainMenuObject != null)
+                var response = await AuthClient.RegisterAsync(email, password, username);
+                if (response != null && !string.IsNullOrEmpty(response.AccessToken))
                 {
-                    mainMenuObject.SetActive(true);
-                    view.gameObject.SetActive(false);
+                    PlayerPrefs.SetString("AccessToken", response.AccessToken);
+                    PlayerPrefs.SetString("RefreshToken", response.RefreshToken);
+                    PlayerPrefs.Save();
+
+                    if (mainMenuObject != null)
+                    {
+                        mainMenuObject.SetActive(true);
+                        view.gameObject.SetActive(false);
+                    }
                 }
             }
-            else
+            catch (System.Exception ex)
             {
-                // Bỏ log error
+                if (view.ErrorText != null) view.ErrorText.text = ex.Message;
             }
         }
 

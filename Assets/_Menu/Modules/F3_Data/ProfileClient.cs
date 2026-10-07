@@ -1,6 +1,4 @@
 using System;
-using System.Collections;
-using System.Collections.Generic;
 using System.Text;
 using System.Threading.Tasks;
 using UnityEngine;
@@ -11,15 +9,22 @@ namespace PanicKitchen.Data
     [Serializable]
     public class ProfileResponseDto
     {
-        public string FullName;       // Tên hiển thị (= user.FullName hoặc email prefix)
+        public string FullName;
         public string Email;
         public string AvatarUrl;
         public string Description;
-        public int MaxStage;          // Level / màn đã mở tối đa
-        public int TotalPlayed;       // Tổng lượt chơi
-        public int TotalStars;        // Tổng số sao
+        public int MaxStage;
+        public int TotalPlayed;
+        public int TotalStars;
         public bool HasPassword;
         public bool IsGoogleAccount;
+    }
+
+    [Serializable]
+    public class UpdateProfileRequestDto
+    {
+        public string FullName;
+        public string Description;
     }
 
     [Serializable]
@@ -54,30 +59,37 @@ namespace PanicKitchen.Data
             return null;
         }
 
-        // ─── UPDATE Profile (multipart/form-data) ─────────────────────
-        // avatarBytes: raw PNG/JPG bytes. Truyền null nếu không đổi avatar.
-        // avatarFileName: ví dụ "avatar.png". Cần khi avatarBytes != null.
-        public static async Task<string> UpdateProfileAsync(
-            string fullName,
-            string description,
-            byte[] avatarBytes = null,
-            string avatarFileName = "avatar.jpg")
+        // ─── PUT /api/profile — cập nhật FullName và Description (JSON) ──
+        public static async Task<bool> UpdateProfileAsync(string fullName, string description)
         {
+            var reqDto = new UpdateProfileRequestDto { FullName = fullName, Description = description };
+            string json = JsonUtility.ToJson(reqDto);
+
+            using var request = new UnityWebRequest(ApiConfig.ProfileUrl, "PUT");
+            byte[] bodyRaw = Encoding.UTF8.GetBytes(json);
+            request.uploadHandler = new UploadHandlerRaw(bodyRaw);
+            request.downloadHandler = new DownloadHandlerBuffer();
+            request.SetRequestHeader("Content-Type", "application/json");
+            SetAuthHeader(request);
+
+            var op = request.SendWebRequest();
+            while (!op.isDone) await Task.Yield();
+
+            if (request.result == UnityWebRequest.Result.Success) return true;
+
+            Debug.LogError($"[ProfileClient] UpdateProfile Error: {request.error} - {request.downloadHandler.text}");
+            return false;
+        }
+
+        // ─── POST /api/profile/avatar — upload ảnh avatar (multipart) ──
+        public static async Task<string> UpdateAvatarAsync(byte[] avatarBytes, string avatarFileName = "avatar.jpg")
+        {
+            if (avatarBytes == null || avatarBytes.Length == 0) return null;
+
             var form = new WWWForm();
+            form.AddBinaryData("avatar", avatarBytes, avatarFileName, "image/jpeg");
 
-            if (!string.IsNullOrEmpty(fullName))
-                form.AddField("fullName", fullName);
-
-            // WWWForm hỗ trợ string rỗng, giúp user xoá description
-            if (description != null)
-                form.AddField("description", description);
-
-            if (avatarBytes != null && avatarBytes.Length > 0)
-                form.AddBinaryData("avatar", avatarBytes, avatarFileName, "image/jpeg");
-
-            // UnityWebRequest.Post tạo request với WWWForm (multipart/form-data) tự động
-            using var request = UnityWebRequest.Post(ApiConfig.ProfileUrl, form);
-            request.method = "PUT"; // Ghi đè method thành PUT theo đúng API
+            using var request = UnityWebRequest.Post($"{ApiConfig.ProfileUrl}/avatar", form);
             SetAuthHeader(request);
 
             var op = request.SendWebRequest();
@@ -85,13 +97,12 @@ namespace PanicKitchen.Data
 
             if (request.result == UnityWebRequest.Result.Success)
             {
-                // Trả về AvatarUrl mới (nếu có upload ảnh)
-                var resp = JsonUtility.FromJson<UpdateProfileResponseDto>(request.downloadHandler.text);
+                var resp = JsonUtility.FromJson<AvatarResponseDto>(request.downloadHandler.text);
                 return resp?.AvatarUrl ?? string.Empty;
             }
 
-            Debug.LogError($"[ProfileClient] UpdateProfile Error: {request.error} - {request.downloadHandler.text}");
-            return null; // null = thất bại
+            Debug.LogError($"[ProfileClient] UpdateAvatar Error: {request.error} - {request.downloadHandler.text}");
+            return null;
         }
 
         // ─── Tải ảnh từ URL (dùng để hiển thị avatar) ─────────────────
@@ -132,9 +143,9 @@ namespace PanicKitchen.Data
             return false;
         }
 
-        // ─── Internal DTO ─────────────────────────────────────────────
+        // ─── Internal DTOs ────────────────────────────────────────────
         [Serializable]
-        private class UpdateProfileResponseDto
+        private class AvatarResponseDto
         {
             public string message;
             public string AvatarUrl;

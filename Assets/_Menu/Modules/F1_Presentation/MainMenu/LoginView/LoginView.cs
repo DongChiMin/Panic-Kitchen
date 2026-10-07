@@ -9,6 +9,7 @@ namespace PanicKitchen.UI
         [Header("Input Fields")]
         public TMP_InputField EmailInput;
         public TMP_InputField PasswordInput;
+        public TMP_Text ErrorText;
 
         [Header("Buttons")]
         public Button LoginBtn;

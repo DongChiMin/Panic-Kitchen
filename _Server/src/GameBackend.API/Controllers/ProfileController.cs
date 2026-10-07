@@ -52,17 +52,15 @@ public class ProfileController : ControllerBase
         });
     }
 
-    /// <summary>
-    /// Cập nhật profile. Có thể gửi kèm file ảnh avatar (multipart/form-data).
-    /// Nếu không có file ảnh, gửi JSON bình thường.
-    /// Fields: FullName (string), Description (string), Avatar (file, optional)
-    /// </summary>
+    public class UpdateProfileRequest
+    {
+        public string? FullName { get; set; }
+        public string? Description { get; set; }
+    }
+
+    // PUT /api/profile  — cập nhật text (FullName, Description)
     [HttpPut]
-    [Consumes("multipart/form-data")]
-    public async Task<IActionResult> UpdateProfile(
-        [FromForm] string? fullName,
-        [FromForm] string? description,
-        IFormFile? avatar)
+    public async Task<IActionResult> UpdateProfile([FromBody] UpdateProfileRequest request)
     {
         var userId = GetUserId();
         if (userId == null) return Unauthorized();
@@ -70,48 +68,57 @@ public class ProfileController : ControllerBase
         var user = await _context.Users.FindAsync(userId);
         if (user == null) return NotFound();
 
-        if (!string.IsNullOrWhiteSpace(fullName))
-            user.FullName = fullName;
+        if (!string.IsNullOrWhiteSpace(request.FullName))
+            user.FullName = request.FullName;
 
-        // Cho phép description rỗng (user muốn xoá mô tả)
-        if (description != null)
-            user.Description = description;
-
-        // Upload avatar lên Cloudinary nếu có file
-        if (avatar != null && avatar.Length > 0)
-        {
-            // Chỉ cho phép ảnh
-            var allowedTypes = new[] { "image/jpeg", "image/png", "image/webp", "image/gif" };
-            if (!allowedTypes.Contains(avatar.ContentType.ToLower()))
-                return BadRequest(new { message = "Only image files are allowed (jpg, png, webp, gif)" });
-
-            if (avatar.Length > 5 * 1024 * 1024) // 5MB limit
-                return BadRequest(new { message = "Avatar file size must be under 5MB" });
-
-            using var stream = avatar.OpenReadStream();
-            var uploadParams = new ImageUploadParams
-            {
-                File = new FileDescription(avatar.FileName, stream),
-                PublicId = $"panic-kitchen/avatars/{userId}",  // Mỗi user 1 slot, tự ghi đè ảnh cũ
-                Overwrite = true,
-                Transformation = new Transformation()
-                    .Width(256).Height(256).Crop("fill").Gravity("face") // Crop vuông, ưu tiên khuôn mặt
-            };
-
-            var uploadResult = await _cloudinary.UploadAsync(uploadParams);
-            if (uploadResult.Error != null)
-                return StatusCode(500, new { message = $"Image upload failed: {uploadResult.Error.Message}" });
-
-            user.AvatarUrl = uploadResult.SecureUrl.ToString();
-        }
+        if (request.Description != null)
+            user.Description = request.Description;
 
         await _context.SaveChangesAsync();
-        return Ok(new
-        {
-            message = "Profile updated successfully",
-            AvatarUrl = user.AvatarUrl  // Trả về URL mới để Unity cập nhật ngay
-        });
+        return Ok(new { message = "Profile updated successfully" });
     }
+
+    // POST /api/profile/avatar  — upload ảnh avatar lên Cloudinary
+    [HttpPost("avatar")]
+    [Consumes("multipart/form-data")]
+    public async Task<IActionResult> UpdateAvatar(IFormFile avatar)
+    {
+        var userId = GetUserId();
+        if (userId == null) return Unauthorized();
+
+        if (avatar == null || avatar.Length == 0)
+            return BadRequest(new { message = "No file provided" });
+
+        var allowedTypes = new[] { "image/jpeg", "image/png", "image/webp"};
+        if (!allowedTypes.Contains(avatar.ContentType.ToLower()))
+            return BadRequest(new { message = "Only image files are allowed (jpg, png, webp)" });
+
+        if (avatar.Length > 5 * 1024 * 1024)
+            return BadRequest(new { message = "Avatar file size must be under 5MB" });
+
+        var user = await _context.Users.FindAsync(userId);
+        if (user == null) return NotFound();
+
+        using var stream = avatar.OpenReadStream();
+        var uploadParams = new ImageUploadParams
+        {
+            File = new FileDescription(avatar.FileName, stream),
+            PublicId = $"panic-kitchen/avatars/{userId}",
+            Overwrite = true,
+            Transformation = new Transformation()
+                .Width(256).Height(256).Crop("fill").Gravity("face")
+        };
+
+        var uploadResult = await _cloudinary.UploadAsync(uploadParams);
+        if (uploadResult.Error != null)
+            return StatusCode(500, new { message = $"Image upload failed: {uploadResult.Error.Message}" });
+
+        user.AvatarUrl = uploadResult.SecureUrl.ToString();
+        await _context.SaveChangesAsync();
+
+        return Ok(new { message = "Avatar updated successfully", AvatarUrl = user.AvatarUrl });
+    }
+
 
     // POST /api/profile/change-password
     public class ChangePasswordRequest
@@ -144,38 +151,4 @@ public class ProfileController : ControllerBase
         return Ok(new { message = "Password changed successfully" });
     }
 
-    // POST /api/profile/game-result
-    public class GameResultRequest
-    {
-        public int StarsEarned { get; set; }  // Số sao đạt được (0-3)
-        public int StageReached { get; set; } // Màn vừa chơi
-    }
-
-    [HttpPost("game-result")]
-    public async Task<IActionResult> SubmitGameResult([FromBody] GameResultRequest request)
-    {
-        var userId = GetUserId();
-        if (userId == null) return Unauthorized();
-
-        var user = await _context.Users.FindAsync(userId);
-        if (user == null) return NotFound();
-
-        if (request.StarsEarned < 0 || request.StarsEarned > 3)
-            return BadRequest(new { message = "StarsEarned must be between 0 and 3" });
-
-        user.TotalPlayed++;
-        user.TotalStars += request.StarsEarned;
-
-        if (request.StageReached > user.MaxStage)
-            user.MaxStage = request.StageReached;
-
-        await _context.SaveChangesAsync();
-        return Ok(new
-        {
-            message = "Game result saved",
-            TotalPlayed = user.TotalPlayed,
-            TotalStars = user.TotalStars,
-            MaxStage = user.MaxStage
-        });
-    }
 }

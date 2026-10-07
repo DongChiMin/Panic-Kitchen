@@ -42,6 +42,12 @@ namespace PanicKitchen.Data
         public string Username;
     }
 
+    [Serializable]
+    public class ErrorResponseDto
+    {
+        public string message;
+    }
+
     public static class AuthClient
     {
         public static async Task<AuthResponseDto> LoginAsync(string email, string password)
@@ -82,7 +88,17 @@ namespace PanicKitchen.Data
             if (request.result == UnityWebRequest.Result.Success)
                 return JsonUtility.FromJson<T>(request.downloadHandler.text);
 
-            return null;
+            // Nếu có lỗi, bóc tách chuỗi JSON trả về để lấy "message"
+            string errorMsg = request.error;
+            try
+            {
+                var errorDto = JsonUtility.FromJson<ErrorResponseDto>(request.downloadHandler.text);
+                if (errorDto != null && !string.IsNullOrEmpty(errorDto.message))
+                    errorMsg = errorDto.message;
+            }
+            catch { }
+
+            throw new Exception(errorMsg);
         }
     }
 }

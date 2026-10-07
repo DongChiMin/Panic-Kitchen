@@ -163,18 +163,11 @@ public class LobbyController : MonoBehaviour
     {
         if (_nameSent) return;
         _nameSent = true;
-        
+
         string name = "Chef";
         var profile = await ProfileClient.GetProfileAsync();
-        
         if (profile != null && !string.IsNullOrEmpty(profile.FullName))
-        {
             name = profile.FullName;
-        }
-        else if (SessionManager.Current != null && !string.IsNullOrEmpty(SessionManager.Current.name))
-        {
-            name = SessionManager.Current.name;
-        }
 
         LobbyNetworkManager.Instance?.SendPlayerInfo(name);
     }

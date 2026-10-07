@@ -23,6 +23,7 @@ namespace PanicKitchen.Runtime
         private void OnEnable()
         {
             if (view == null) return;
+            if (view.ErrorText != null) view.ErrorText.text = "";
             view.LoginBtn?.onClick.AddListener(OnLoginClicked);
             view.GoToRegisterBtn?.onClick.AddListener(OnGoToRegisterClicked);
             view.GoogleLoginBtn?.onClick.AddListener(OnGoogleLoginClicked);
@@ -40,27 +41,36 @@ namespace PanicKitchen.Runtime
 
         private async void OnLoginClicked()
         {
+            if (view.ErrorText != null) view.ErrorText.text = "";
             string email = view.EmailInput?.text;
             string password = view.PasswordInput?.text;
 
             if (string.IsNullOrEmpty(email) || string.IsNullOrEmpty(password))
             {
-                Debug.LogWarning("[Login] Email and password cannot be empty.");
+                if (view.ErrorText != null) view.ErrorText.text = "Email and password cannot be empty.";
                 return;
             }
 
-            var response = await AuthClient.LoginAsync(email, password);
-            HandleAuthResponse(response);
+            try
+            {
+                var response = await AuthClient.LoginAsync(email, password);
+                HandleAuthResponse(response);
+            }
+            catch (System.Exception ex)
+            {
+                if (view.ErrorText != null) view.ErrorText.text = ex.Message;
+            }
         }
 
         private async void OnGoogleLoginClicked()
         {
+            if (view.ErrorText != null) view.ErrorText.text = "";
             try
             {
                 var firebaseToken = await GoogleOAuthPC.GetFirebaseIdTokenAsync();
                 if (string.IsNullOrEmpty(firebaseToken))
                 {
-                    Debug.LogError("[Login] Failed to get Firebase token.");
+                    if (view.ErrorText != null) view.ErrorText.text = "Failed to get Firebase token.";
                     return;
                 }
 
@@ -69,7 +79,7 @@ namespace PanicKitchen.Runtime
             }
             catch (System.Exception ex)
             {
-                Debug.LogError($"[Login] Google Login failed: {ex.Message}");
+                if (view.ErrorText != null) view.ErrorText.text = ex.Message;
             }
         }
 
