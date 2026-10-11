@@ -1,0 +1,14 @@
+using UnityEngine;
+using System;
+
+namespace DongChiMin.Shared
+{
+    public abstract class BaseUIEffect : MonoBehaviour
+    {
+        public float Duration => _duration;
+        [Header("Settings")]
+        [SerializeField] protected float _duration = 0.3f;
+        public abstract void Show(Action onComplete = null);
+        public abstract void Hide(Action onComplete = null);
+    }
+}

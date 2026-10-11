@@ -1,0 +1,80 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace DongChiMin.Shared
+{
+    public abstract class SceneObjectPooling<T> : MonoBehaviour where T : MonoBehaviour
+    {
+        public event Action OnAllObjectCreated;
+        [SerializeField] private T prefab;
+        [SerializeField] private int initialSize = 10;
+        [SerializeField] private int objectsPerFrame = 1; // Số lượng object tạo tối đa mỗi frame
+
+        private Queue<T> poolQueue = new Queue<T>();
+
+        void Start()
+        {
+            // Thay vì dùng vòng lặp for, ta chạy Coroutine để khởi tạo dần dần
+            StartCoroutine(SetupPoolGradually());
+        }
+
+        private IEnumerator SetupPoolGradually()
+        {
+            int createdCount = 0;
+
+            while (createdCount < initialSize)
+            {
+                // Tính toán số lượng cần tạo trong frame này
+                int batchSize = Mathf.Min(objectsPerFrame, initialSize - createdCount);
+
+                for (int i = 0; i < batchSize; i++)
+                {
+                    T obj = CreateNewObject();
+                    ReturnToPool(obj);
+                    createdCount++;
+                }
+
+                // Đợi đến frame tiếp theo mới tạo tiếp
+                yield return null;
+            }
+
+            OnAllObjectCreated?.Invoke();
+        }
+
+        private T CreateNewObject()
+        {
+            T obj = Instantiate(prefab, transform);
+
+            // if (!obj.TryGetComponent<PoolMember>(out PoolMember poolMember))
+            // {
+            //     // Nếu không có thì add thêm và log ra console
+            //     poolMember = obj.gameObject.AddComponent<PoolMember>();
+            // }
+            return obj;
+        }
+
+        public T Get(Vector3 position, Quaternion rotation)
+        {
+            // Nếu game cần dùng ngay khi pool chưa khởi tạo xong (Lazy Loading)
+            T obj = (poolQueue.Count > 0) ? poolQueue.Dequeue() : CreateNewObject();
+
+
+            obj.transform.SetPositionAndRotation(position, rotation);
+            obj.gameObject.SetActive(true);
+            return obj;
+        }
+
+        public void ReturnToPool(T obj)
+        {
+            // Kiểm tra tránh enqueue trùng lặp nếu object đã nằm trong pool
+            if (obj.gameObject.activeSelf)
+            {
+                obj.gameObject.SetActive(false);
+                obj.transform.SetParent(transform);
+                poolQueue.Enqueue(obj);
+            }
+        }
+    }
+}
