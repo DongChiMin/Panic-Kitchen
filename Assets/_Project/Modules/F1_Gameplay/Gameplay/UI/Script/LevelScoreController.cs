@@ -1,3 +1,4 @@
+using PanicKitchen.Network.Gameplay;
 using UnityEngine;
 
 namespace PanicKitchen.Gameplay.UI

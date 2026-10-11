@@ -12,10 +12,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: de340dd5d40497146bf9e05d58b18aa2, type: 3}
   m_Name: Salad
   m_EditorClassIdentifier: 
+  DishID: salad
   DishName: Salad
   DishIcon: {fileID: 0}
   BaseScore: 100
   CookTime: 0
+  OrderTimeLimit: 30
   requiredIngredients:
   - ingredient: {fileID: 11400000, guid: 27ea3de8498121549b6bd22906db88e3, type: 2}
     requiredState: 1

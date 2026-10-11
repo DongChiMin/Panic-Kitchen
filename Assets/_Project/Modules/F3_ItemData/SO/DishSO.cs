@@ -13,6 +13,7 @@ namespace PanicKitchen.Item
     [CreateAssetMenu(fileName = "New_Dish", menuName = "PanicKitchen/Dish")]
     public class DishSO : ScriptableObject
     {
+        public string DishID;
         public string DishName;
         public Sprite DishIcon;
         public int BaseScore = 100;
