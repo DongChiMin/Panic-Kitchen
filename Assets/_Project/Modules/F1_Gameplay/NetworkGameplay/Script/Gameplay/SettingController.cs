@@ -52,12 +52,10 @@ namespace PanicKitchen.Network.Gameplay
         {
             if (newValue)
             {
-                Time.timeScale = 0f;
                 _settingPanelOpenEvent.Raise();
             }
             else
             {
-                Time.timeScale = 1f;
                 _settingPanelCloseEvent.Raise();
             }
         }
