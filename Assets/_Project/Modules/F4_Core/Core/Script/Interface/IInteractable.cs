@@ -8,7 +8,7 @@ namespace PanicKitchen.Core
 
         bool IsInteracting { get; } //Kiểm tra xem vật phẩm có đang được tương tác hay không
         // Xử lý nút Interact (Phím E - Thái rau, Bấm máy)
-        void Server_Interact(); 
+        void Server_StartInteract(); 
         void Server_StopInteract();
         Transform GetTransform(); //Lấy Transform của vật phẩm
     }

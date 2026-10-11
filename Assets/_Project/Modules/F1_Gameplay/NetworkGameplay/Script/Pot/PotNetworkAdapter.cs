@@ -14,6 +14,7 @@ namespace PanicKitchen.Network.Gameplay
         public DishSO MatchingRecipe => _matchingRecipe;
         public bool IsAllIngredientsCooked => _isAllIngredientCooked;
         public bool IsCarrying => _carryingItemsNet.Count > 0;
+        public bool IsCooking => _isCooking;
         public List<IngredientRequirement> IngredientsInPot => _carryingItemsLocal;
         [Header("References")]
         [SerializeField] private Pot _pot;
@@ -35,6 +36,8 @@ namespace PanicKitchen.Network.Gameplay
         private NetworkList<IngredientRequirementNet> _carryingItemsNet = new NetworkList<IngredientRequirementNet>(default, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
         private ulong _networkId;
         [SerializeField] private List<IngredientRequirement> _carryingItemsLocal = new List<IngredientRequirement>();
+
+        private bool _isCooking = false;
 
         void Awake()
         {
@@ -164,9 +167,9 @@ namespace PanicKitchen.Network.Gameplay
 
         private void HandleCookingStateChanged(ProgressNet previousValue, ProgressNet newValue)
         {
-            bool isCooking = newValue.IsStarted;
+            _isCooking = newValue.IsStarted;
 
-            if (isCooking)
+            if (_isCooking)
             {
                 _potLogic.StartCooking(_carryingItemsLocal, newValue.StartTime, newValue.TotalTime, newValue.Progress);
             }

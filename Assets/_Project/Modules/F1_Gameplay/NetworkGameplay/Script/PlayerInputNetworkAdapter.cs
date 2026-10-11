@@ -127,7 +127,7 @@ namespace PanicKitchen.Network.Gameplay
 
             if (interactable != null && interactable.CanInteract(senderClientId))
             {
-                interactable.Server_Interact();
+                interactable.Server_StartInteract();
                 _currentInteractable = interactable;
             }
         }

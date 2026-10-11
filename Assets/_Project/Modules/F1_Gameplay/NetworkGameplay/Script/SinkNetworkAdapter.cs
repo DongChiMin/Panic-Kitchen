@@ -158,7 +158,7 @@ namespace PanicKitchen.Network.Gameplay
             return _dirtyPlatesCount.Value > 0;
         }
 
-        public void Server_Interact()
+        public void Server_StartInteract()
         {                
             _isInteracting.Value = true;
         }

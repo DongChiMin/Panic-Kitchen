@@ -9,6 +9,8 @@ namespace PanicKitchen.Network.Gameplay
         [SerializeField] private SettingPanelEvent _settingPanelRequestCloseEvent;
         [SerializeField] private SettingPanelEvent _settingPanelOpenEvent;
         [SerializeField] private SettingPanelEvent _settingPanelCloseEvent;
+        [SerializeField] private GamePauseEvent _gamePauseEvent;
+        [SerializeField] private GamePauseEvent _gameResumeEvent;
 
         private NetworkVariable<bool> _isSettingPanelOpen = new NetworkVariable<bool>(false);
 
@@ -35,12 +37,14 @@ namespace PanicKitchen.Network.Gameplay
         [ServerRpc (RequireOwnership = false)]
         private void RequestOpenServerRpc()
         {
+            _gamePauseEvent.Raise();
             _isSettingPanelOpen.Value = true;
         }
 
         [ServerRpc (RequireOwnership = false)]
         private void RequestCloseServerRpc()
         {
+            _gameResumeEvent.Raise();
             _isSettingPanelOpen.Value = false;
         }
 

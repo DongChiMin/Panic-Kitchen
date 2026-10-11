@@ -15,6 +15,7 @@ GameObject:
   - component: {fileID: 5054675599580779421}
   - component: {fileID: 2430788975786489201}
   - component: {fileID: 3764774922146340938}
+  - component: {fileID: 8583701836589784864}
   m_Layer: 14
   m_Name: ChoppingBoard
   m_TagString: Untagged
@@ -124,7 +125,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  GlobalObjectIdHash: 1006473316
+  GlobalObjectIdHash: 100421719
   InScenePlacedSourceGlobalObjectIdHash: 1006473316
   DeferredDespawnTick: 0
   Ownership: 1
@@ -167,6 +168,22 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   ShowTopMostFoldoutHeaderGroup: 1
   _choppingBoard: {fileID: 2430788975786489201}
+--- !u!114 &8583701836589784864
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4166562308975343297}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f162c7338a01f874099a5fa14e59f935, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  ShowTopMostFoldoutHeaderGroup: 1
+  _choppingBoard: {fileID: 2430788975786489201}
+  _gamePauseEvent: {fileID: 11400000, guid: f285df91fdc2a1b468b92bdc872b5617, type: 2}
+  _gameResumeEvent: {fileID: 11400000, guid: f9d5a1f038c70934290bb1b043f59beb, type: 2}
 --- !u!1 &8344850702527002840
 GameObject:
   m_ObjectHideFlags: 0

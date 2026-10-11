@@ -113,6 +113,7 @@ GameObject:
   - component: {fileID: 1800739912024302338}
   - component: {fileID: 5950829508056889846}
   - component: {fileID: 208525070583224863}
+  - component: {fileID: 2573028661404532737}
   m_Layer: 14
   m_Name: Pot
   m_TagString: Untagged
@@ -200,7 +201,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  GlobalObjectIdHash: 3781706235
+  GlobalObjectIdHash: 984353573
   InScenePlacedSourceGlobalObjectIdHash: 3781706235
   DeferredDespawnTick: 0
   Ownership: 1
@@ -311,6 +312,9 @@ MonoBehaviour:
   _potDishDectector: {fileID: 208525070583224863}
   _ingredientDatabase: {fileID: 11400000, guid: b5ac5c300febbca44b6d2da3dc71b8d2, type: 2}
   _carryingItemsDebug: []
+  _maxCarry: 1
+  _matchingRecipe: {fileID: 0}
+  _isAllIngredientCooked: 0
   _carryingItemsLocal: []
 --- !u!114 &1800739912024302338
 MonoBehaviour:
@@ -354,6 +358,25 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   _availableRecipes: []
+  _maxCookedCountRecipe: {fileID: 0}
+  _matchingRecipe: {fileID: 0}
+  _isCooked: 0
+--- !u!114 &2573028661404532737
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1243696036528155298}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 291fa5452df7f614ebe82d1f55ffa731, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  ShowTopMostFoldoutHeaderGroup: 1
+  _potNetworkAdapter: {fileID: 7917772958292402548}
+  _gamePauseEvent: {fileID: 11400000, guid: f285df91fdc2a1b468b92bdc872b5617, type: 2}
+  _gameResumeEvent: {fileID: 11400000, guid: f9d5a1f038c70934290bb1b043f59beb, type: 2}
 --- !u!1 &1384483168025147170
 GameObject:
   m_ObjectHideFlags: 0
