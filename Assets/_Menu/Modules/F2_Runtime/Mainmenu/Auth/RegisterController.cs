@@ -1,83 +1,74 @@
-using PanicKitchen.UI;
-using PanicKitchen.Data;
 using UnityEngine;
 using System.Threading.Tasks;
+using PanicKitchen.Menu.Data;
+using PanicKitchen.Menu.Presentation;
+using PanicKitchen.Menu.Core;
 
-namespace PanicKitchen.Runtime
+namespace PanicKitchen.Menu.Runtime
 {
     public sealed class RegisterController : MonoBehaviour
     {
         [Header("View")]
         [SerializeField] private RegisterView view;
 
-        [Header("Navigation Target (Optional)")]
-        [SerializeField] private GameObject loginViewObject;
-        [SerializeField] private GameObject mainMenuObject;
+        [Header("Navigation Manager")]
+        [SerializeField] private PanelController panelController;
 
         private void OnEnable()
         {
-            if (view == null) return;
-            if (view.ErrorText != null) view.ErrorText.text = "";
-            view.RegisterBtn?.onClick.AddListener(OnRegisterClicked);
-            view.GoToLoginBtn?.onClick.AddListener(OnGoToLoginClicked);
+            view.BTN_Register.onClick.AddListener(OnRegisterClicked);
+            view.BTN_GoToLogin.onClick.AddListener(OnGoToLoginClicked);
         }
 
         private void OnDisable()
         {
-            if (view == null) return;
-            view.RegisterBtn?.onClick.RemoveListener(OnRegisterClicked);
-            view.GoToLoginBtn?.onClick.RemoveListener(OnGoToLoginClicked);
+            view.BTN_Register.onClick.RemoveListener(OnRegisterClicked);
+            view.BTN_GoToLogin.onClick.RemoveListener(OnGoToLoginClicked);
         }
 
         private async void OnRegisterClicked()
         {
-            if (view.ErrorText != null) view.ErrorText.text = "";
-            string email = view.EmailInput?.text;
-            string password = view.PasswordInput?.text;
-            string confirm = view.ConfirmPasswordInput?.text;
+            string email = view.IF_Email.text;
+            string password = view.IF_Password.text;
+            string confirmPassword = view.IF_ConfirmPassword.text;
+
+            string username = "";
 
             if (string.IsNullOrEmpty(email) || string.IsNullOrEmpty(password))
             {
-                if (view.ErrorText != null) view.ErrorText.text = "Email and password cannot be empty.";
+                view.TXT_Error.text = "Please enter email and password.";
                 return;
             }
 
-            if (password != confirm)
+            if (password != confirmPassword)
             {
-                if (view.ErrorText != null) view.ErrorText.text = "Passwords do not match.";
+                view.TXT_Error.text = "Passwords do not match.";
                 return;
             }
 
-            string username = email.Split('@')[0];
+            view.BTN_Register.interactable = false;
+            view.TXT_Error.text = "Registering...";
+
             try
             {
                 var response = await AuthClient.RegisterAsync(email, password, username);
-                if (response != null && !string.IsNullOrEmpty(response.AccessToken))
-                {
-                    PlayerPrefs.SetString("AccessToken", response.AccessToken);
-                    PlayerPrefs.SetString("RefreshToken", response.RefreshToken);
-                    PlayerPrefs.Save();
-
-                    if (mainMenuObject != null)
-                    {
-                        mainMenuObject.SetActive(true);
-                        view.gameObject.SetActive(false);
-                    }
-                }
+                view.TXT_Error.text = "Registration successful!";
+                UserSession.CreateSession(response.AccessToken, response.RefreshToken, response.UserId, response.Username, response.Email, response.AvatarUrl);
+                panelController.SetOnMenu(MenuEnum.Main);
             }
             catch (System.Exception ex)
             {
-                if (view.ErrorText != null) view.ErrorText.text = ex.Message;
+                view.TXT_Error.text = ex.Message;
+            }
+            finally
+            {
+                view.BTN_Register.interactable = true;
             }
         }
 
         private void OnGoToLoginClicked()
         {
-            if (loginViewObject != null)
-            {
-                loginViewObject.SetActive(true);
-                view.gameObject.SetActive(false);
-            }
+            if (panelController != null) panelController.SetOnAuthMenu(AuthMenu.Login);
         }
     }
 }

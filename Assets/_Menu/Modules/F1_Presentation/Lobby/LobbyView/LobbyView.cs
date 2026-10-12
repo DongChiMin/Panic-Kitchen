@@ -1,106 +1,258 @@
+using System;
 using System.Collections.Generic;
-using PanicKitchen.UI;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using PanicKitchen.Menu.Data;
 
-public class LobbyView : MonoBehaviour
+namespace PanicKitchen.Menu.Presentation
 {
-    [Header("3D Character Spawn Points")]
-    [Tooltip("4 vị trí world-space để spawn model nhân vật trong lobby")]
-    [SerializeField] private Transform[] spawnPoints = new Transform[4];
-
-    [Header("Player Name Anchors")]
-    [Tooltip("Kéo các Transform (có TMP_Text) vào đây — tên người chơi sẽ hiện tại vị trí tương ứng")]
-    [SerializeField] private Transform[] playerNameAnchors = new Transform[4];
-
-    [Header("Player Slots (UI)")]
-    [Tooltip("Parent UI cho slot card Ready/Not Ready của mỗi vị trí")]
-    [SerializeField] private Transform[]    playerListParent;
-    [SerializeField] private GameObject     playerSlotPrefab;
-
-    [Header("Buttons")]
-    [SerializeField] private Button         readyBtn;
-    [SerializeField] private Button         outBtn;
-
-    [Header("Info")]
-    [SerializeField] private TMP_Text       lobbyCodeText;
-    [SerializeField] private TMP_Text       readyCountText;
-
-    public Button ReadyBtn => readyBtn;
-    public Button OutBtn   => outBtn;
-
-    public Transform GetSpawnPoint(int index)
+    [Serializable]
+    public class PlayerSlotUI
     {
-        if (spawnPoints == null || spawnPoints.Length == 0) return null;
-        return spawnPoints[Mathf.Clamp(index, 0, spawnPoints.Length - 1)];
+        [Tooltip("PlayerInfo")]
+        public GameObject playerInfo;
+
+        [Tooltip("PlayerName")]
+        public TMP_Text txtPlayerName;
+
+        [Tooltip("Image avatar  PlayerInfo")]
+        public Image imgAvatar;
+
+        [Tooltip("Btn_InvitePlayer")]
+        public Button btnInvite;
     }
 
-    /// <summary>
-    /// Cập nhật tên hiển thị tại các playerNameAnchors.
-    /// Mỗi anchor cần có (hoặc chứa) một TMP_Text để nhận text.
-    /// </summary>
-    public void UpdatePlayerNames(List<string> names)
+    public class LobbyView : MonoBehaviour
     {
-        if (playerNameAnchors == null) return;
-        for (int i = 0; i < playerNameAnchors.Length; i++)
-        {
-            if (playerNameAnchors[i] == null) continue;
-            TMP_Text label = playerNameAnchors[i].GetComponentInChildren<TMP_Text>();
-            if (label != null)
-                label.text = i < names.Count ? names[i] : string.Empty;
-        }
-    }
+        [Header("Main Buttons")]
+        [SerializeField] private Button btn_Ready;
+        [SerializeField] private Button btn_Start;
+        [SerializeField] private Button btn_OutLobby;
+        [SerializeField] private Button btn_SelectLevel;
+        [SerializeField] private Button btn_FriendList;
 
-    public void RefreshPlayerList(List<(string name, bool isReady)> players)
-    {
-        if (playerListParent != null)
+        [Header("Info Texts")]
+        [SerializeField] private TMP_Text txt_LobbyCode;
+        [SerializeField] private TMP_Text txt_ReadyCount;
+        [SerializeField] private TMP_Text txt_LevelName;
+
+        [Header("Level Selection Components")]
+        [SerializeField] private GameObject lv_View;
+        [SerializeField] private GameObject selectText;
+
+        [Header("3D Character Spawn Points")]
+        [SerializeField] private Transform[] spawnPoints = new Transform[4];
+
+        [Header("Player Slots")]
+        [SerializeField] private PlayerSlotUI[] playerSlots = new PlayerSlotUI[4];
+
+        private readonly Dictionary<string, Sprite> _avatarCache = new Dictionary<string, Sprite>();
+
+        public Button Btn_Ready => btn_Ready;
+        public Button Btn_Start => btn_Start;
+        public Button Btn_OutLobby => btn_OutLobby;
+        public Button Btn_SelectLevel => btn_SelectLevel;
+        public Button Btn_FriendList => btn_FriendList;
+        public GameObject Lv_View => lv_View;
+        public GameObject SelectText => selectText;
+        public PlayerSlotUI[] PlayerSlots => playerSlots;
+        public Transform[] SpawnPoints => spawnPoints;
+
+        private void Awake()
         {
-            foreach (Transform t in playerListParent)
+            ValidateSlots();
+
+            if (spawnPoints == null || spawnPoints.Length == 0 || spawnPoints[0] == null)
             {
-                if (t != null)
+                var playersParent = GameObject.Find("Players");
+                if (playersParent != null)
                 {
-                    foreach (Transform child in t)
-                        Destroy(child.gameObject);
+                    int count = Mathf.Min(4, playersParent.transform.childCount);
+                    spawnPoints = new Transform[count];
+                    for (int i = 0; i < count; i++)
+                    {
+                        spawnPoints[i] = playersParent.transform.GetChild(i);
+                    }
+                }
+            }
+
+            if (btn_Ready == null)
+            {
+                var r = transform.Find("ButtonGroup/Btn_Ready");
+                if (r != null) btn_Ready = r.GetComponent<Button>();
+            }
+
+            if (btn_Start == null)
+            {
+                var s = transform.Find("ButtonGroup/Btn_Start");
+                if (s != null) btn_Start = s.GetComponent<Button>();
+            }
+
+            if (lv_View == null && btn_SelectLevel != null)
+            {
+                var t = btn_SelectLevel.transform.Find("Lv_View");
+                if (t != null) lv_View = t.gameObject;
+            }
+
+            if (selectText == null && btn_SelectLevel != null)
+            {
+                var t = btn_SelectLevel.transform.Find("SelectText");
+                if (t != null) selectText = t.gameObject;
+            }
+        }
+
+        private void ValidateSlots()
+        {
+            if (playerSlots == null || playerSlots.Length < 4)
+                playerSlots = new PlayerSlotUI[4];
+
+            var frameGroup = transform.Find("LobbyInfoGroup/PlayerFrameGroup");
+            if (frameGroup == null)
+            {
+                frameGroup = transform.Find("PlayerFrameGroup");
+            }
+
+            if (frameGroup != null)
+            {
+                for (int i = 0; i < 4; i++)
+                {
+                    if (i >= frameGroup.childCount) break;
+                    var item = frameGroup.GetChild(i);
+                    if (playerSlots[i] == null) playerSlots[i] = new PlayerSlotUI();
+
+                    var slot = playerSlots[i];
+                    var info = item.Find("PlayerInfo");
+                    if (info != null)
+                    {
+                        slot.playerInfo = info.gameObject;
+                        slot.txtPlayerName = info.GetComponentInChildren<TMP_Text>(true);
+                        slot.imgAvatar = info.GetComponent<Image>();
+                    }
+
+                    var btn = item.Find("Btn_InvitePlayer");
+                    if (btn != null)
+                    {
+                        slot.btnInvite = btn.GetComponent<Button>();
+                    }
                 }
             }
         }
 
-        if (playerSlotPrefab == null) return;
-
-        for (int i = 0; i < playerListParent.Length; i++)
+        public void SetLobbyCode(string code)
         {
-            if (playerListParent[i] == null) continue;
+            if (txt_LobbyCode != null)
+                txt_LobbyCode.text = string.IsNullOrEmpty(code) ? "LobbyID: " : $"LobbyID: {code}";
+        }
 
-            GameObject slot  = Instantiate(playerSlotPrefab, playerListParent[i]);
-            TMP_Text   label = slot.GetComponentInChildren<TMP_Text>();
-            if (label != null)
+        public void SetReadyCount(int readyCount, int totalCount)
+        {
+            if (txt_ReadyCount != null)
+                txt_ReadyCount.text = $"Ready Count: {readyCount}/{totalCount}";
+        }
+
+        public void SetLevelName(string levelName)
+        {
+            bool hasLevel = !string.IsNullOrEmpty(levelName);
+            if (lv_View != null) lv_View.SetActive(hasLevel);
+            if (selectText != null) selectText.SetActive(!hasLevel);
+            if (hasLevel && txt_LevelName != null)
             {
-                label.text = i < players.Count
-                    ? $"{players[i].name}\n{(players[i].isReady ? "<color=green>Ready</color>" : "<color=red>Not Ready</color>")}"
-                    : "";
+                txt_LevelName.text = levelName.StartsWith("Level ") ? levelName : $"Level {levelName}";
+            }
+        }
+
+        public async void UpdateSlot(int index, string playerName, string avatarUrl, bool isOccupied, bool isReady, bool isHost, bool isLocalPlayer = false)
+        {
+            if (playerSlots == null || index < 0 || index >= playerSlots.Length) return;
+            var slot = playerSlots[index];
+            if (slot == null) return;
+
+            if (slot.playerInfo == null)
+            {
+                ValidateSlots();
+                slot = playerSlots[index];
+                if (slot == null) return;
+            }
+
+            if (slot.txtPlayerName == null && slot.playerInfo != null)
+                slot.txtPlayerName = slot.playerInfo.GetComponentInChildren<TMP_Text>(true);
+            if (slot.imgAvatar == null && slot.playerInfo != null)
+                slot.imgAvatar = slot.playerInfo.GetComponent<Image>();
+
+            if (isOccupied)
+            {
+                if (slot.playerInfo != null) slot.playerInfo.SetActive(true);
+                if (slot.btnInvite != null) slot.btnInvite.gameObject.SetActive(false);
+
+                if (slot.txtPlayerName != null)
+                {
+                    slot.txtPlayerName.text = playerName;
+                    slot.txtPlayerName.color = isLocalPlayer ? Color.red : Color.black;
+                }
+
+                if (slot.imgAvatar != null)
+                {
+                    if (!string.IsNullOrEmpty(avatarUrl))
+                    {
+                        if (_avatarCache.TryGetValue(avatarUrl, out var cachedSprite))
+                        {
+                            slot.imgAvatar.sprite = cachedSprite;
+                            slot.imgAvatar.color = Color.white;
+                            slot.imgAvatar.enabled = true;
+                        }
+                        else
+                        {
+                            Texture2D tex = await ProfileClient.DownloadAvatarAsync(avatarUrl);
+                            if (tex != null && slot.imgAvatar != null)
+                            {
+                                var spr = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f));
+                                _avatarCache[avatarUrl] = spr;
+                                slot.imgAvatar.sprite = spr;
+                                slot.imgAvatar.color = Color.white;
+                                slot.imgAvatar.enabled = true;
+                            }
+                        }
+                    }
+                }
+            }
+            else
+            {
+                if (slot.playerInfo != null) slot.playerInfo.SetActive(false);
+                if (slot.btnInvite != null) slot.btnInvite.gameObject.SetActive(true);
+            }
+        }
+
+        public void UpdateButtons(bool isHost, bool canStart, bool isLocalReady)
+        {
+            if (btn_Start != null)
+            {
+                btn_Start.gameObject.SetActive(isHost);
+                if (isHost)
+                {
+                    btn_Start.interactable = canStart;
+                }
+            }
+
+            if (btn_Ready != null)
+            {
+                btn_Ready.gameObject.SetActive(!isHost);
+                if (!isHost)
+                {
+                    TMP_Text txt = btn_Ready.GetComponentInChildren<TMP_Text>();
+                    if (txt != null)
+                    {
+                        txt.text = isLocalReady ? "Unready" : "Ready";
+                    }
+                    btn_Ready.interactable = true;
+                }
+            }
+
+            if (btn_SelectLevel != null)
+            {
+                btn_SelectLevel.interactable = isHost;
             }
         }
     }
-
-    public void SetLobbyCode(string code)
-    {
-        if (lobbyCodeText != null)
-            lobbyCodeText.text = $"LobbyID: {code}";
-    }
-
-    public void UpdateReadyCount(int readyCount, int totalCount)
-    {
-        if (readyCountText != null)
-            readyCountText.text = $"Ready {readyCount}/{totalCount}";
-    }
-
-    public void UpdateReadyButtonState(bool isHost, bool allReady, bool isLocalReady)
-    {
-        if (readyBtn == null) return;
-        TMP_Text btnText = readyBtn.GetComponentInChildren<TMP_Text>();
-        if (btnText == null) return;
-
-        btnText.text = (isHost && allReady) ? "Start" : (isLocalReady ? "Unready" : "Ready");
-    }
 }
+

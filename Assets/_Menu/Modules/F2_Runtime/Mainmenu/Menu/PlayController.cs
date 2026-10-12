@@ -1,81 +1,72 @@
-using PanicKitchen.Data;
-using PanicKitchen.UI;
 using UnityEngine;
+using PanicKitchen.Menu.Core;
+using PanicKitchen.Menu.Presentation;
 
-public class PlayController : MonoBehaviour
+namespace PanicKitchen.Menu.Runtime
 {
-    [SerializeField] private PlayView      view;
-    [SerializeField] private JoinLobbyView joinLobbyView;
-
-    private void OnEnable()
+    public class PlayController : MonoBehaviour
     {
-        if (view == null) return;
+        [SerializeField] private PlayView view;
+        [SerializeField] private PanelController panelController;
 
-        if (view.JoinLobbyBtn   != null) view.JoinLobbyBtn.onClick.AddListener(OnJoinLobbyClicked);
-        if (view.CreateLobbyBtn != null) view.CreateLobbyBtn.onClick.AddListener(OnCreateLobbyClicked);
-
-        if (joinLobbyView != null && joinLobbyView.BackButon != null)
-            joinLobbyView.BackButon.onClick.AddListener(OnJoinLobbyBackClicked);
-    }
-
-    private void OnDisable()
-    {
-        if (view == null) return;
-        if (view.JoinLobbyBtn   != null) view.JoinLobbyBtn.onClick.RemoveListener(OnJoinLobbyClicked);
-        if (view.CreateLobbyBtn != null) view.CreateLobbyBtn.onClick.RemoveListener(OnCreateLobbyClicked);
-
-        if (joinLobbyView != null && joinLobbyView.BackButon != null)
-            joinLobbyView.BackButon.onClick.RemoveListener(OnJoinLobbyBackClicked);
-    }
-
-    private void Start()
-    {
-        if (joinLobbyView != null)
-            joinLobbyView.gameObject.SetActive(false);
-    }
-
-    private void OnJoinLobbyClicked()
-    {
-        if (joinLobbyView != null)
-            joinLobbyView.gameObject.SetActive(true);
-    }
-
-    private void OnJoinLobbyBackClicked() { }
-
-    private void OnCreateLobbyClicked()
-    {
-        if (RoomData.Instance == null || GameFlowManager.Instance == null) return;
-
-        string code = GenerateLobbyCode();
-        RoomData.Instance.SetupAsHost(code, maxPlayers: 4);
-        GameFlowManager.Instance.GoToLobby();
-    }
-
-    // Mã hóa 2 cụm cuối của LAN IP thành 6 chữ số: 192.168.1.15 → "001015"
-    private string GenerateLobbyCode()
-    {
-        string localIP = "127.0.0.1";
-        try
+        private void Awake()
         {
-            var host = System.Net.Dns.GetHostEntry(System.Net.Dns.GetHostName());
-            foreach (var ip in host.AddressList)
+            if (view == null) view = GetComponent<PlayView>();
+            if (panelController == null) panelController = FindAnyObjectByType<PanelController>(FindObjectsInactive.Include);
+        }
+
+        private void OnEnable()
+        {
+            if (view == null) view = GetComponent<PlayView>();
+            if (view != null)
             {
-                if (ip.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork)
-                {
-                    localIP = ip.ToString();
-                    break;
-                }
+                if (view.CreateLobbyBtn != null) view.CreateLobbyBtn.onClick.AddListener(OnCreateLobbyClicked);
+                if (view.JoinLobbyBtn != null) view.JoinLobbyBtn.onClick.AddListener(OnJoinLobbyClicked);
+                if (view.BackBtn != null) view.BackBtn.onClick.AddListener(OnBackClicked);
             }
         }
-        catch { }
 
-        string[] parts = localIP.Split('.');
-        if (parts.Length == 4)
+        private void OnDisable()
         {
-            if (int.TryParse(parts[2], out int p3) && int.TryParse(parts[3], out int p4))
-                return $"{p3:D3}{p4:D3}";
+            if (view != null)
+            {
+                if (view.CreateLobbyBtn != null) view.CreateLobbyBtn.onClick.RemoveListener(OnCreateLobbyClicked);
+                if (view.JoinLobbyBtn != null) view.JoinLobbyBtn.onClick.RemoveListener(OnJoinLobbyClicked);
+                if (view.BackBtn != null) view.BackBtn.onClick.RemoveListener(OnBackClicked);
+            }
         }
 
-        return Random.Range(0, 1000000).ToString("D6");
+        private void OnBackClicked()
+        {
+            if (panelController != null)
+            {
+                panelController.SetOnMainMenu(MainMenu.Menu);
+            }
+        }
+
+        private void OnJoinLobbyClicked()
+        {
+            if (panelController != null)
+            {
+                panelController.SetOnMainMenu(MainMenu.JoinLobby);
+            }
+        }
+
+        private async void OnCreateLobbyClicked()
+        {
+            if (view != null && view.CreateLobbyBtn != null)
+                view.CreateLobbyBtn.interactable = false;
+
+            await LobbyManager.CreateLobbyAsync(4, (success, error) =>
+            {
+                if (view != null && view.CreateLobbyBtn != null)
+                    view.CreateLobbyBtn.interactable = true;
+
+                if (!success)
+                {
+                    Debug.LogError($"[PlayController] Tạo phòng thất bại: {error}");
+                }
+            });
+        }
     }
 }

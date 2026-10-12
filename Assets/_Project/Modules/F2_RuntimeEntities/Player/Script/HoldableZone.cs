@@ -1,13 +1,10 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using PanicKitchen.Core;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace PanicKitchen.Player
 {
-    /// <summary>
-    /// Trả về IHoldable đầu tiên được phát hiện trong danh sách các Holdable trong vùng
-    /// </summary>
     public partial class HoldableZone : MonoBehaviour
     {
         public IHoldable CurrentHoldable => RefreshIHoldable();
@@ -132,9 +129,6 @@ namespace PanicKitchen.Player
             return null;
         }
 
-        /// <summary>
-        /// Kiểm tra xem IHoldable có implement IHighlightable hay không, nếu có thì gọi OnHighlight()
-        /// </summary>
         /// <param name="holdable"></param>
         private void TryToggleHighlight(bool isEnable)
         {

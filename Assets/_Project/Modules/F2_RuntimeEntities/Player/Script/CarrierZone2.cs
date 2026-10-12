@@ -1,13 +1,10 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using PanicKitchen.Core;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace PanicKitchen.Player
 {
-    /// <summary>
-    /// Trả về IHoldable đầu tiên được phát hiện trong danh sách các Holdable trong vùng
-    /// </summary>
     public partial class CarrierZone2 : MonoBehaviour
     {
         public ICarrier CurrentCarrier => _nearestObject;
@@ -85,9 +82,6 @@ namespace PanicKitchen.Player
             }
         }
 
-        /// <summary>
-        /// Trả về GameObject gần tâm nhất
-        /// </summary>
         /// <returns></returns>
         private ICarrier GetNearestObject(int hitCount)
         {

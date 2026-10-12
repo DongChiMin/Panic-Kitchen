@@ -1,287 +1,294 @@
+using System.Collections;
 using System.Collections.Generic;
-using PanicKitchen.Data;
-using PanicKitchen.UI;
 using Unity.Netcode;
 using UnityEngine;
+using PanicKitchen.Menu.Core;
+using PanicKitchen.Menu.Data;
+using PanicKitchen.Menu.Presentation;
 
-public class LobbyController : MonoBehaviour
+namespace PanicKitchen.Menu.Runtime
 {
-    [SerializeField] private LobbyView lobbyView;
-    [SerializeField] private MapView   mapView;
-
-    private string _selectedMap  = string.Empty;
-    private bool   _isLocalReady = false;
-    private bool   _isAllReady   = false;
-    private bool   _nameSent     = false;
-
-    private readonly List<GameObject> _spawnedObjects   = new List<GameObject>();
-    private List<PlayerLobbyState>    _lastKnownPlayers = new List<PlayerLobbyState>();
-
-    private void OnEnable()
+    public class LobbyController : MonoBehaviour
     {
-        if (lobbyView != null)
+        [SerializeField] private LobbyView view;
+        [SerializeField] private PanelController panelController;
+
+        private string _selectedMap = string.Empty;
+        private bool _isLocalReady = false;
+        private Coroutine _heartbeatCoroutine;
+
+        private void Awake()
         {
-            if (lobbyView.ReadyBtn != null) lobbyView.ReadyBtn.onClick.AddListener(OnReadyClicked);
-            if (lobbyView.OutBtn   != null) lobbyView.OutBtn.onClick.AddListener(OnLeaveLobbyClicked);
+            if (view == null) view = GetComponent<LobbyView>();
+            if (panelController == null) panelController = FindAnyObjectByType<PanelController>(FindObjectsInactive.Include);
         }
 
-        if (mapView != null)
+        private void OnEnable()
         {
-            if (mapView.ConfirmBtn != null) mapView.ConfirmBtn.onClick.AddListener(OnMapConfirmed);
-            if (mapView.BackBtn   != null) mapView.BackBtn.onClick.AddListener(OnMapBackClicked);
-            BindMapButtons();
-        }
-    }
+            if (view == null) view = GetComponent<LobbyView>();
+            if (panelController == null) panelController = FindAnyObjectByType<PanelController>(FindObjectsInactive.Include);
 
-    private void OnDisable()
-    {
-        if (lobbyView != null)
-        {
-            if (lobbyView.ReadyBtn != null) lobbyView.ReadyBtn.onClick.RemoveListener(OnReadyClicked);
-            if (lobbyView.OutBtn   != null) lobbyView.OutBtn.onClick.RemoveListener(OnLeaveLobbyClicked);
-        }
-
-        if (mapView != null)
-        {
-            if (mapView.ConfirmBtn != null) mapView.ConfirmBtn.onClick.RemoveListener(OnMapConfirmed);
-            if (mapView.BackBtn   != null) mapView.BackBtn.onClick.RemoveListener(OnMapBackClicked);
-        }
-
-        if (LobbyNetworkManager.Instance != null)
-        {
-            LobbyNetworkManager.Instance.OnPlayerListChanged -= OnPlayerListChanged;
-            LobbyNetworkManager.Instance.OnDisconnected      -= OnDisconnectedFromHost;
-            LobbyNetworkManager.Instance.OnHostStartGame     -= OnGameStartedByHost;
-        }
-    }
-
-    private void Start()
-    {
-        if (mapView != null) mapView.gameObject.SetActive(false);
-
-        if (lobbyView != null)
-            lobbyView.SetLobbyCode(RoomData.Instance != null ? RoomData.Instance.LobbyCode : "???");
-
-        ResetUI();
-
-        if (LobbyNetworkManager.Instance == null)
-        {
-            Debug.LogWarning("[LobbyController] LobbyNetworkManager not found in scene.");
-            return;
-        }
-
-        LobbyNetworkManager.Instance.OnPlayerListChanged += OnPlayerListChanged;
-        LobbyNetworkManager.Instance.OnDisconnected      += OnDisconnectedFromHost;
-        LobbyNetworkManager.Instance.OnHostStartGame     += OnGameStartedByHost;
-
-        bool isHost = RoomData.Instance != null && RoomData.Instance.IsHost;
-        if (isHost)
-        {
-            LobbyNetworkManager.Instance.StartHost();
-            SendLocalPlayerName();
-        }
-        else
-        {
-            bool alreadyConnected = NetworkManager.Singleton != null
-                && NetworkManager.Singleton.IsConnectedClient;
-
-            if (alreadyConnected)
+            if (view != null)
             {
+                if (view.Btn_Start != null) { view.Btn_Start.onClick.RemoveListener(OnStartGameClicked); view.Btn_Start.onClick.AddListener(OnStartGameClicked); }
+                if (view.Btn_Ready != null) { view.Btn_Ready.onClick.RemoveListener(OnReadyClicked); view.Btn_Ready.onClick.AddListener(OnReadyClicked); }
+                if (view.Btn_OutLobby != null) { view.Btn_OutLobby.onClick.RemoveListener(OnLeaveLobbyClicked); view.Btn_OutLobby.onClick.AddListener(OnLeaveLobbyClicked); }
+                if (view.Btn_SelectLevel != null) { view.Btn_SelectLevel.onClick.RemoveListener(OnOpenSelectLevelClicked); view.Btn_SelectLevel.onClick.AddListener(OnOpenSelectLevelClicked); }
+                if (view.Btn_FriendList != null) { view.Btn_FriendList.onClick.RemoveListener(OnOpenInviteClicked); view.Btn_FriendList.onClick.AddListener(OnOpenInviteClicked); }
+
+                if (view.PlayerSlots != null)
+                {
+                    foreach (var slot in view.PlayerSlots)
+                    {
+                        if (slot != null && slot.btnInvite != null)
+                        {
+                            slot.btnInvite.onClick.RemoveListener(OnOpenInviteClicked);
+                            slot.btnInvite.onClick.AddListener(OnOpenInviteClicked);
+                        }
+                    }
+                }
+            }
+
+            if (LobbyNetworkManager.Instance != null)
+            {
+                if (view != null) LobbyNetworkManager.Instance.SetSpawnPoints(view.SpawnPoints);
+                LobbyNetworkManager.Instance.OnPlayerListChanged += OnPlayerListChanged;
+                LobbyNetworkManager.Instance.OnDisconnected       += OnDisconnectedFromHost;
+                LobbyNetworkManager.Instance.OnHostStartGame      += OnGameStartedByHost;
                 LobbyNetworkManager.Instance.RebindMessageHandlers();
-                SendLocalPlayerName();
             }
-            else
-            {
-                LobbyNetworkManager.Instance.StartClient();
-            }
-        }
-    }
 
-    private void ResetUI()
-    {
-        if (lobbyView == null) return;
-        lobbyView.RefreshPlayerList(new List<(string, bool)>());
-        lobbyView.UpdateReadyCount(0, 0);
-        bool isHost = RoomData.Instance != null && RoomData.Instance.IsHost;
-        lobbyView.UpdateReadyButtonState(isHost, false, false);
-    }
-
-    private void OnPlayerListChanged(List<PlayerLobbyState> players)
-    {
-        if (!_nameSent)
-            SendLocalPlayerName();
-
-        if (players == null || players.Count == 0)
-        {
             ResetUI();
-            return;
+
+            if (LobbyData.Instance != null && LobbyData.Instance.IsHost)
+            {
+                _heartbeatCoroutine = StartCoroutine(HeartbeatRoutine());
+            }
+
+            SendLocalPlayerInfo();
         }
 
-        _lastKnownPlayers = players;
-
-        ulong localId = NetworkManager.Singleton != null ? NetworkManager.Singleton.LocalClientId : 0;
-        bool  isHost  = RoomData.Instance != null && RoomData.Instance.IsHost;
-
-        int readyCount = 0;
-        int totalCount = players.Count;
-        var viewPlayers = new List<(string name, bool isReady)>();
-        var viewNames = new List<string>();
-
-        bool needRespawn = (_spawnedObjects.Count != players.Count);
-        if (needRespawn) DespawnAllPlayers();
-
-        for (int i = 0; i < players.Count; i++)
+        private void OnDisable()
         {
-            var p = players[i];
-            bool isLocal = p.ClientId == localId;
+            if (view != null)
+            {
+                if (view.Btn_Start != null) view.Btn_Start.onClick.RemoveListener(OnStartGameClicked);
+                if (view.Btn_Ready != null) view.Btn_Ready.onClick.RemoveListener(OnReadyClicked);
+                if (view.Btn_OutLobby != null) view.Btn_OutLobby.onClick.RemoveListener(OnLeaveLobbyClicked);
+                if (view.Btn_SelectLevel != null) view.Btn_SelectLevel.onClick.RemoveListener(OnOpenSelectLevelClicked);
+                if (view.Btn_FriendList != null) view.Btn_FriendList.onClick.RemoveListener(OnOpenInviteClicked);
 
-            if (isLocal) _isLocalReady = p.IsReady;
-            if (p.IsReady) readyCount++;
+                if (view.PlayerSlots != null)
+                {
+                    foreach (var slot in view.PlayerSlots)
+                    {
+                        if (slot != null && slot.btnInvite != null)
+                        {
+                            slot.btnInvite.onClick.RemoveListener(OnOpenInviteClicked);
+                        }
+                    }
+                }
+            }
 
-            string displayName = !string.IsNullOrEmpty(p.PlayerName)
-                ? p.PlayerName
-                : $"Chef #{i + 1}";
+            if (LobbyNetworkManager.Instance != null)
+            {
+                LobbyNetworkManager.Instance.OnPlayerListChanged -= OnPlayerListChanged;
+                LobbyNetworkManager.Instance.OnDisconnected       -= OnDisconnectedFromHost;
+                LobbyNetworkManager.Instance.OnHostStartGame      -= OnGameStartedByHost;
+            }
 
-            if (isLocal) displayName += " (Bạn)";
-            
-            viewPlayers.Add((displayName, p.IsReady));
-            viewNames.Add(displayName);
-
-            if (needRespawn)
-                SpawnPlayerVisual(i, p.CharacterIndex);
+            if (_heartbeatCoroutine != null)
+            {
+                StopCoroutine(_heartbeatCoroutine);
+                _heartbeatCoroutine = null;
+            }
         }
 
-        _isAllReady = (readyCount == totalCount) && (totalCount > 0);
-
-        lobbyView.UpdatePlayerNames(viewNames);
-        lobbyView.RefreshPlayerList(viewPlayers);
-        lobbyView.UpdateReadyCount(readyCount, totalCount);
-        lobbyView.UpdateReadyButtonState(isHost, _isAllReady, _isLocalReady);
-    }
-
-    private async void SendLocalPlayerName()
-    {
-        if (_nameSent) return;
-        _nameSent = true;
-
-        string name = "Chef";
-        var profile = await ProfileClient.GetProfileAsync();
-        if (profile != null && !string.IsNullOrEmpty(profile.FullName))
-            name = profile.FullName;
-
-        LobbyNetworkManager.Instance?.SendPlayerInfo(name);
-    }
-
-    private void SpawnPlayerVisual(int slotIndex, int characterIndex)
-    {
-        if (lobbyView == null) return;
-
-        Transform spawnPoint = lobbyView.GetSpawnPoint(slotIndex);
-        if (spawnPoint == null) return;
-
-        GameObject prefab = NetworkManager.Singleton != null
-            ? NetworkManager.Singleton.NetworkConfig.PlayerPrefab
-            : null;
-
-        if (prefab == null) return;
-
-        GameObject go = Instantiate(prefab, spawnPoint.position, spawnPoint.rotation);
-        go.SetActive(true);
-
-        foreach (var rb in go.GetComponentsInChildren<Rigidbody>())
+        public void SetSelectedLevel(string levelName)
         {
-            rb.isKinematic = true;
-            rb.useGravity  = false;
+            _selectedMap = levelName;
+            if (LobbyData.Instance != null)
+            {
+                LobbyData.Instance.SetSelectedMap(levelName);
+            }
+            if (view != null)
+            {
+                view.SetLevelName(levelName);
+            }
+            UpdateUIWithPlayers(LobbyNetworkManager.Instance != null ? LobbyNetworkManager.Instance.LobbyPlayers : null);
         }
 
-        var netObj = go.GetComponent<NetworkObject>();
-        if (netObj != null) netObj.enabled = false;
-
-        _spawnedObjects.Add(go);
-    }
-
-    private void DespawnAllPlayers()
-    {
-        foreach (var go in _spawnedObjects)
-            if (go != null) Destroy(go);
-        _spawnedObjects.Clear();
-    }
-
-    private void OnReadyClicked()
-    {
-        bool isHost = RoomData.Instance != null && RoomData.Instance.IsHost;
-
-        if (isHost && _isAllReady)
+        private void ResetUI()
         {
-            if (mapView != null) mapView.gameObject.SetActive(true);
+            _isLocalReady = false;
+            string code = LobbyData.Instance != null ? LobbyData.Instance.LobbyCode : string.Empty;
+            _selectedMap = LobbyData.Instance != null ? LobbyData.Instance.SelectedMap : string.Empty;
+
+            if (view != null)
+            {
+                view.SetLobbyCode(code);
+                view.SetLevelName(_selectedMap);
+                UpdateUIWithPlayers(LobbyNetworkManager.Instance != null ? LobbyNetworkManager.Instance.LobbyPlayers : null);
+            }
         }
-        else
+
+        private void SendLocalPlayerInfo()
+        {
+            string username = !string.IsNullOrEmpty(UserSession.Username) ? UserSession.Username : "Chef";
+            string avatarUrl = UserSession.AvatarUrl ?? string.Empty;
+            LobbyNetworkManager.Instance?.SendPlayerInfo(username, avatarUrl);
+        }
+
+        private void OnPlayerListChanged(List<PlayerLobbyState> players)
+        {
+            UpdateUIWithPlayers(players);
+            LobbyNetworkManager.Instance?.UpdateAllPlayers3DNames(players);
+        }
+
+        private void UpdateUIWithPlayers(IReadOnlyList<PlayerLobbyState> players)
+        {
+            if (view == null) return;
+
+            int readyCount = 0;
+            int total = players != null ? players.Count : 0;
+            bool allClientsReady = true;
+
+            ulong localId = NetworkManager.Singleton != null ? NetworkManager.Singleton.LocalClientId : 0;
+            bool isHost = LobbyData.Instance != null && LobbyData.Instance.IsHost;
+
+            for (int i = 0; i < 4; i++)
+            {
+                if (players != null && i < players.Count)
+                {
+                    var p = players[i];
+                    string pName = !string.IsNullOrEmpty(p.PlayerName) ? p.PlayerName : $"Player {p.ClientId}";
+                    bool isSlotHost = (NetworkManager.Singleton != null && p.ClientId == NetworkManager.ServerClientId);
+                    bool isLocal = (p.ClientId == localId);
+                    string avatarUrl = !string.IsNullOrEmpty(p.AvatarUrl) ? p.AvatarUrl : (isLocal ? UserSession.AvatarUrl : string.Empty);
+
+                    view.UpdateSlot(i, pName, avatarUrl, true, p.IsReady, isSlotHost, isLocal);
+
+                    if (p.IsReady || isSlotHost) readyCount++;
+
+                    if (!isSlotHost && !p.IsReady)
+                    {
+                        allClientsReady = false;
+                    }
+
+                    if (isLocal)
+                    {
+                        _isLocalReady = p.IsReady;
+                    }
+                }
+                else
+                {
+                    view.UpdateSlot(i, string.Empty, string.Empty, false, false, false, false);
+                }
+            }
+
+            view.SetReadyCount(readyCount, total);
+
+            bool canStart = isHost && total > 0 && allClientsReady && !string.IsNullOrEmpty(_selectedMap);
+            view.UpdateButtons(isHost, canStart, _isLocalReady);
+        }
+
+        private void OnReadyClicked()
         {
             _isLocalReady = !_isLocalReady;
             LobbyNetworkManager.Instance?.SendReadyState(_isLocalReady);
+            UpdateUIWithPlayers(LobbyNetworkManager.Instance?.LobbyPlayers);
         }
-    }
 
-    private void OnLeaveLobbyClicked()
-    {
-        LobbyNetworkManager.Instance?.Shutdown();
-        RoomData.Instance?.Clear();
-        GameFlowManager.Instance?.GoToMainMenu();
-    }
-
-    private void OnDisconnectedFromHost()
-    {
-        DespawnAllPlayers();
-        GameFlowManager.Instance?.GoToMainMenu();
-    }
-
-    private void BindMapButtons()
-    {
-        if (mapView == null || mapView.MapButtons == null) return;
-
-        string[] mapNames = { "Kitchen 1", "Kitchen 2", "Kitchen 3" };
-        for (int i = 0; i < mapView.MapButtons.Length; i++)
+        private async void OnStartGameClicked()
         {
-            string name = (i < mapNames.Length) ? mapNames[i] : $"Map {i + 1}";
-            mapView.MapButtons[i].onClick.AddListener(() =>
+            bool isHost = LobbyData.Instance != null && LobbyData.Instance.IsHost;
+            if (!isHost) return;
+
+            if (string.IsNullOrEmpty(_selectedMap))
             {
-                _selectedMap = name;
-                mapView.SetSelectedMapName(name);
-            });
+                OnOpenSelectLevelClicked();
+                return;
+            }
+
+            var players = LobbyNetworkManager.Instance != null ? LobbyNetworkManager.Instance.LobbyPlayers : null;
+            bool allClientsReady = true;
+            if (players != null)
+            {
+                foreach (var p in players)
+                {
+                    if (p.ClientId != NetworkManager.ServerClientId && !p.IsReady)
+                    {
+                        allClientsReady = false;
+                        break;
+                    }
+                }
+            }
+
+            if (!allClientsReady)
+            {
+                Debug.LogWarning("[LobbyController] Còn người chơi chưa sẵn sàng.");
+                return;
+            }
+
+            try
+            {
+                string code = LobbyData.Instance != null ? LobbyData.Instance.LobbyCode : string.Empty;
+                if (!string.IsNullOrEmpty(code))
+                {
+                    await LobbyApiClient.StartGameAsync(code);
+                }
+            }
+            catch { }
+
+            LobbyNetworkManager.Instance?.NotifyStartGame();
+            GameFlowManager.Instance?.GoToGameplay();
         }
-    }
 
-    private void OnMapConfirmed()
-    {
-        if (string.IsNullOrEmpty(_selectedMap)) return;
-
-        RoomData.Instance?.SetSelectedMap(_selectedMap);
-        SaveLobbyDataToRoom();
-
-        LobbyNetworkManager.Instance?.NotifyStartGame();
-        GameFlowManager.Instance?.GoToGameplay();
-    }
-
-    private void OnMapBackClicked() => mapView.gameObject.SetActive(false);
-
-    private void OnGameStartedByHost()
-    {
-        SaveLobbyDataToRoom();
-        GameFlowManager.Instance?.GoToGameplay();
-    }
-
-    private void SaveLobbyDataToRoom()
-    {
-        if (RoomData.Instance == null || LobbyNetworkManager.Instance == null) return;
-
-        RoomData.Instance.RoomPlayers.Clear();
-        foreach (var p in LobbyNetworkManager.Instance.LobbyPlayers)
+        private async void OnLeaveLobbyClicked()
         {
-            RoomData.Instance.RoomPlayers.Add(new PlayerSessionData
+            await LobbyManager.LeaveLobbyAsync();
+        }
+
+        private void OnOpenSelectLevelClicked()
+        {
+            if (panelController != null)
             {
-                ClientId       = p.ClientId,
-                CharacterIndex = p.CharacterIndex
-            });
+                panelController.SetOnLobbyMenu(LobbyMenu.LevelList);
+            }
+        }
+
+        private void OnOpenInviteClicked()
+        {
+            if (panelController != null)
+            {
+                panelController.SetOnLobbyMenu(LobbyMenu.Invite);
+            }
+        }
+
+        private void OnDisconnectedFromHost()
+        {
+            Debug.LogWarning("[LobbyController] Mất kết nối tới host hoặc phòng đã giải tán.");
+            _ = LobbyManager.LeaveLobbyAsync();
+        }
+
+        private void OnGameStartedByHost()
+        {
+            GameFlowManager.Instance?.GoToGameplay();
+        }
+
+        private IEnumerator HeartbeatRoutine()
+        {
+            var wait = new WaitForSeconds(15f);
+            while (true)
+            {
+                yield return wait;
+                string code = LobbyData.Instance != null ? LobbyData.Instance.LobbyCode : string.Empty;
+                if (!string.IsNullOrEmpty(code))
+                {
+                    _ = LobbyApiClient.HeartbeatAsync(code);
+                }
+            }
         }
     }
 }
+

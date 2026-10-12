@@ -1,71 +1,161 @@
 using System;
 using System.Collections.Generic;
-using PanicKitchen.Data;
 using Unity.Collections;
 using Unity.Netcode;
+using Unity.Netcode.Transports.UTP;
+using Unity.Networking.Transport.Relay;
+using Unity.Services.Relay.Models;
 using UnityEngine;
-
-namespace PanicKitchen.UI
+using PanicKitchen.Menu.Data;
+namespace PanicKitchen.Menu.Core
 {
     public class PlayerLobbyState
     {
         public ulong  ClientId;
         public bool   IsReady;
         public int    CharacterIndex;
-        public string PlayerName;
+        public string PlayerName = string.Empty;
+        public string AvatarUrl  = string.Empty;
     }
 
     public sealed class LobbyNetworkManager : MonoBehaviour
     {
-        public static LobbyNetworkManager Instance { get; private set; }
+        private static bool _isApplicationQuitting = false;
+        private static LobbyNetworkManager _instance;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStaticFields()
+        {
+            _isApplicationQuitting = false;
+            _instance = null;
+        }
+
+        public static LobbyNetworkManager Instance
+        {
+            get
+            {
+                if (_isApplicationQuitting && !Application.isPlaying) return null;
+
+                if (_instance == null)
+                {
+                    _isApplicationQuitting = false;
+                    _instance = FindAnyObjectByType<LobbyNetworkManager>(FindObjectsInactive.Include);
+                    if (_instance == null && Application.isPlaying)
+                    {
+                        var go = new GameObject("LobbyNetworkManager");
+                        _instance = go.AddComponent<LobbyNetworkManager>();
+                    }
+                }
+                return _instance;
+            }
+            private set => _instance = value;
+        }
+
+        private void OnApplicationQuit()
+        {
+            _isApplicationQuitting = true;
+            if (NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening)
+            {
+                NetworkManager.Singleton.Shutdown();
+            }
+        }
 
         public event Action<List<PlayerLobbyState>> OnPlayerListChanged;
         public event Action                         OnDisconnected;
         public event Action                         OnHostStartGame;
 
         private readonly List<PlayerLobbyState> _lobbyPlayers = new List<PlayerLobbyState>();
+        private readonly Dictionary<ulong, NetworkObject> _spawnedPlayerObjects = new Dictionary<ulong, NetworkObject>();
+        private Transform[] _spawnPoints;
         private bool _callbacksBound = false;
 
         public IReadOnlyList<PlayerLobbyState> LobbyPlayers => _lobbyPlayers;
         public bool IsHost => NetworkManager.Singleton != null && NetworkManager.Singleton.IsHost;
 
+        public void SetSpawnPoints(Transform[] points)
+        {
+            _spawnPoints = points;
+        }
+
         private void Awake()
         {
-            if (Instance != null && Instance != this) { Destroy(gameObject); return; }
-            Instance = this;
+            _isApplicationQuitting = false;
+            if (_instance != null && _instance != this) { Destroy(gameObject); return; }
+            _instance = this;
+            transform.SetParent(null);
+            DontDestroyOnLoad(gameObject);
+            SilenceNetworkLogs();
+        }
+
+        public static void SilenceNetworkLogs()
+        {
+            if (NetworkManager.Singleton != null)
+            {
+                NetworkManager.Singleton.LogLevel = LogLevel.Normal;
+                if (NetworkManager.Singleton.NetworkConfig != null)
+                {
+                    NetworkManager.Singleton.NetworkConfig.EnableNetworkLogs = false;
+                }
+            }
         }
 
         private void OnDestroy()
         {
-            if (Instance == this) Instance = null;
+            if (_instance == this) _instance = null;
             UnbindNetworkCallbacks();
+            if (NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening)
+            {
+                NetworkManager.Singleton.Shutdown();
+            }
         }
 
-        public void StartHost()
+        public void StartHost(Allocation allocation)
         {
             if (NetworkManager.Singleton == null) return;
+            SilenceNetworkLogs();
 
-            var transport = NetworkManager.Singleton.GetComponent<Unity.Netcode.Transports.UTP.UnityTransport>();
+            var transport = NetworkManager.Singleton.GetComponent<UnityTransport>();
             if (transport != null)
-                transport.SetConnectionData("0.0.0.0", 7777, "0.0.0.0");
+                transport.SetRelayServerData(new RelayServerData(allocation, "dtls"));
 
+            if (NetworkManager.Singleton.NetworkConfig != null)
+                NetworkManager.Singleton.NetworkConfig.ConnectionApproval = true;
             NetworkManager.Singleton.ConnectionApprovalCallback = ApprovalCheck;
             BindEventCallbacks();
-            NetworkManager.Singleton.StartHost();
+            bool started = NetworkManager.Singleton.StartHost();
+            if (!started)
+            {
+                Debug.LogError("[LobbyNetworkManager] StartHost via Relay failed.");
+                return;
+            }
             BindMessageHandlers();
+
+            if (_lobbyPlayers.Find(p => p.ClientId == NetworkManager.Singleton.LocalClientId) == null)
+            {
+                _lobbyPlayers.Add(new PlayerLobbyState
+                {
+                    ClientId   = NetworkManager.Singleton.LocalClientId,
+                    IsReady    = false,
+                    PlayerName = !string.IsNullOrEmpty(UserSession.Username) ? UserSession.Username : "Host",
+                    AvatarUrl  = UserSession.AvatarUrl ?? string.Empty
+                });
+            }
+
+            SpawnPlayerForClient(NetworkManager.Singleton.LocalClientId, 0);
+            BroadcastLobbyState();
         }
 
-        public void StartClient()
+        public void StartClient(JoinAllocation joinAllocation)
         {
             if (NetworkManager.Singleton == null) return;
+            SilenceNetworkLogs();
 
-            var transport = NetworkManager.Singleton.GetComponent<Unity.Netcode.Transports.UTP.UnityTransport>();
+            var transport = NetworkManager.Singleton.GetComponent<UnityTransport>();
             if (transport != null)
-            {
-                string lobbyCode = RoomData.Instance != null ? RoomData.Instance.LobbyCode : "127.0.0.1";
-                string ipAddress = RoomData.DecodeLobbyCodeToIP(lobbyCode);
-                transport.SetConnectionData(ipAddress, 7777);
-            }
+                transport.SetRelayServerData(new RelayServerData(joinAllocation, "dtls"));
+
+            if (NetworkManager.Singleton.NetworkConfig != null)
+                NetworkManager.Singleton.NetworkConfig.ConnectionApproval = true;
 
             BindEventCallbacks();
             NetworkManager.Singleton.StartClient();
@@ -81,6 +171,8 @@ namespace PanicKitchen.UI
         public void Shutdown()
         {
             UnbindNetworkCallbacks();
+            DespawnAllPlayers();
+
             if (NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening)
             {
                 NetworkManager.Singleton.ConnectionApprovalCallback = null;
@@ -88,7 +180,6 @@ namespace PanicKitchen.UI
             }
             _lobbyPlayers.Clear();
         }
-
 
         private const byte MSG_READY_STATE_CLIENT_TO_SERVER  = 1;
         private const byte MSG_SYNC_PLAYERS_SERVER_TO_CLIENT = 2;
@@ -151,17 +242,24 @@ namespace PanicKitchen.UI
             if (_lobbyPlayers.Find(p => p.ClientId == clientId) == null)
                 _lobbyPlayers.Add(new PlayerLobbyState { ClientId = clientId, IsReady = false, PlayerName = string.Empty });
 
+            int slotIndex = _lobbyPlayers.FindIndex(p => p.ClientId == clientId);
+            if (slotIndex >= 0)
+            {
+                SpawnPlayerForClient(clientId, slotIndex);
+            }
+
             BroadcastLobbyState();
         }
 
         private void OnClientDisconnected(ulong clientId)
         {
-            if (NetworkManager.Singleton.IsServer)
+            if (NetworkManager.Singleton != null && NetworkManager.Singleton.IsServer)
             {
+                DespawnPlayerForClient(clientId);
                 _lobbyPlayers.RemoveAll(p => p.ClientId == clientId);
                 BroadcastLobbyState();
             }
-            else if (clientId == NetworkManager.Singleton.LocalClientId || clientId == NetworkManager.ServerClientId)
+            else if (NetworkManager.Singleton != null && (clientId == NetworkManager.Singleton.LocalClientId || clientId == NetworkManager.ServerClientId))
             {
                 OnDisconnected?.Invoke();
             }
@@ -186,14 +284,18 @@ namespace PanicKitchen.UI
             }
         }
 
-        public void SendPlayerInfo(string playerName)
+        public void SendPlayerInfo(string playerName, string avatarUrl = "")
         {
             if (NetworkManager.Singleton == null) return;
 
             if (NetworkManager.Singleton.IsServer)
             {
                 var p = _lobbyPlayers.Find(x => x.ClientId == NetworkManager.Singleton.LocalClientId);
-                if (p != null) p.PlayerName = playerName;
+                if (p != null)
+                {
+                    p.PlayerName = playerName;
+                    p.AvatarUrl  = avatarUrl;
+                }
                 BroadcastLobbyState();
             }
             else
@@ -201,8 +303,9 @@ namespace PanicKitchen.UI
                 if (NetworkManager.Singleton.CustomMessagingManager == null || !NetworkManager.Singleton.IsConnectedClient)
                     return;
 
-                using FastBufferWriter writer = new FastBufferWriter(FixedString64Bytes.UTF8MaxLengthInBytes + 2, Allocator.Temp);
-                writer.WriteValueSafe(new FixedString64Bytes(playerName));
+                using FastBufferWriter writer = new FastBufferWriter(FixedString64Bytes.UTF8MaxLengthInBytes + FixedString512Bytes.UTF8MaxLengthInBytes + 4, Allocator.Temp);
+                writer.WriteValueSafe(new FixedString64Bytes(playerName ?? string.Empty));
+                writer.WriteValueSafe(new FixedString512Bytes(avatarUrl ?? string.Empty));
                 NetworkManager.Singleton.CustomMessagingManager.SendNamedMessage(nameof(MSG_PLAYER_INFO_CLIENT_TO_SERVER), NetworkManager.ServerClientId, writer);
             }
         }
@@ -213,6 +316,7 @@ namespace PanicKitchen.UI
             using FastBufferWriter writer = new FastBufferWriter(0, Allocator.Temp);
             NetworkManager.Singleton.CustomMessagingManager.SendNamedMessageToAll(nameof(MSG_START_GAME), writer);
         }
+
         private void OnReceiveReadyStateFromClient(ulong senderId, FastBufferReader messagePayload)
         {
             if (!NetworkManager.Singleton.IsServer) return;
@@ -227,23 +331,33 @@ namespace PanicKitchen.UI
             if (!NetworkManager.Singleton.IsServer) return;
 
             messagePayload.ReadValueSafe(out FixedString64Bytes nameFixed);
+            messagePayload.ReadValueSafe(out FixedString512Bytes avatarFixed);
             var p = _lobbyPlayers.Find(x => x.ClientId == senderId);
-            if (p != null) { p.PlayerName = nameFixed.ToString(); BroadcastLobbyState(); }
+            if (p != null)
+            {
+                p.PlayerName = nameFixed.ToString();
+                p.AvatarUrl  = avatarFixed.ToString();
+                BroadcastLobbyState();
+            }
         }
 
         private void BroadcastLobbyState()
         {
-            int bufferSize = 4 + _lobbyPlayers.Count * 79;
-            using FastBufferWriter writer = new FastBufferWriter(bufferSize, Allocator.Temp);
-            writer.WriteValueSafe((int)_lobbyPlayers.Count);
-            foreach (var p in _lobbyPlayers)
+            if (NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening && NetworkManager.Singleton.CustomMessagingManager != null)
             {
-                writer.WriteValueSafe(p.ClientId);
-                writer.WriteValueSafe(p.IsReady);
-                writer.WriteValueSafe(p.CharacterIndex);
-                writer.WriteValueSafe(new FixedString64Bytes(p.PlayerName ?? string.Empty));
+                int bufferSize = 4 + _lobbyPlayers.Count * (FixedString64Bytes.UTF8MaxLengthInBytes + FixedString512Bytes.UTF8MaxLengthInBytes + 20);
+                using FastBufferWriter writer = new FastBufferWriter(bufferSize, Allocator.Temp);
+                writer.WriteValueSafe((int)_lobbyPlayers.Count);
+                foreach (var p in _lobbyPlayers)
+                {
+                    writer.WriteValueSafe(p.ClientId);
+                    writer.WriteValueSafe(p.IsReady);
+                    writer.WriteValueSafe(p.CharacterIndex);
+                    writer.WriteValueSafe(new FixedString64Bytes(p.PlayerName ?? string.Empty));
+                    writer.WriteValueSafe(new FixedString512Bytes(p.AvatarUrl ?? string.Empty));
+                }
+                NetworkManager.Singleton.CustomMessagingManager.SendNamedMessageToAll(nameof(MSG_SYNC_PLAYERS_SERVER_TO_CLIENT), writer);
             }
-            NetworkManager.Singleton.CustomMessagingManager.SendNamedMessageToAll(nameof(MSG_SYNC_PLAYERS_SERVER_TO_CLIENT), writer);
 
             OnPlayerListChanged?.Invoke(new List<PlayerLobbyState>(_lobbyPlayers));
         }
@@ -260,12 +374,14 @@ namespace PanicKitchen.UI
                 messagePayload.ReadValueSafe(out bool isReady);
                 messagePayload.ReadValueSafe(out int charIdx);
                 messagePayload.ReadValueSafe(out FixedString64Bytes nameFixed);
+                messagePayload.ReadValueSafe(out FixedString512Bytes avatarFixed);
                 _lobbyPlayers.Add(new PlayerLobbyState
                 {
                     ClientId       = clientId,
                     IsReady        = isReady,
                     CharacterIndex = charIdx,
-                    PlayerName     = nameFixed.ToString()
+                    PlayerName     = nameFixed.ToString(),
+                    AvatarUrl      = avatarFixed.ToString()
                 });
             }
             OnPlayerListChanged?.Invoke(new List<PlayerLobbyState>(_lobbyPlayers));
@@ -275,5 +391,108 @@ namespace PanicKitchen.UI
         {
             OnHostStartGame?.Invoke();
         }
+
+        private void SpawnPlayerForClient(ulong clientId, int slotIndex)
+        {
+            if (NetworkManager.Singleton == null || !NetworkManager.Singleton.IsServer) return;
+            if (_spawnedPlayerObjects.ContainsKey(clientId)) return;
+
+            var prefab = NetworkManager.Singleton.NetworkConfig?.PlayerPrefab;
+            if (prefab == null) return;
+
+            Vector3 spawnPos = Vector3.zero;
+            Quaternion spawnRot = Quaternion.identity;
+
+            if (_spawnPoints != null && slotIndex >= 0 && slotIndex < _spawnPoints.Length && _spawnPoints[slotIndex] != null)
+            {
+                spawnPos = _spawnPoints[slotIndex].position;
+                spawnRot = _spawnPoints[slotIndex].rotation;
+            }
+
+            var instance = Instantiate(prefab, spawnPos, spawnRot);
+
+            var playerUi = instance.transform.Find("Player_UI");
+            if (playerUi != null)
+            {
+                playerUi.gameObject.SetActive(false);
+            }
+
+            if (instance.TryGetComponent<Rigidbody>(out var rb))
+            {
+                rb.isKinematic = true;
+            }
+
+            if (instance.TryGetComponent<NetworkObject>(out var netObj))
+            {
+                netObj.SpawnWithOwnership(clientId);
+                _spawnedPlayerObjects[clientId] = netObj;
+            }
+        }
+
+        private void DespawnPlayerForClient(ulong clientId)
+        {
+            if (NetworkManager.Singleton == null || !NetworkManager.Singleton.IsServer) return;
+            if (_spawnedPlayerObjects.TryGetValue(clientId, out var netObj))
+            {
+                if (netObj != null && netObj.IsSpawned)
+                {
+                    netObj.Despawn(true);
+                }
+                _spawnedPlayerObjects.Remove(clientId);
+            }
+        }
+
+        private void DespawnAllPlayers()
+        {
+            if (NetworkManager.Singleton == null || !NetworkManager.Singleton.IsServer) return;
+            foreach (var kvp in _spawnedPlayerObjects)
+            {
+                if (kvp.Value != null && kvp.Value.IsSpawned)
+                {
+                    kvp.Value.Despawn(true);
+                }
+            }
+            _spawnedPlayerObjects.Clear();
+        }
+
+        public void UpdateAllPlayers3DNames(List<PlayerLobbyState> players)
+        {
+            if (players == null) return;
+            for (int i = 0; i < players.Count; i++)
+            {
+                var p = players[i];
+                UpdatePlayer3DName(p.ClientId, p.PlayerName, i);
+            }
+        }
+
+        public void UpdatePlayer3DName(ulong clientId, string playerName, int slotIndex = -1)
+        {
+            var netObjects = FindObjectsByType<NetworkObject>(FindObjectsSortMode.None);
+            foreach (var no in netObjects)
+            {
+                if (no != null && no.IsSpawned && no.OwnerClientId == clientId)
+                {
+                    var playerUi = no.transform.Find("Player_UI");
+                    if (playerUi != null)
+                    {
+                        playerUi.gameObject.SetActive(false);
+                    }
+
+                    if (no.TryGetComponent<Rigidbody>(out var rb))
+                    {
+                        rb.isKinematic = true;
+                        rb.useGravity = false;
+                    }
+
+                    if (_spawnPoints != null && slotIndex >= 0 && slotIndex < _spawnPoints.Length && _spawnPoints[slotIndex] != null)
+                    {
+                        no.transform.position = _spawnPoints[slotIndex].position;
+                        no.transform.rotation = _spawnPoints[slotIndex].rotation;
+                    }
+                    break;
+                }
+            }
+        }
     }
 }
+

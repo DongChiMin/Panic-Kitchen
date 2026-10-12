@@ -2,35 +2,40 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-public class LeaderBoardView : MonoBehaviour
+
+namespace PanicKitchen.Menu.Presentation
 {
-    [Header("List")]
-    [SerializeField] private Transform   entryParent;
-    [SerializeField] private GameObject  entryPrefab;
-
-    [Header("Buttons")]
-    [SerializeField] private Button      backBtn;
-
-    public Button BackBtn => backBtn;
-
-    public void RefreshLeaderBoard(System.Collections.Generic.List<(string name, int score)> entries)
+    public class LeaderBoardView : MonoBehaviour
     {
-        foreach (Transform child in entryParent)
-            Destroy(child.gameObject);
+        [Header("List")]
+        [SerializeField] private Transform   entryParent;
+        [SerializeField] private GameObject  entryPrefab;
 
-        int rank = 1;
-        foreach ((string name, int score) in entries)
+        [Header("Buttons")]
+        [SerializeField] private Button      backBtn;
+
+        public Button BackBtn => backBtn;
+
+        public void RefreshLeaderBoard(System.Collections.Generic.List<(string name, int score)> entries)
         {
-            GameObject go    = Instantiate(entryPrefab, entryParent);
-            TMP_Text[] texts = go.GetComponentsInChildren<TMP_Text>();
+            foreach (Transform child in entryParent)
+                Destroy(child.gameObject);
 
-            if (texts.Length >= 2)
+            int rank = 1;
+            foreach ((string name, int score) in entries)
             {
-                texts[0].text = $"#{rank} {name}";
-                texts[1].text = score.ToString();
-            }
+                GameObject go    = Instantiate(entryPrefab, entryParent);
+                TMP_Text[] texts = go.GetComponentsInChildren<TMP_Text>();
 
-            rank++;
+                if (texts.Length >= 2)
+                {
+                    texts[0].text = $"#{rank} {name}";
+                    texts[1].text = score.ToString();
+                }
+
+                rank++;
+            }
         }
     }
+
 }

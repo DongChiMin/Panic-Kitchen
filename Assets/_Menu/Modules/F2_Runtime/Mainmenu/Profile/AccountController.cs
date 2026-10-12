@@ -1,59 +1,99 @@
-using PanicKitchen.Data;
 using UnityEngine;
-
-public class AccountController : MonoBehaviour
+using PanicKitchen.Menu.Data;
+using PanicKitchen.Menu.Presentation;
+namespace PanicKitchen.Menu.Runtime
 {
-    [SerializeField] private AccountView view;
-    [SerializeField] private GameObject changePasswordViewObject;
-
-    private void OnEnable()
+    public class AccountController : MonoBehaviour
     {
-        if (view == null) return;
-        view.ChangePasswordBtn?.onClick.AddListener(OnChangePasswordClicked);
-        view.LogoutBtn?.onClick.AddListener(OnLogoutClicked);
-        
-        if (changePasswordViewObject != null) changePasswordViewObject.SetActive(false);
+        [SerializeField] private AccountView view;
+        [SerializeField] private GameObject changePasswordViewObject;
+        [SerializeField] private GameObject deleteAccountViewObject;
+        [SerializeField] private PanelController panelController;
 
-        LoadAccountInfoAsync();
-    }
-
-    private void OnDisable()
-    {
-        if (view == null) return;
-        view.ChangePasswordBtn?.onClick.RemoveListener(OnChangePasswordClicked);
-        view.LogoutBtn?.onClick.RemoveListener(OnLogoutClicked);
-    }
-
-    private async void LoadAccountInfoAsync()
-    {
-        var profile = await ProfileClient.GetProfileAsync();
-        if (profile != null)
+        private void OnEnable()
         {
-            view.SetEmail(profile.Email);
+            if (view != null)
+            {
+                view.BTN_Logout.onClick.AddListener(OnLogoutClicked);
+                view.BTN_Copy.onClick.AddListener(OnCopyUserIdClicked);
+                view.BTN_DeleteAccount.onClick.AddListener(OnDeleteAccountClicked);
+                view.BTN_Back.onClick.AddListener(OnBackClicked);
+            }
+
+            if (deleteAccountViewObject != null)
+                deleteAccountViewObject.SetActive(false);
+                
+            if (changePasswordViewObject != null)
+                changePasswordViewObject.SetActive(false);
+
+            LoadAccountInfoAsync();
+        }
+
+        private void OnDisable()
+        {
+            if (view != null)
+            {
+                view.BTN_Logout.onClick.RemoveListener(OnLogoutClicked);
+                view.BTN_Copy.onClick.RemoveListener(OnCopyUserIdClicked);
+                view.BTN_DeleteAccount.onClick.RemoveListener(OnDeleteAccountClicked);
+                view.BTN_Back.onClick.RemoveListener(OnBackClicked);
+            }
+        }
+
+        private void OnBackClicked()
+        {
+            if (panelController == null)
+                panelController = FindAnyObjectByType<PanelController>();
+
+            if (panelController != null)
+            {
+                panelController.SetOnMainMenu(Core.MainMenu.Menu);
+            }
+        }
+
+        private async void LoadAccountInfoAsync()
+        {
+            var accountInfo = await AccountClient.GetAccountAsync();
+            if (accountInfo != null && view != null)
+            {
+                view.SetEmail(accountInfo.Email);
+                view.SetUserId(accountInfo.Id);
+            }
+        }
+
+        private void OnCopyUserIdClicked()
+        {
+            if (view != null && view.TXT_UserID != null)
+            {
+                GUIUtility.systemCopyBuffer = view.TXT_UserID.text;
+                Debug.Log("User ID copied to clipboard!");
+            }
+        }
+
+        private void OnDeleteAccountClicked()
+        {
+            if (deleteAccountViewObject != null)
+                deleteAccountViewObject.SetActive(true);
+        }
+
+        public void OnChangePasswordClicked() // Có thể call từ Editor nếu bạn thêm nút
+        {
+            if (changePasswordViewObject != null)
+                changePasswordViewObject.SetActive(true);
+        }
+
+        private void OnLogoutClicked()
+        {
+            UserSession.ClearSession();
             
-            // Ẩn nút Change Password nếu tài khoản Google (không có password)
-            if (view.ChangePasswordBtn != null)
-                view.ChangePasswordBtn.gameObject.SetActive(profile.HasPassword);
+            if (panelController == null)
+                panelController = FindAnyObjectByType<PanelController>();
+
+            if (panelController != null)
+            {
+                panelController.SetOnMenu(Core.MenuEnum.Auth);
+            }
         }
     }
 
-    private void OnChangePasswordClicked()
-    {
-        if (changePasswordViewObject != null)
-        {
-            changePasswordViewObject.SetActive(true);
-        }
-    }
-
-    private void OnLogoutClicked()
-    {
-        PlayerPrefs.DeleteKey("AccessToken");
-        PlayerPrefs.DeleteKey("RefreshToken");
-        PlayerPrefs.Save();
-
-        Transform parent = transform.parent;
-        if (parent != null) parent.gameObject.SetActive(false);
-        
-        GameEvents.OnUserLoggedOut?.Invoke();
-    }
 }

@@ -13,6 +13,10 @@ public class User
     public int TotalPlayed { get; set; } = 0;  // Tổng lượt chơi
     public int TotalStars { get; set; } = 0;   // Tổng số sao
     public DateTime CreateAt { get; set; } = DateTime.UtcNow;
+    public bool IsActive { get; set; } = true;
+
+    [System.ComponentModel.DataAnnotations.Schema.NotMapped]
+    public GameBackend.Domain.Enums.UserStatus Status { get; set; } = GameBackend.Domain.Enums.UserStatus.Offline;
 
     // Navigation properties
     public ICollection<RefreshToken> RefreshTokens { get; set; } = new List<RefreshToken>();

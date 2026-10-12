@@ -1,13 +1,10 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using PanicKitchen.Core;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace PanicKitchen.Player
 {
-    /// <summary>
-    /// Trả về IHoldable đầu tiên được phát hiện trong danh sách các Holdable trong vùng
-    /// </summary>
     public partial class CarrierZone : MonoBehaviour
     {
         [SerializeField] private LayerMask _carrierLayerMask; // LayerMask để xác định các đối tượng ICarrier
@@ -134,9 +131,6 @@ namespace PanicKitchen.Player
             return null;
         }
 
-        /// <summary>
-        /// Kiểm tra xem IInteractable có implement IHighlightable hay không, nếu có thì gọi OnHighlight()
-        /// </summary>
         /// <param name="interactable"></param>
         private void TryToggleHighlight(bool isEnable)
         {

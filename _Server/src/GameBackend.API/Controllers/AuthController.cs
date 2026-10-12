@@ -1,3 +1,4 @@
+using GameBackend.API.Constants;
 using GameBackend.Application.DTOs.Auth;
 using GameBackend.Application.Interfaces;
 using Microsoft.AspNetCore.Mvc;
@@ -5,7 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace GameBackend.API.Controllers;
 
 [ApiController]
-[Route("api/[controller]")]
+[Route(ApiRoutes.Auth.Controller)]
 public class AuthController : ControllerBase
 {
     private readonly IAuthService _authService;
@@ -15,7 +16,7 @@ public class AuthController : ControllerBase
         _authService = authService;
     }
 
-    [HttpPost("register")]
+    [HttpPost(ApiRoutes.Auth.Register)]
     public async Task<IActionResult> Register([FromBody] RegisterRequest request)
     {
         try
@@ -29,7 +30,7 @@ public class AuthController : ControllerBase
         }
     }
 
-    [HttpPost("login")]
+    [HttpPost(ApiRoutes.Auth.Login)]
     public async Task<IActionResult> Login([FromBody] LoginRequest request)
     {
         try
@@ -43,7 +44,7 @@ public class AuthController : ControllerBase
         }
     }
 
-    [HttpPost("google")]
+    [HttpPost(ApiRoutes.Auth.Google)]
     public async Task<IActionResult> GoogleLogin([FromBody] GoogleLoginRequest request)
     {
         try
@@ -57,7 +58,7 @@ public class AuthController : ControllerBase
         }
     }
 
-    [HttpPost("refresh")]
+    [HttpPost(ApiRoutes.Auth.Refresh)]
     public async Task<IActionResult> Refresh([FromBody] RefreshTokenRequest request)
     {
         try
@@ -71,7 +72,7 @@ public class AuthController : ControllerBase
         }
     }
 
-    [HttpGet("oauth-success")]
+    [HttpGet(ApiRoutes.Auth.OAuthSuccess)]
     public IActionResult OAuthSuccess()
     {
         var path = Path.Combine(AppContext.BaseDirectory, "Pages", "oauth-success.html");

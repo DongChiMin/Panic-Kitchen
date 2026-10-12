@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using PanicKitchen.Core;
 using PanicKitchen.Gameplay;
@@ -77,9 +77,6 @@ namespace PanicKitchen.Network.Gameplay
             _availableRecipes = levelData.availableRecipes;
         }
 
-        /// <summary>
-        /// Tìm công thức đầu tiền phù hợp với nguyên liệu và trạng thái đã cho
-        /// </summary>
         /// <param name="ingredientData"></param>
         /// <param name="ingredientState"></param>
         /// <returns></returns>

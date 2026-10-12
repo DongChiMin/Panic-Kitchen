@@ -1,73 +1,83 @@
-using PanicKitchen.UI;
 using UnityEngine;
-
-public class SettingController : MonoBehaviour
+using PanicKitchen.Menu.Core;
+using PanicKitchen.Menu.Presentation;
+namespace PanicKitchen.Menu.Runtime
 {
-    [SerializeField] private SettingPanel panel;
-    [SerializeField] private AudioManager audioManager;
-
-    public static SettingController Instance { get; private set; }
-
-    public void OnBackClicked()
+    public class SettingController : MonoBehaviour
     {
-        AudioManager.Instance.RevertSettings();
+        [SerializeField] private SettingPanel view;
 
-    }
+        [SerializeField] private PanelController panelController;
 
-    public void OnSaveClicked()
-    {
-        AudioManager.Instance.SaveSettings();
-
-    }
-
-    public void OnBgmChanged(float value)
-    {
-        AudioManager.Instance.SetMusicVolume(value);
-    }
-
-    public void OnSfxChanged(float value)
-    {
-        AudioManager.Instance.SetSfxVolume(value);
-    }
-
-    private void OnEnable()
-    {
-        if (panel == null) return;
-        panel.BackBtn?.onClick.AddListener(OnBackClicked);
-        panel.SaveBtn?.onClick.AddListener(OnSaveClicked);
-        panel.MusicSlider?.onValueChanged.AddListener(OnBgmChanged);
-        panel.SFXSlider?.onValueChanged.AddListener(OnSfxChanged);
-
-        if (AudioManager.Instance != null && AudioManager.Instance.Current != null)
+        private void OnEnable()
         {
-            if (panel.MusicSlider != null) panel.MusicSlider.value = AudioManager.Instance.Current.musicVolume;
-            if (panel.SFXSlider != null) panel.SFXSlider.value = AudioManager.Instance.Current.sfxVolume;
+            if (view == null) return;
+            
+            view.BackBtn.onClick.AddListener(OnBackClicked);
+            view.SaveBtn.onClick.AddListener(OnSaveClicked);
+            if (view.DefaultBtn != null) view.DefaultBtn.onClick.AddListener(OnDefaultClicked);
+            
+            view.MusicSlider.onValueChanged.AddListener(OnBgmChanged);
+            view.SFXSlider.onValueChanged.AddListener(OnSfxChanged);
+
+            if (SettingManager.Instance != null)
+            {
+                view.MusicSlider.value = SettingManager.Instance.MusicVolume;
+                view.SFXSlider.value = SettingManager.Instance.SfxVolume;
+            }
+        }
+
+        private void OnDisable()
+        {
+            if (view == null) return;
+
+            view.BackBtn.onClick.RemoveListener(OnBackClicked);
+            view.SaveBtn.onClick.RemoveListener(OnSaveClicked);
+            if (view.DefaultBtn != null) view.DefaultBtn.onClick.RemoveListener(OnDefaultClicked);
+            
+            view.MusicSlider.onValueChanged.RemoveListener(OnBgmChanged);
+            view.SFXSlider.onValueChanged.RemoveListener(OnSfxChanged);
+        }
+
+        public void OnBackClicked()
+        {
+            SettingManager.Instance?.RevertSettings();
+            
+            if (panelController != null)
+                panelController.SetOnMainMenu(MainMenu.Menu);
+            else
+                gameObject.SetActive(false); // Fallback
+        }
+
+        public void OnSaveClicked()
+        {
+            SettingManager.Instance?.SaveSettings();
+            
+            if (panelController != null)
+                panelController.SetOnMainMenu(MainMenu.Menu);
+            else
+                gameObject.SetActive(false);
+        }
+
+        public void OnDefaultClicked()
+        {
+            if (SettingManager.Instance != null)
+            {
+                SettingManager.Instance.ResetToDefault();
+                view.MusicSlider.value = SettingManager.Instance.MusicVolume;
+                view.SFXSlider.value = SettingManager.Instance.SfxVolume;
+            }
+        }
+
+        public void OnBgmChanged(float value)
+        {
+            SettingManager.Instance?.SetMusicVolume(value);
+        }
+
+        public void OnSfxChanged(float value)
+        {
+            SettingManager.Instance?.SetSfxVolume(value);
         }
     }
 
-    private void OnDisable()
-    {
-        if (panel == null) return;
-        panel.BackBtn?.onClick.RemoveListener(OnBackClicked);
-        panel.SaveBtn?.onClick.RemoveListener(OnSaveClicked);
-        panel.MusicSlider?.onValueChanged.RemoveListener(OnBgmChanged);
-        panel.SFXSlider?.onValueChanged.RemoveListener(OnSfxChanged);
-    }
-
-    private void Awake()
-    {
-        if (Instance != null && Instance != this)
-        {
-            Destroy(gameObject);
-            return;
-        }
-
-        Instance = this;
-    }
-    
-    private void OnDestroy()
-    {
-        if (Instance == this)
-            Instance = null;
-    }
 }

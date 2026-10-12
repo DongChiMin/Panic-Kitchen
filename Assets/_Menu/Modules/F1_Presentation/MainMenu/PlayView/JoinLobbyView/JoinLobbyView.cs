@@ -2,15 +2,39 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-public class JoinLobbyView : MonoBehaviour
+namespace PanicKitchen.Menu.Presentation
 {
-    [SerializeField] private TMP_InputField idInputField;
-    [SerializeField] private TMP_Text       annouField;
-    [SerializeField] private Button         joinBtn;
-    [SerializeField] private Button         backBtn;
+    public class JoinLobbyView : MonoBehaviour
+    {
+        [UnityEngine.Serialization.FormerlySerializedAs("if_id")]
+        [SerializeField] private TMP_InputField if_Code;
 
-    public TMP_InputField IDInput   => idInputField;
-    public TMP_Text       AnnouField => annouField;
-    public Button         JoinButon  => joinBtn;
-    public Button         BackButon => backBtn;
+        [UnityEngine.Serialization.FormerlySerializedAs("txt_annou")]
+        [SerializeField] private TMP_Text       txt_Status;
+
+        [UnityEngine.Serialization.FormerlySerializedAs("btn_join")]
+        [SerializeField] private Button         btn_Join;
+
+        [UnityEngine.Serialization.FormerlySerializedAs("btn_back")]
+        [SerializeField] private Button         btn_Back;
+
+        public TMP_InputField IF_Code    => if_Code;
+        public TMP_Text       TXT_Status => txt_Status;
+        public Button         BTN_Join   => btn_Join;
+        public Button         BTN_Back   => btn_Back;
+
+        public void SetStatus(string message, bool isError = false)
+        {
+            if (txt_Status == null) return;
+            txt_Status.text  = message;
+            txt_Status.color = isError ? Color.red : Color.white;
+        }
+
+        public void SetInteractable(bool value)
+        {
+            if (btn_Join != null) btn_Join.interactable = value;
+            if (if_Code  != null) if_Code.interactable  = value;
+        }
+    }
 }
+

@@ -1,161 +1,274 @@
-using PanicKitchen.Data;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
-
-public class ProfileController : MonoBehaviour
+using PanicKitchen.Menu.Core;
+using PanicKitchen.Menu.Data;
+using PanicKitchen.Menu.Presentation;
+namespace PanicKitchen.Menu.Runtime
 {
-    [SerializeField] private ProfileView view;
-    [SerializeField] private GameObject accountViewObject;
-
-    private ProfileResponseDto _currentProfile;
-    private bool _isEditMode = false;
-
-    // Ảnh avatar mới mà user đã chọn (chưa upload)
-    private byte[] _pendingAvatarBytes;
-    private string _pendingAvatarFileName;
-
-    private void OnEnable()
+    public class ProfileController : MonoBehaviour
     {
-        if (view == null) return;
-        view.EditBtn?.onClick.AddListener(OnEditClicked);
-        view.EditAvatarBtn?.onClick.AddListener(OnEditAvatarClicked);
+        [SerializeField] private ProfileView view;
+        [SerializeField] private PanelController panelController;
 
-        if (view.EditNameInput != null) view.EditNameInput.characterLimit = 50;
-        if (view.EditDescInput != null) view.EditDescInput.characterLimit = 30;
+        private ProfileResponseDto _currentProfile;
+        private bool _isEditMode = false;
 
-        _isEditMode = false;
-        _pendingAvatarBytes = null;
-        SetModeUI();
-        LoadProfileAsync();
-    }
+        // Ảnh avatar mới mà user đã chọn (chưa upload)
+        private byte[] _pendingAvatarBytes;
+        private string _pendingAvatarFileName;
 
-    private void OnDisable()
-    {
-        if (view == null) return;
-        view.EditBtn?.onClick.RemoveListener(OnEditClicked);
-        view.EditAvatarBtn?.onClick.RemoveListener(OnEditAvatarClicked);
-    }
+        public string targetUserId = null; // Set this before enabling if viewing someone else's profile
 
-    private void SetModeUI()
-    {
-        if (view.PlayerNameText != null) view.PlayerNameText.gameObject.SetActive(!_isEditMode);
-        if (view.PlayerDescText != null) view.PlayerDescText.gameObject.SetActive(!_isEditMode);
-
-        if (view.EditNameInput != null) view.EditNameInput.gameObject.SetActive(_isEditMode);
-        if (view.EditDescInput != null) view.EditDescInput.gameObject.SetActive(_isEditMode);
-
-        if (view.EditAvatarBtn != null) view.EditAvatarBtn.gameObject.SetActive(_isEditMode);
-
-        if (view.EditBtnText != null)
-            view.EditBtnText.text = _isEditMode ? "SAVE" : "EDIT";
-    }
-
-    private async void LoadProfileAsync()
-    {
-        _currentProfile = await ProfileClient.GetProfileAsync();
-        if (_currentProfile == null) return;
-
-        view.SetViewModeData(
-            _currentProfile.FullName,
-            _currentProfile.Description,
-            _currentProfile.MaxStage,
-            _currentProfile.TotalPlayed,
-            _currentProfile.TotalStars);
-
-        // Tải và hiển thị avatar
-        if (!string.IsNullOrEmpty(_currentProfile.AvatarUrl))
+        private void OnEnable()
         {
-            var texture = await ProfileClient.DownloadAvatarAsync(_currentProfile.AvatarUrl);
-            if (texture != null && view.AvatarImage != null)
+            if (view != null)
             {
-                var sprite = Sprite.Create(
-                    texture,
-                    new Rect(0, 0, texture.width, texture.height),
-                    new Vector2(0.5f, 0.5f));
-                view.AvatarImage.sprite = sprite;
+                view.BTN_Edit.onClick.AddListener(OnEditClicked);
+                view.BTN_SetAvatar.onClick.AddListener(OnEditAvatarClicked);
+                view.BTN_Account.onClick.AddListener(OnAccountClicked);
+                if (view.BTN_Back != null) view.BTN_Back.onClick.AddListener(OnBackClicked);
+                if (view.BTN_Action != null) view.BTN_Action.onClick.AddListener(OnActionClicked);
+                if (view.BTN_Invite != null) view.BTN_Invite.onClick.AddListener(OnInviteClicked);
             }
-        }
-    }
-
-    private async void OnEditClicked()
-    {
-        if (!_isEditMode)
-        {
-            // Vào chế độ Edit
-            _isEditMode = true;
-            _pendingAvatarBytes = null; // Reset ảnh chờ
-
-            if (_currentProfile != null)
-            {
-                if (view.EditNameInput != null)
-                {
-                    view.EditNameInput.text = "";
-                    if (view.EditNameInput.placeholder is TMP_Text placeholderName)
-                        placeholderName.text = _currentProfile.FullName;
-                }
-                if (view.EditDescInput != null)
-                {
-                    view.EditDescInput.text = "";
-                    if (view.EditDescInput.placeholder is TMP_Text placeholderDesc)
-                        placeholderDesc.text = _currentProfile.Description;
-                }
-            }
-            SetModeUI();
-        }
-        else
-        {
-            // SAVE: gọi API đổi text trước
-            string newName = !string.IsNullOrEmpty(view.EditNameInput?.text)
-                ? view.EditNameInput.text
-                : _currentProfile?.FullName;
-            string newDesc = view.EditDescInput?.text ?? _currentProfile?.Description;
-
-            bool profileOk = await ProfileClient.UpdateProfileAsync(newName, newDesc);
-            if (!profileOk) return;
-
-            // Nếu có ảnh mới thì upload riêng
-            if (_pendingAvatarBytes != null)
-            {
-                string newAvatarUrl = await ProfileClient.UpdateAvatarAsync(
-                    _pendingAvatarBytes,
-                    _pendingAvatarFileName ?? "avatar.jpg");
-
-                if (newAvatarUrl == null) return; // Upload thất bại
-            }
-
-            _pendingAvatarBytes = null;
             _isEditMode = false;
-            SetModeUI();
-            LoadProfileAsync(); // Reload để lấy data mới nhất
+            LoadProfileAsync();
         }
-    }
 
-    /// <summary>
-    /// Được gọi khi user bấm nút Edit Avatar.
-    /// Mở hộp thoại chọn file ảnh từ máy bằng NativeFilePicker.
-    /// Sau khi chọn xong, ảnh được lưu vào _pendingAvatarBytes để upload cùng lúc với Save.
-    /// </summary>
-    private void OnEditAvatarClicked()
-    {
-        NativeFilePicker.PickFile((path) =>
+        private void OnDisable()
         {
-            if (string.IsNullOrEmpty(path))
+            if (view != null)
             {
-                Debug.Log("[ProfileController] Pick file cancelled.");
+                view.BTN_Edit.onClick.RemoveListener(OnEditClicked);
+                view.BTN_SetAvatar.onClick.RemoveListener(OnEditAvatarClicked);
+                view.BTN_Account.onClick.RemoveListener(OnAccountClicked);
+                if (view.BTN_Back != null) view.BTN_Back.onClick.RemoveListener(OnBackClicked);
+                if (view.BTN_Action != null) view.BTN_Action.onClick.RemoveListener(OnActionClicked);
+                if (view.BTN_Invite != null) view.BTN_Invite.onClick.RemoveListener(OnInviteClicked);
+
+                if (view.IMG_PlayerAvt != null)
+                {
+                    view.IMG_PlayerAvt.sprite = null;
+                    view.IMG_PlayerAvt.enabled = false;
+                }
+            }
+            targetUserId = null; // Reset when closed
+            _pendingAvatarBytes = null;
+            _pendingAvatarFileName = null;
+        }
+
+        private void OnBackClicked()
+        {
+            if (panelController == null)
+                panelController = FindAnyObjectByType<PanelController>(FindObjectsInactive.Include);
+
+            if (panelController != null)
+            {
+                if (panelController.IsInLobby)
+                {
+                    panelController.SetOnLobbyMenu(LobbyMenu.Lobby);
+                }
+                else
+                {
+                    panelController.SetOnMainMenu(Core.MainMenu.Menu);
+                }
+            }
+        }
+
+        private void OnAccountClicked()
+        {
+            if (panelController == null) 
+                panelController = FindAnyObjectByType<PanelController>(FindObjectsInactive.Include);
+                
+            if (panelController != null)
+            {
+                panelController.SetOnMainMenu(Core.MainMenu.Account);
+            }
+        }
+
+        private void SetModeUI(bool isOwnProfile)
+        {
+            if (view == null) return;
+            
+            view.USER_ModeButton.SetActive(isOwnProfile);
+            view.OTHER_ModeButton.SetActive(!isOwnProfile);
+            
+            view.VIEW_Mode.SetActive(!_isEditMode);
+            view.EDIT_Mode.SetActive(_isEditMode);
+            view.SetMode(_isEditMode);
+            
+            // If viewing someone else, make sure we are not in edit mode
+            if (!isOwnProfile)
+            {
+                _isEditMode = false;
+                view.VIEW_Mode.SetActive(true);
+                view.EDIT_Mode.SetActive(false);
+            }
+        }
+
+        public async void LoadProfileAsync()
+        {
+            bool isOwnProfile = string.IsNullOrEmpty(targetUserId) || targetUserId == UserSession.UserId;
+            SetModeUI(isOwnProfile);
+
+            if (view != null && view.IMG_PlayerAvt != null)
+            {
+                view.IMG_PlayerAvt.sprite = null;
+                view.IMG_PlayerAvt.enabled = false;
+            }
+
+            _currentProfile = await ProfileClient.GetProfileAsync(targetUserId);
+            
+            if (_currentProfile == null)
+            {
+                Debug.LogError("Profile is null after fetching!");
                 return;
             }
 
-            Debug.Log($"[ProfileController] Picked file: {path}");
-            _pendingAvatarBytes = System.IO.File.ReadAllBytes(path);
-            _pendingAvatarFileName = System.IO.Path.GetFileName(path);
+            Debug.Log($"Loaded profile: {_currentProfile.FullName}, MaxStage: {_currentProfile.MaxStage}");
 
-            // Preview ảnh ngay trên UI trước khi upload
-            var tex = new Texture2D(2, 2);
-            tex.LoadImage(_pendingAvatarBytes);
-            var sprite = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), Vector2.one * 0.5f);
-            if (view.AvatarImage != null) view.AvatarImage.sprite = sprite;
+            if (view != null)
+            {
+                if (view.TXT_PlayerName != null) view.TXT_PlayerName.text = _currentProfile.FullName;
+                if (view.TXT_PlayerDesc != null) view.TXT_PlayerDesc.text = _currentProfile.Description;
+                view.SetViewModeData(_currentProfile.FullName, _currentProfile.Description);
+                
+                if (view.TXT_MaxLv != null) view.TXT_MaxLv.text = $"Max Stage: {_currentProfile.MaxStage}";
+                if (view.TXT_TotalPlayed != null) view.TXT_TotalPlayed.text = $"Total Played: {_currentProfile.TotalPlayed}";
+                if (view.TXT_TotalStar != null) view.TXT_TotalStar.text = $"Stars: {_currentProfile.TotalStars}";
 
-        }, new string[] { NativeFilePicker.ConvertExtensionToFileType("png"), NativeFilePicker.ConvertExtensionToFileType("jpg"), NativeFilePicker.ConvertExtensionToFileType("jpeg") });
+                if (!string.IsNullOrEmpty(_currentProfile.AvatarUrl))
+                {
+                    Texture2D tex = await ProfileClient.DownloadAvatarAsync(_currentProfile.AvatarUrl);
+                    if (tex != null && view.IMG_PlayerAvt != null)
+                    {
+                        view.IMG_PlayerAvt.sprite = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f));
+                        view.IMG_PlayerAvt.enabled = true;
+                    }
+                    else if (view.IMG_PlayerAvt != null)
+                    {
+                        view.IMG_PlayerAvt.sprite = null;
+                        view.IMG_PlayerAvt.enabled = false;
+                    }
+                }
+                else if (view.IMG_PlayerAvt != null)
+                {
+                    view.IMG_PlayerAvt.sprite = null;
+                    view.IMG_PlayerAvt.enabled = false;
+                }
+                
+                if (!isOwnProfile)
+                {
+                    bool isFriend = _currentProfile.Relationship == "Friend";
+                    view.SetOthers(isFriend);
+                }
+            }
+        }
+
+        private async void OnEditClicked()
+        {
+            if (!_isEditMode)
+            {
+                // Enter edit mode
+                _isEditMode = true;
+                SetModeUI(true);
+                view.SetViewModeData(_currentProfile?.FullName, _currentProfile?.Description);
+            }
+            else
+            {
+                // Save changes
+                string newName = view.IF_Setname.text;
+                string newDesc = view.IF_Setdesc.text;
+                bool success = await ProfileClient.UpdateProfileAsync(newName, newDesc);
+                
+                if (success)
+                {
+                    _currentProfile.FullName = newName;
+                    _currentProfile.Description = newDesc;
+                    view.TXT_PlayerName.text = newName;
+                    view.TXT_PlayerDesc.text = newDesc;
+                }
+                
+                // Upload avatar if changed
+                if (_pendingAvatarBytes != null)
+                {
+                    string newAvatarUrl = await ProfileClient.UpdateAvatarAsync(_pendingAvatarBytes, _pendingAvatarFileName);
+                    if (!string.IsNullOrEmpty(newAvatarUrl))
+                    {
+                        _currentProfile.AvatarUrl = newAvatarUrl;
+                        UserSession.UpdateAvatarUrl(newAvatarUrl);
+                    }
+                        
+                    _pendingAvatarBytes = null;
+                }
+
+                _isEditMode = false;
+                SetModeUI(true);
+            }
+        }
+
+        private void OnEditAvatarClicked()
+        {
+            NativeFilePicker.PickFile((path) =>
+            {
+                if (path == null)
+                {
+                    Debug.Log("Avatar selection cancelled.");
+                }
+                else
+                {
+                    Debug.Log("Picked avatar file: " + path);
+                    _pendingAvatarBytes = System.IO.File.ReadAllBytes(path);
+                    _pendingAvatarFileName = System.IO.Path.GetFileName(path);
+                    
+                    Texture2D tex = new Texture2D(2, 2);
+                    tex.LoadImage(_pendingAvatarBytes);
+                    if (view.IMG_PlayerAvt != null)
+                    {
+                        view.IMG_PlayerAvt.sprite = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f));
+                        view.IMG_PlayerAvt.enabled = true;
+                    }
+                }
+            }, new string[] { "image/*" });
+        }
+
+        private async void OnActionClicked()
+        {
+            if (string.IsNullOrEmpty(targetUserId) || _currentProfile == null) return;
+
+            bool isFriend = _currentProfile.Relationship == "Friend";
+            if (isFriend)
+            {
+                Debug.Log($"[ProfileController] Unfriending user {targetUserId}...");
+                bool success = await NotificationData.Instance.RemoveFriendAsync(targetUserId);
+                if (success)
+                {
+                    _currentProfile.Relationship = "Stranger";
+                    if (view != null) view.SetOthers(false);
+                    Debug.Log("[ProfileController] Unfriended successfully.");
+                }
+            }
+            else
+            {
+                Debug.Log($"[ProfileController] Sending friend request to user {targetUserId}...");
+                bool success = await NotificationData.Instance.SendFriendRequestAsync(targetUserId);
+                if (success)
+                {
+                    Debug.Log("[ProfileController] Friend request sent successfully.");
+                }
+            }
+        }
+
+        private async void OnInviteClicked()
+        {
+            if (string.IsNullOrEmpty(targetUserId)) return;
+
+            Debug.Log($"[ProfileController] Sending lobby invite to {targetUserId}...");
+            bool success = await NotificationData.Instance.SendLobbyInviteAsync(targetUserId);
+            if (success)
+            {
+                Debug.Log($"[ProfileController] Lobby invite sent successfully to {targetUserId}.");
+            }
+        }
     }
 }

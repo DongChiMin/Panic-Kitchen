@@ -63,4 +63,21 @@ public class PresenceHub : Hub
 
         await base.OnDisconnectedAsync(exception);
     }
+    public async Task UpdateStatus(GameBackend.Domain.Enums.UserStatus newStatus, string? roomId = null)
+    {
+        var userId = Context.User?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (userId == null) return;
+
+        await _tracker.SetStatus(userId, newStatus);
+
+        if (!string.IsNullOrEmpty(roomId))
+        {
+            await _tracker.SetRoom(userId, roomId);
+        }
+        else if (newStatus == GameBackend.Domain.Enums.UserStatus.Online)
+        {
+            await _tracker.ClearRoom(userId);
+        }
+        await Clients.Others.SendAsync("UserStatusChanged", userId, newStatus.ToString());
+    }
 }

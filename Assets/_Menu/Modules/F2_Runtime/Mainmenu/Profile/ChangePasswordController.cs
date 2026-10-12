@@ -1,69 +1,78 @@
-using PanicKitchen.Data;
 using UnityEngine;
-
-public class ChangePasswordController : MonoBehaviour
+using PanicKitchen.Menu.Data;
+using PanicKitchen.Menu.Presentation;
+namespace PanicKitchen.Menu.Runtime
 {
-    [SerializeField] private ChangePasswordView view;
-
-    private void OnEnable()
+    public class ChangePasswordController : MonoBehaviour
     {
-        if (view == null) return;
-        view.AcceptBtn?.onClick.AddListener(OnAcceptClicked);
-        view.BackBtn?.onClick.AddListener(OnBackClicked);
-        
-        view.ClearFields();
-    }
+        [SerializeField] private ChangePasswordView view;
 
-    private void OnDisable()
-    {
-        if (view == null) return;
-        view.AcceptBtn?.onClick.RemoveListener(OnAcceptClicked);
-        view.BackBtn?.onClick.RemoveListener(OnBackClicked);
-    }
-
-    private async void OnAcceptClicked()
-    {
-        string oldPass = view.OldPasswordInput?.text;
-        string newPass = view.NewPasswordInput?.text;
-        string confirmPass = view.ConfirmPasswordInput?.text;
-
-        if (string.IsNullOrEmpty(oldPass) || string.IsNullOrEmpty(newPass))
+        private void OnEnable()
         {
-            SetNotification("Password fields cannot be empty", Color.red);
-            return;
+            if (view != null)
+            {
+                view.BTN_Change.onClick.AddListener(OnAcceptClicked);
+                view.BTN_Back.onClick.AddListener(OnBackClicked);
+            }
         }
 
-        if (newPass != confirmPass)
+        private void OnDisable()
         {
-            SetNotification("New passwords do not match!", Color.red);
-            return;
+            if (view != null)
+            {
+                view.BTN_Change.onClick.RemoveListener(OnAcceptClicked);
+                view.BTN_Back.onClick.RemoveListener(OnBackClicked);
+            }
         }
 
-        SetNotification("Updating password...", Color.yellow);
+        private async void OnAcceptClicked()
+        {
+            if (view == null) return;
+            string oldPass = view.IF_OldPass.text;
+            string newPass = view.IF_NewPass.text;
+            string confirm = view.IF_Comfirm.text;
 
-        bool success = await ProfileClient.ChangePasswordAsync(oldPass, newPass);
-        if (success)
-        {
-            SetNotification("Password changed successfully!", Color.green);
-            // Có thể tự động đóng sau 1-2 giây hoặc để user tự bấm Back
+            if (newPass != confirm)
+            {
+                SetNotification("Passwords do not match", Color.red);
+                return;
+            }
+
+            if (newPass.Length < 6)
+            {
+                SetNotification("Password must be at least 6 characters", Color.red);
+                return;
+            }
+
+            bool success = await ProfileClient.ChangePasswordAsync(oldPass, newPass);
+            if (success)
+            {
+                SetNotification("Password changed successfully", Color.green);
+                view.ClearFields();
+                gameObject.SetActive(false);
+            }
+            else
+            {
+                SetNotification("Failed to change password", Color.red);
+            }
         }
-        else
+
+        private void SetNotification(string msg, Color color)
         {
-            SetNotification("Failed to change password. Check old password.", Color.red);
+            if (view != null && view.TXT_Message != null)
+            {
+                view.TXT_Message.text = msg;
+                view.TXT_Message.color = color;
+            }
+        }
+
+        private void OnBackClicked()
+        {
+            if (view != null)
+                view.ClearFields();
+
+            gameObject.SetActive(false);
         }
     }
 
-    private void SetNotification(string msg, Color color)
-    {
-        if (view.NotificationText != null)
-        {
-            view.NotificationText.text = msg;
-            view.NotificationText.color = color;
-        }
-    }
-
-    private void OnBackClicked()
-    {
-        gameObject.SetActive(false);
-    }
 }

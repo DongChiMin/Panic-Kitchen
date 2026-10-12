@@ -1,18 +1,44 @@
 using UnityEngine;
 using UnityEngine.UI;
+using TMPro;
 
-public class MainMenuView : MonoBehaviour
+
+namespace PanicKitchen.Menu.Presentation
 {
-    [SerializeField] private Button playBtn;
-    [SerializeField] private Button profileBtn;
-    [SerializeField] private Button settingBtn;
-    [SerializeField] private Button leaderBoardBtn;
-    [SerializeField] private Button exitBtn;
+    public class MainMenuView : MonoBehaviour
+    {
+        [Header("PlayGroup")]
+        [SerializeField] private Button btn_CreateLobby;
+        [SerializeField] private Button btn_JoinLobby;
+    
+        [Header("ExtendGroup")]
+        [SerializeField] private Button btn_Account;
+        [SerializeField] private Button btn_Setting;
+        [SerializeField] private Button btn_FriendList;
+        [SerializeField] private Button btn_Notification;
+        [SerializeField] private Button btn_Exit;
 
-    public Button PlayBtn => playBtn;
-    public Button ProfileBtn => profileBtn;
-    public Button SettingBtn => settingBtn;
-    public Button LearderBoardBtn => leaderBoardBtn;
-    public Button ExitBtn => exitBtn;
+        [Header("ProfileGroup")]
+        [SerializeField] private TMP_Text txt_PlayerName;
+        [SerializeField] private TMP_Text txt_Email;
+        [SerializeField] private Image img_Avatar;
+        [SerializeField] private Button btn_Profile;
+        [SerializeField] private Button btn_Logout;
+        [SerializeField] private Button btn_LeaderBoard;
+
+        public Button BTN_CreateLobby => btn_CreateLobby;
+        public Button BTN_JoinLobby => btn_JoinLobby;
+        public Button BTN_Account => btn_Account;
+        public Button BTN_Setting => btn_Setting;
+        public Button BTN_FriendList => btn_FriendList;
+        public Button BTN_Notification => btn_Notification;
+        public Button BTN_Exit => btn_Exit;
+        public Button BTN_Profile => btn_Profile;
+        public Button BTN_Logout => btn_Logout;
+        public Button BTN_LeaderBoard => btn_LeaderBoard;
         
+        public TMP_Text TXT_PlayerName => txt_PlayerName;
+        public TMP_Text TXT_Email => txt_Email;
+        public Image IMG_Avatar => img_Avatar;
+    }
 }

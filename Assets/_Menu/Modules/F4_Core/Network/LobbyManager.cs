@@ -1,0 +1,360 @@
+using System;
+using System.Collections;
+using System.IO;
+using System.Threading.Tasks;
+using Unity.Netcode;
+using Unity.Netcode.Transports.UTP;
+using Unity.Networking.Transport.Relay;
+using Unity.Services.Authentication;
+using Unity.Services.Core;
+using Unity.Services.Relay;
+using Unity.Services.Relay.Models;
+using UnityEngine;
+using PanicKitchen.Core;
+using PanicKitchen.Menu.Data;
+using PanicKitchen.Menu.Presentation;
+using PanicKitchen.Menu.Runtime;
+
+namespace PanicKitchen.Menu.Core
+{
+    public sealed class LobbyManager : Singleton<LobbyManager>
+    {
+        [SerializeField] private float connectTimeoutSeconds = 15f;
+
+        private Coroutine _timeoutCoroutine;
+        private Action<bool, string> _pendingJoinCallback;
+        private bool _isConnecting = false;
+        private bool _ugsReady = false;
+
+        public static LobbyManager EnsureInstance()
+        {
+            if (Instance == null)
+            {
+                var go = new GameObject("LobbyManager");
+                return go.AddComponent<LobbyManager>();
+            }
+            return Instance;
+        }
+
+        private Task _ugsInitTask;
+
+        protected override void Awake()
+        {
+            base.Awake();
+            if (Instance == this)
+            {
+                transform.SetParent(null);
+                DontDestroyOnLoad(gameObject);
+                _ = EnsureUgsAsync();
+            }
+        }
+
+        private Task EnsureUgsAsync()
+        {
+            if (_ugsReady && AuthenticationService.Instance != null && AuthenticationService.Instance.IsSignedIn)
+                return Task.CompletedTask;
+
+            if (_ugsInitTask != null && !_ugsInitTask.IsFaulted && !_ugsInitTask.IsCanceled)
+                return _ugsInitTask;
+
+            _ugsInitTask = DoEnsureUgsAsync();
+            return _ugsInitTask;
+        }
+
+        private async Task DoEnsureUgsAsync()
+        {
+            try
+            {
+                if (UnityServices.State != ServicesInitializationState.Initialized)
+                {
+                    var options = new InitializationOptions();
+#if UNITY_EDITOR
+                    string projectPath = Path.GetDirectoryName(Application.dataPath);
+                    if (!string.IsNullOrEmpty(projectPath) && File.Exists(Path.Combine(projectPath, ".clone")))
+                    {
+                        string folderName = Path.GetFileName(projectPath);
+                        int cloneIndex = folderName.LastIndexOf("_clone", StringComparison.OrdinalIgnoreCase);
+                        string cloneTag = cloneIndex >= 0 ? folderName.Substring(cloneIndex + 1) : "clone_1";
+                        cloneTag = System.Text.RegularExpressions.Regex.Replace(cloneTag, @"[^a-zA-Z0-9_\-]", "_");
+                        if (cloneTag.Length > 20) cloneTag = cloneTag.Substring(0, 20);
+                        options.SetProfile($"clone_{cloneTag}");
+                    }
+                    else
+                    {
+                        options.SetProfile("primary_editor");
+                    }
+#else
+                    if (!string.IsNullOrEmpty(UserSession.UserId))
+                    {
+                        string safeId = System.Text.RegularExpressions.Regex.Replace(UserSession.UserId, @"[^a-zA-Z0-9_\-]", "");
+                        if (safeId.Length > 20) safeId = safeId.Substring(0, 20);
+                        options.SetProfile($"p_{safeId}");
+                    }
+#endif
+                    await UnityServices.InitializeAsync(options);
+                }
+
+                if (AuthenticationService.Instance != null && !AuthenticationService.Instance.IsSignedIn)
+                {
+                    await AuthenticationService.Instance.SignInAnonymouslyAsync();
+                }
+
+                if (AuthenticationService.Instance != null && AuthenticationService.Instance.IsSignedIn)
+                {
+                    Debug.Log($"[LobbyManager] UGS Ready. PlayerId: {AuthenticationService.Instance.PlayerId}, Profile: {AuthenticationService.Instance.Profile}");
+                    _ugsReady = true;
+                }
+                else
+                {
+                    throw new Exception("AuthenticationService failed to sign in.");
+                }
+            }
+            catch (Exception ex)
+            {
+                _ugsInitTask = null;
+                _ugsReady = false;
+                Debug.LogError($"[LobbyManager] EnsureUgsAsync failed: {ex.Message}");
+                throw;
+            }
+        }
+
+        public static async Task<bool> CreateLobbyAsync(int maxPlayers = 4, Action<bool, string> onComplete = null)
+        {
+            return await EnsureInstance().InternalCreateLobbyAsync(maxPlayers, onComplete);
+        }
+
+        public static async Task<bool> JoinLobbyAsync(string lobbyCode, Action<bool, string> onComplete = null)
+        {
+            return await EnsureInstance().InternalJoinLobbyAsync(lobbyCode, onComplete);
+        }
+
+        public static async Task LeaveLobbyAsync(Action<bool, string> onComplete = null)
+        {
+            await EnsureInstance().InternalLeaveLobbyAsync(onComplete);
+        }
+
+        private async Task<bool> InternalCreateLobbyAsync(int maxPlayers, Action<bool, string> onComplete)
+        {
+            try
+            {
+                await EnsureUgsAsync();
+
+                Allocation allocation = await RelayService.Instance.CreateAllocationAsync(maxPlayers - 1);
+                string relayJoinCode  = await RelayService.Instance.GetJoinCodeAsync(allocation.AllocationId);
+
+                var response = await LobbyApiClient.CreateLobbyAsync(relayJoinCode, maxPlayers);
+                if (response == null || string.IsNullOrEmpty(response.LobbyCode))
+                {
+                    onComplete?.Invoke(false, "Không nhận được phản hồi hợp lệ từ máy chủ.");
+                    return false;
+                }
+
+                LobbyData.Instance.SetupAsHost(response.LobbyCode, response.SessionId, relayJoinCode, response.MaxPlayers);
+
+                if (LobbyNetworkManager.Instance != null)
+                    LobbyNetworkManager.Instance.StartHost(allocation);
+
+                var panelController = FindAnyObjectByType<PanelController>(FindObjectsInactive.Include);
+                if (panelController != null)
+                    panelController.SetOnMenu(MenuEnum.Lobby);
+
+                onComplete?.Invoke(true, null);
+                return true;
+            }
+            catch (LobbyApiException ex)
+            {
+                onComplete?.Invoke(false, ex.Message);
+                return false;
+            }
+            catch (Exception ex)
+            {
+                onComplete?.Invoke(false, $"Lỗi tạo phòng: {ex.Message}");
+                return false;
+            }
+        }
+
+        private async Task<bool> InternalJoinLobbyAsync(string lobbyCode, Action<bool, string> onComplete)
+        {
+            if (string.IsNullOrWhiteSpace(lobbyCode))
+            {
+                onComplete?.Invoke(false, "Mã phòng không được để trống.");
+                return false;
+            }
+
+            lobbyCode = lobbyCode.Trim().ToUpperInvariant();
+
+            if (_isConnecting)
+            {
+                onComplete?.Invoke(false, "Đang xử lý kết nối, vui lòng chờ.");
+                return false;
+            }
+
+            _isConnecting = true;
+            _pendingJoinCallback = onComplete;
+
+            if (NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening)
+                LobbyNetworkManager.Instance?.Shutdown();
+
+            try
+            {
+                await EnsureUgsAsync();
+
+                var response = await LobbyApiClient.JoinLobbyAsync(lobbyCode);
+                if (response == null || string.IsNullOrEmpty(response.RelayJoinCode))
+                {
+                    FinishJoin(false, "Không tìm thấy dữ liệu phòng hoặc mã Relay không hợp lệ.");
+                    return false;
+                }
+
+                JoinAllocation joinAlloc = await RelayService.Instance.JoinAllocationAsync(response.RelayJoinCode);
+
+                LobbyData.Instance.SetupAsClient(response.LobbyCode, response.SessionId, response.RelayJoinCode, response.MaxPlayers);
+
+                BindNetworkCallbacks();
+
+                if (LobbyNetworkManager.Instance != null)
+                {
+                    LobbyNetworkManager.Instance.StartClient(joinAlloc);
+                }
+                else if (NetworkManager.Singleton != null)
+                {
+                    var transport = NetworkManager.Singleton.GetComponent<UnityTransport>();
+                    if (transport != null)
+                        transport.SetRelayServerData(new RelayServerData(joinAlloc, "dtls"));
+
+                    if (NetworkManager.Singleton.NetworkConfig != null)
+                        NetworkManager.Singleton.NetworkConfig.ConnectionApproval = true;
+
+                    NetworkManager.Singleton.StartClient();
+                }
+
+                StartTimeoutCheck();
+                return true;
+            }
+            catch (LobbyApiException ex)
+            {
+                FinishJoin(false, ex.Message);
+                return false;
+            }
+            catch (Exception ex)
+            {
+                FinishJoin(false, $"Lỗi tham gia phòng: {ex.Message}");
+                return false;
+            }
+        }
+
+        private async Task InternalLeaveLobbyAsync(Action<bool, string> onComplete)
+        {
+            string code  = LobbyData.Instance != null ? LobbyData.Instance.LobbyCode : string.Empty;
+            bool   isHost = LobbyData.Instance != null && LobbyData.Instance.IsHost;
+
+            if (!string.IsNullOrEmpty(code))
+            {
+                try
+                {
+                    if (isHost)
+                        await LobbyApiClient.CloseLobbyAsync(code);
+                    else
+                        await LobbyApiClient.LeaveLobbyAsync(code);
+                }
+                catch { }
+            }
+
+            if (LobbyNetworkManager.Instance != null)
+                LobbyNetworkManager.Instance.Shutdown();
+
+            if (LobbyData.Instance != null)
+                LobbyData.Instance.Clear();
+
+            var panelController = FindAnyObjectByType<PanelController>(FindObjectsInactive.Include);
+            if (panelController != null)
+                panelController.SetOnMenu(MenuEnum.Main);
+
+            onComplete?.Invoke(true, null);
+        }
+
+        private void BindNetworkCallbacks()
+        {
+            if (NetworkManager.Singleton == null) return;
+            NetworkManager.Singleton.OnClientConnectedCallback  -= OnNetcodeClientConnected;
+            NetworkManager.Singleton.OnClientConnectedCallback  += OnNetcodeClientConnected;
+            NetworkManager.Singleton.OnClientDisconnectCallback -= OnNetcodeClientDisconnected;
+            NetworkManager.Singleton.OnClientDisconnectCallback += OnNetcodeClientDisconnected;
+        }
+
+        private void UnbindNetworkCallbacks()
+        {
+            if (NetworkManager.Singleton == null) return;
+            NetworkManager.Singleton.OnClientConnectedCallback  -= OnNetcodeClientConnected;
+            NetworkManager.Singleton.OnClientDisconnectCallback -= OnNetcodeClientDisconnected;
+        }
+
+        private void OnNetcodeClientConnected(ulong clientId)
+        {
+            if (NetworkManager.Singleton == null) return;
+            if (clientId != NetworkManager.Singleton.LocalClientId) return;
+
+            CancelTimeoutCheck();
+            UnbindNetworkCallbacks();
+
+            var panelController = FindAnyObjectByType<PanelController>(FindObjectsInactive.Include);
+            if (panelController != null)
+                panelController.SetOnMenu(MenuEnum.Lobby);
+
+            FinishJoin(true, null);
+        }
+
+        private void OnNetcodeClientDisconnected(ulong clientId)
+        {
+            if (NetworkManager.Singleton == null) return;
+            if (clientId == NetworkManager.Singleton.LocalClientId || clientId == NetworkManager.ServerClientId)
+            {
+                CancelTimeoutCheck();
+                UnbindNetworkCallbacks();
+                LobbyNetworkManager.Instance?.Shutdown();
+
+                string code = LobbyData.Instance != null ? LobbyData.Instance.LobbyCode : string.Empty;
+                if (!string.IsNullOrEmpty(code))
+                    _ = LobbyApiClient.LeaveLobbyAsync(code);
+
+                FinishJoin(false, "Không thể kết nối hoặc chủ phòng đã hủy kết nối.");
+            }
+        }
+
+        private void StartTimeoutCheck()
+        {
+            CancelTimeoutCheck();
+            _timeoutCoroutine = StartCoroutine(TimeoutCoroutine());
+        }
+
+        private void CancelTimeoutCheck()
+        {
+            if (_timeoutCoroutine != null)
+            {
+                StopCoroutine(_timeoutCoroutine);
+                _timeoutCoroutine = null;
+            }
+        }
+
+        private IEnumerator TimeoutCoroutine()
+        {
+            yield return new WaitForSeconds(connectTimeoutSeconds);
+            UnbindNetworkCallbacks();
+            LobbyNetworkManager.Instance?.Shutdown();
+
+            string code = LobbyData.Instance != null ? LobbyData.Instance.LobbyCode : string.Empty;
+            if (!string.IsNullOrEmpty(code))
+                _ = LobbyApiClient.LeaveLobbyAsync(code);
+
+            FinishJoin(false, "Quá thời gian kết nối tới phòng chơi.");
+        }
+
+        private void FinishJoin(bool success, string error)
+        {
+            _isConnecting = false;
+            var cb = _pendingJoinCallback;
+            _pendingJoinCallback = null;
+            cb?.Invoke(success, error);
+        }
+    }
+}

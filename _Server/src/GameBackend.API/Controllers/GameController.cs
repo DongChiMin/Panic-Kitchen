@@ -1,3 +1,4 @@
+using GameBackend.API.Constants;
 using GameBackend.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -6,7 +7,7 @@ using System.Security.Claims;
 namespace GameBackend.API.Controllers;
 
 [ApiController]
-[Route("api/[controller]")]
+[Route(ApiRoutes.Game.Controller)]
 [Authorize]
 public class GameController : ControllerBase
 {
@@ -29,7 +30,7 @@ public class GameController : ControllerBase
         public int StageReached { get; set; } // Màn vừa chơi
     }
 
-    [HttpPost("result")]
+    [HttpPost(ApiRoutes.Game.Result)]
     public async Task<IActionResult> SubmitGameResult([FromBody] GameResultRequest request)
     {
         var userId = GetUserId();

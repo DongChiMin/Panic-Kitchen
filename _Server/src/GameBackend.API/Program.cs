@@ -42,8 +42,13 @@ builder.Services.AddScoped<GameBackend.Application.Interfaces.IAuthService, Game
 builder.Services.AddScoped<GameBackend.Application.Interfaces.IJwtService, GameBackend.Infrastructure.Services.JwtService>();
 builder.Services.AddScoped<GameBackend.Application.Interfaces.IFirebaseAuthService, GameBackend.Infrastructure.Services.FirebaseAuthService>();
 builder.Services.AddScoped<GameBackend.Application.Interfaces.IRefreshTokenService, GameBackend.Infrastructure.Services.RefreshTokenService>();
-builder.Services.AddSignalR();
+builder.Services.AddSignalR().AddJsonProtocol(options =>
+{
+    options.PayloadSerializerOptions.PropertyNamingPolicy = null;
+});
 builder.Services.AddSingleton<GameBackend.Application.Interfaces.IPresenceTracker, GameBackend.Infrastructure.SignalR.PresenceTracker>();
+builder.Services.AddScoped<GameBackend.Application.Interfaces.ILobbyService, GameBackend.Infrastructure.Services.LobbyService>();
+builder.Services.AddHostedService<GameBackend.Infrastructure.Services.LobbyCleanupService>();
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
 builder.Services.AddDbContext<GameDbContext>(options =>
@@ -68,7 +73,6 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSecret))
         };
 
-        // MẸO QUAN TRỌNG: SignalR/WebSockets không gửi Token qua Header được, nó gửi qua QueryString
         options.Events = new JwtBearerEvents
         {
             OnMessageReceived = context =>

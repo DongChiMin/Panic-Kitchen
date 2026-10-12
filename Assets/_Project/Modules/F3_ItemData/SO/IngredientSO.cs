@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 
 namespace PanicKitchen.Item
 {
@@ -32,9 +32,6 @@ namespace PanicKitchen.Item
         public float defaultChopTime = 3f;  // Thời gian cần thái (giây)
         public float defaultCookTime = 5f;  // Thời gian cần nấu (giây)
 
-        /// <summary>
-        /// Hàm tiện ích lấy Prefab 3D theo trạng thái chế biến
-        /// </summary>
         public GameObject GetPrefabForState(PreparationState state)
         {
             GameObject result = state switch

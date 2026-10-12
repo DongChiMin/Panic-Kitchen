@@ -1,4 +1,4 @@
-// Thuộc Assembly: PanicKitchen.Network.Gameplay
+﻿// Thuộc Assembly: PanicKitchen.Network.Gameplay
 using System.Collections.Generic;
 using Unity.Netcode;
 using UnityEngine;
@@ -52,9 +52,6 @@ namespace PanicKitchen.Network.Gameplay
             OnComplete?.Invoke();
         }
 
-        /// <summary>
-        /// Hàm đại diện duy nhất để Spawn bất kỳ Item nào qua Mạng
-        /// </summary>
         public GameObject Server_SpawnItem(GameObject prefab, Vector3 position, Quaternion rotation)
         {
             GameObject objToSpawn = null;
@@ -76,9 +73,6 @@ namespace PanicKitchen.Network.Gameplay
             return objToSpawn;
         }
 
-        /// <summary>
-        /// Hàm Despawn tập trung
-        /// </summary>
         public void Server_DespawnItem(GameObject item)
         {
             if (!IsServer || item == null)

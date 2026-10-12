@@ -43,7 +43,15 @@ public class AuthService : IAuthService
             Email = request.Email,
             PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.Password)
         };
-        user.FullName = $"Player{user.Id.ToString().Substring(0, 4).ToUpper()}";
+        
+        if (!string.IsNullOrWhiteSpace(request.Username))
+        {
+            user.FullName = request.Username;
+        }
+        else
+        {
+            user.FullName = $"Player{user.Id.ToString().Substring(0, 4).ToUpper()}";
+        }
 
         _context.Users.Add(user);
         await _context.SaveChangesAsync();
@@ -60,6 +68,9 @@ public class AuthService : IAuthService
 
         if (user == null || string.IsNullOrEmpty(user.PasswordHash))
             throw new Exception("Invalid credentials");
+
+        if (!user.IsActive)
+            throw new Exception("Account is deactivated");
 
         if (!BCrypt.Net.BCrypt.Verify(request.Password, user.PasswordHash))
             throw new Exception("Invalid credentials");
@@ -79,6 +90,9 @@ public class AuthService : IAuthService
 
         var user = await _context.Users.FirstOrDefaultAsync(u => u.GoogleUid == decodedToken.Uid)
                 ?? await _context.Users.FirstOrDefaultAsync(u => u.Email == decodedToken.Email);
+
+        if (user != null && !user.IsActive)
+            throw new Exception("Account is deactivated");
 
         if (user == null)
         {
@@ -119,7 +133,9 @@ public class AuthService : IAuthService
             AccessToken = accessToken,
             RefreshToken = refreshToken,
             UserId = user.Id,
-            Username = user.FullName ?? user.Email
+            Username = user.FullName ?? user.Email,
+            Email = user.Email,
+            AvatarUrl = user.AvatarUrl ?? ""
         };
     }
 }

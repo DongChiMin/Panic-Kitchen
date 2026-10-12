@@ -1,9 +1,8 @@
 using UnityEngine;
-using UnityEngine.SceneManagement;
 using PanicKitchen.Core;
-using PanicKitchen.Data;
-
-namespace PanicKitchen.UI
+using UnityEngine.SceneManagement;
+using PanicKitchen.Menu.Data;
+namespace PanicKitchen.Menu.Core
 {
     public sealed class GameFlowManager : Singleton<GameFlowManager>
     {

@@ -1,215 +1,91 @@
-using System.Collections;
-using PanicKitchen.Data;
-using PanicKitchen.UI;
-using Unity.Netcode;
-using Unity.Netcode.Transports.UTP;
 using UnityEngine;
+using PanicKitchen.Menu.Core;
+using PanicKitchen.Menu.Presentation;
 
-public class JoinLobbyController : MonoBehaviour
+namespace PanicKitchen.Menu.Runtime
 {
-    [SerializeField] private JoinLobbyView view;
-
-    [SerializeField] private float connectionTimeoutSeconds = 5f;
-
-    private bool _isConnecting = false;
-    private Coroutine _timeoutCoroutine;
-
-    private void OnEnable()
+    public class JoinLobbyController : MonoBehaviour
     {
-        view.JoinButon.onClick.AddListener(OnJoinClicked);
-        view.BackButon.onClick.AddListener(OnBackClicked);
+        [SerializeField] private JoinLobbyView view;
+        [SerializeField] private PanelController panelController;
 
-        if (view.AnnouField != null) view.AnnouField.text = "";
-        if (view.IDInput    != null) view.IDInput.text    = "";
-        if (view.JoinButon  != null) view.JoinButon.interactable = true;
-        _isConnecting = false;
-    }
-
-    private void OnDisable()
-    {
-        view.JoinButon.onClick.RemoveListener(OnJoinClicked);
-        view.BackButon.onClick.RemoveListener(OnBackClicked);
-
-        UnbindCallbacks();
-        CancelTimeout();
-        _isConnecting = false;
-    }
-
-    private void OnBackClicked()
-    {
-        if (_isConnecting) CancelConnection();
-        view.gameObject.SetActive(false);
-    }
-
-    private void OnJoinClicked()
-    {
-        if (_isConnecting) return;
-
-        string code = view.IDInput.text.Trim();
-
-        if (string.IsNullOrEmpty(code))
+        private void Awake()
         {
-            view.AnnouField.text = "Vui lòng nhập mã lobby!";
-            return;
+            if (view == null) view = GetComponent<JoinLobbyView>();
+            if (panelController == null) panelController = FindAnyObjectByType<PanelController>(FindObjectsInactive.Include);
         }
 
-        if (code.Length < 4)
+        private void OnEnable()
         {
-            view.AnnouField.text = "Mã lobby phải có ít nhất 4 ký tự!";
-            return;
+            if (view == null) view = GetComponent<JoinLobbyView>();
+            if (view != null)
+            {
+                if (view.BTN_Join != null) view.BTN_Join.onClick.AddListener(OnJoinClicked);
+                if (view.BTN_Back != null) view.BTN_Back.onClick.AddListener(OnBackClicked);
+
+                view.SetInteractable(true);
+                view.SetStatus(string.Empty);
+                if (view.IF_Code != null) view.IF_Code.text = string.Empty;
+            }
         }
 
-        if (!IsValidLobbyCode(code))
+        private void OnDisable()
         {
-            view.AnnouField.text = "Mã lobby không hợp lệ!";
-            return;
+            if (view != null)
+            {
+                if (view.BTN_Join != null) view.BTN_Join.onClick.RemoveListener(OnJoinClicked);
+                if (view.BTN_Back != null) view.BTN_Back.onClick.RemoveListener(OnBackClicked);
+            }
         }
 
-        string ipToConnect = RoomData.DecodeLobbyCodeToIP(code);
-        if (!System.Net.IPAddress.TryParse(ipToConnect, out _))
+        private void OnBackClicked()
         {
-            view.AnnouField.text = "Mã phòng không hợp lệ (không decode được IP)!";
-            return;
+            if (panelController == null)
+                panelController = FindAnyObjectByType<PanelController>(FindObjectsInactive.Include);
+
+            if (panelController != null)
+            {
+                panelController.SetOnMainMenu(MainMenu.Menu);
+            }
         }
 
-        BeginConnection(code, ipToConnect);
-    }
-
-    private void BeginConnection(string code, string ip)
-    {
-        if (NetworkManager.Singleton == null)
+        private async void OnJoinClicked()
         {
-            view.AnnouField.text = "Lỗi hệ thống: NetworkManager chưa khởi tạo!";
-            return;
+            if (view == null) return;
+
+            string code = view.IF_Code != null ? view.IF_Code.text : string.Empty;
+            if (string.IsNullOrWhiteSpace(code))
+            {
+                view.SetStatus("Vui lòng nhập mã phòng.", true);
+                return;
+            }
+
+            code = code.Trim();
+            if (code.Length != 6 && !code.Contains("."))
+            {
+                view.SetStatus("Mã phòng không hợp lệ (gồm 6 chữ số).", true);
+                return;
+            }
+
+            view.SetInteractable(false);
+            view.SetStatus("Đang tìm và kết nối tới phòng...", false);
+
+            await LobbyManager.JoinLobbyAsync(code, (success, error) =>
+            {
+                if (view == null) return;
+
+                if (success)
+                {
+                    view.SetStatus("Kết nối thành công! Đang vào phòng...", false);
+                    view.SetInteractable(true);
+                }
+                else
+                {
+                    view.SetInteractable(true);
+                    view.SetStatus(error ?? "Không thể tham gia phòng.", true);
+                }
+            });
         }
-
-        if (NetworkManager.Singleton.IsListening)
-            NetworkManager.Singleton.Shutdown();
-
-        _isConnecting = true;
-        view.AnnouField.text        = $"Đang kết nối tới {ip}...";
-        view.JoinButon.interactable = false;
-
-        if (RoomData.Instance != null)
-            RoomData.Instance.SetupAsClient(code);
-
-        var transport = NetworkManager.Singleton.GetComponent<UnityTransport>();
-        if (transport != null)
-            transport.SetConnectionData(ip, 7777);
-
-        BindCallbacks();
-        NetworkManager.Singleton.StartClient();
-        _timeoutCoroutine = StartCoroutine(ConnectionTimeout());
-    }
-
-    private void BindCallbacks()
-    {
-        if (NetworkManager.Singleton == null) return;
-        NetworkManager.Singleton.OnClientConnectedCallback  += OnConnectedSuccessfully;
-        NetworkManager.Singleton.OnTransportFailure         += OnConnectionFailed;
-        NetworkManager.Singleton.OnClientDisconnectCallback += OnConnectionRejected;
-    }
-
-    private void UnbindCallbacks()
-    {
-        if (NetworkManager.Singleton == null) return;
-        NetworkManager.Singleton.OnClientConnectedCallback  -= OnConnectedSuccessfully;
-        NetworkManager.Singleton.OnTransportFailure         -= OnConnectionFailed;
-        NetworkManager.Singleton.OnClientDisconnectCallback -= OnConnectionRejected;
-    }
-
-    private void OnConnectedSuccessfully(ulong clientId)
-    {
-        if (NetworkManager.Singleton == null) return;
-        if (clientId != NetworkManager.Singleton.LocalClientId) return;
-
-        UnbindCallbacks();
-        CancelTimeout();
-
-        _isConnecting = false;
-        GameFlowManager.Instance.GoToLobby();
-    }
-
-    private void OnConnectionFailed()
-    {
-        UnbindCallbacks();
-        CancelTimeout();
-
-        _isConnecting = false;
-        if (NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening)
-            NetworkManager.Singleton.Shutdown();
-
-        if (RoomData.Instance != null) RoomData.Instance.Clear();
-
-        view.AnnouField.text        = "Không tìm thấy phòng! Kiểm tra lại mã phòng và mạng.";
-        view.JoinButon.interactable = true;
-    }
-
-    private void OnConnectionRejected(ulong clientId)
-    {
-        if (NetworkManager.Singleton != null && clientId != NetworkManager.ServerClientId) return;
-
-        UnbindCallbacks();
-        CancelTimeout();
-
-        _isConnecting = false;
-        if (NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening)
-            NetworkManager.Singleton.Shutdown();
-
-        if (RoomData.Instance != null) RoomData.Instance.Clear();
-
-        view.AnnouField.text        = "Phòng không tồn tại hoặc đã đầy!";
-        view.JoinButon.interactable = true;
-    }
-
-    private IEnumerator ConnectionTimeout()
-    {
-        yield return new WaitForSeconds(connectionTimeoutSeconds);
-
-        if (!_isConnecting) yield break;
-
-        UnbindCallbacks();
-        _isConnecting = false;
-
-        if (NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening)
-            NetworkManager.Singleton.Shutdown();
-
-        if (RoomData.Instance != null) RoomData.Instance.Clear();
-
-        view.AnnouField.text        = $"Hết thời gian chờ ({connectionTimeoutSeconds}s). Không tìm thấy phòng!";
-        view.JoinButon.interactable = true;
-    }
-
-    private void CancelConnection()
-    {
-        UnbindCallbacks();
-        CancelTimeout();
-
-        if (NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening)
-            NetworkManager.Singleton.Shutdown();
-
-        if (RoomData.Instance != null) RoomData.Instance.Clear();
-
-        _isConnecting               = false;
-        view.JoinButon.interactable = true;
-    }
-
-    private void CancelTimeout()
-    {
-        if (_timeoutCoroutine != null)
-        {
-            StopCoroutine(_timeoutCoroutine);
-            _timeoutCoroutine = null;
-        }
-    }
-
-    private bool IsValidLobbyCode(string code)
-    {
-        foreach (char c in code)
-        {
-            if (!char.IsLetterOrDigit(c) && c != '-' && c != '.')
-                return false;
-        }
-        return true;
     }
 }
+

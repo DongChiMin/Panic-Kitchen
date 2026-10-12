@@ -1,13 +1,10 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using PanicKitchen.Core;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace PanicKitchen.Player
 {
-    /// <summary>
-    /// Trả về IInteractable đầu tiên được phát hiện trong danh sách các Interactable trong vùng
-    /// </summary>
     public partial class InteractableZone : MonoBehaviour
     {
         public IInteractable CurrentInteractable => RefreshIInteractable();
@@ -132,9 +129,6 @@ namespace PanicKitchen.Player
             return null;
         }
 
-        /// <summary>
-        /// Kiểm tra xem IInteractable có implement IHighlightable hay không, nếu có thì gọi OnHighlight()
-        /// </summary>
         /// <param name="interactable"></param>
         private void TryToggleHighlight(bool isEnable)
         {

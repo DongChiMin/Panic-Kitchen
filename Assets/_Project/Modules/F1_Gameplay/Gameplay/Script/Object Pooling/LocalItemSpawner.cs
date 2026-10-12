@@ -1,4 +1,4 @@
-using System.Collections;
+﻿using System.Collections;
 using System.Collections.Generic;
 using PanicKitchen.Core;
 using PanicKitchen.Item;
@@ -42,9 +42,6 @@ namespace PanicKitchen.Gameplay
             _pools.Add(prefab, pool);
         }
 
-        /// <summary>
-        /// Hàm đại diện duy nhất để Spawn bất kỳ Item nào qua Mạng
-        /// </summary>
         public GameObject Local_SpawnItem(GameObject prefab, Vector3 position, Quaternion rotation)
         {
             if (!_pools.ContainsKey(prefab))
@@ -56,9 +53,6 @@ namespace PanicKitchen.Gameplay
             return item;
         }
 
-        /// <summary>
-        /// Hàm Despawn tập trung
-        /// </summary>
         public void Local_DespawnItem(GameObject item)
         {
             LocalPoolableObject poolable = item.GetComponent<LocalPoolableObject>();

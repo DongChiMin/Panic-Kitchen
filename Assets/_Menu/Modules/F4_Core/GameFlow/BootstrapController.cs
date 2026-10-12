@@ -1,15 +1,10 @@
-using PanicKitchen.Core;
 using UnityEngine;
+using PanicKitchen.Core;
 using UnityEngine.SceneManagement;
-
-namespace PanicKitchen.UI
+namespace PanicKitchen.Menu.Core
 {
     public sealed class BootstrapController : Singleton<BootstrapController>
     {
-        [Header("Global UI Panels")]
-        [SerializeField] private GameObject settingPanel;
-        [SerializeField] private GameObject controlPanel;
-
         protected override void Awake()
         {
             base.Awake();
@@ -23,9 +18,6 @@ namespace PanicKitchen.UI
 
         private void InitializeCoreSystems()
         {
-            if (settingPanel != null) settingPanel.SetActive(false);
-            if (controlPanel != null) controlPanel.SetActive(false);
-
             AudioManager.Instance?.Initialize();
         }
 

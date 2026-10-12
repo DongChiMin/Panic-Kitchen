@@ -1,41 +1,34 @@
 using System.Collections.Generic;
 using UnityEngine;
-
-public class LeaderBoardController : MonoBehaviour
+using PanicKitchen.Menu.Presentation;
+namespace PanicKitchen.Menu.Runtime
 {
-    [SerializeField] private LeaderBoardView view;
-
-    private void OnEnable()
+    public class LeaderBoardController : MonoBehaviour
     {
-        view.BackBtn.onClick.AddListener(OnBackClicked);
+        [SerializeField] private LeaderBoardView view;
+
+        private void OnEnable()
+        { 
+            if (view != null && view.BackBtn != null)
+                view.BackBtn.onClick.AddListener(OnBackClicked);
+        }
+
+        private void OnDisable()
+        { 
+            if (view != null && view.BackBtn != null)
+                view.BackBtn.onClick.RemoveListener(OnBackClicked);
+        }
+
+        private void Start()
+        { }
+
+        private void LoadLeaderBoard()
+        { }
+
+        private void OnBackClicked()
+        { 
+            gameObject.SetActive(false);
+        }
     }
 
-    private void OnDisable()
-    {
-        view.BackBtn.onClick.RemoveListener(OnBackClicked);
-    }
-
-    private void Start()
-    {
-        LoadLeaderBoard();
-    }
-
-    private void LoadLeaderBoard()
-    {
-        var entries = new List<(string name, int score)>
-        {
-            ("Chef Master",  9500),
-            ("Kitchen King", 8200),
-            ("Soup Queen",   7800),
-            ("Fast Fingers", 7100),
-            ("You",          PlayerPrefs.GetInt("BestScore", 0))
-        };
-
-        view.RefreshLeaderBoard(entries);
-    }
-
-    private void OnBackClicked()
-    {
-        gameObject.SetActive(false);
-    }
 }

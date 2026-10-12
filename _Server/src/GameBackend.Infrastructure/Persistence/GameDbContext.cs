@@ -13,6 +13,8 @@ public class GameDbContext : DbContext
     public DbSet<FriendRequest> FriendRequests { get; set; } = null!;
     public DbSet<Stage> Stages { get; set; } = null!;
     public DbSet<UserProgress> UserProgresses { get; set; } = null!;
+    public DbSet<GameBackend.Domain.Entities.Lobby> Lobbies { get; set; } = null!;
+    public DbSet<GameBackend.Domain.Entities.LobbyMember> LobbyMembers { get; set; } = null!;
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

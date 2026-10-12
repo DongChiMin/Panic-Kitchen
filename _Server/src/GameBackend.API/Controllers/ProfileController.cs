@@ -1,5 +1,6 @@
 using CloudinaryDotNet;
 using CloudinaryDotNet.Actions;
+using GameBackend.API.Constants;
 using GameBackend.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -9,7 +10,7 @@ using System.Security.Claims;
 namespace GameBackend.API.Controllers;
 
 [ApiController]
-[Route("api/[controller]")]
+[Route(ApiRoutes.Profile.Controller)]
 [Authorize]
 public class ProfileController : ControllerBase
 {
@@ -28,27 +29,44 @@ public class ProfileController : ControllerBase
         return Guid.TryParse(idString, out var id) ? id : null;
     }
 
-    // GET /api/profile
-    [HttpGet]
-    public async Task<IActionResult> GetProfile()
+    // GET /api/profile/{id?}
+    [HttpGet("{id?}")]
+    public async Task<IActionResult> GetProfile(Guid? id)
     {
-        var userId = GetUserId();
-        if (userId == null) return Unauthorized();
+        var requestUserId = GetUserId();
+        var targetId = id ?? requestUserId;
+        if (targetId == null) return Unauthorized();
 
-        var user = await _context.Users.FirstOrDefaultAsync(u => u.Id == userId);
+        var user = await _context.Users
+            .Include(u => u.UserProgresses)
+            .FirstOrDefaultAsync(u => u.Id == targetId);
+            
         if (user == null) return NotFound("User not found");
+
+        string relationship = "Self";
+        if (requestUserId != null && targetId != requestUserId)
+        {
+            bool isFriend = await _context.Friends.AnyAsync(f => 
+                (f.UserId1 == requestUserId && f.UserId2 == targetId) || 
+                (f.UserId1 == targetId && f.UserId2 == requestUserId));
+            relationship = isFriend ? "Friend" : "Stranger";
+        }
 
         return Ok(new
         {
             FullName = user.FullName ?? user.Email.Split('@')[0],
-            user.Email,
             user.AvatarUrl,
             user.Description,
             MaxStage = user.MaxStage,
             TotalPlayed = user.TotalPlayed,
             TotalStars = user.TotalStars,
-            HasPassword = !string.IsNullOrEmpty(user.PasswordHash),
-            IsGoogleAccount = !string.IsNullOrEmpty(user.GoogleUid)
+            Progresses = user.UserProgresses.Select(p => new
+            {
+                p.StageId,
+                p.Score,
+                p.UpdateAt
+            }),
+            Relationship = relationship
         });
     }
 
@@ -79,7 +97,7 @@ public class ProfileController : ControllerBase
     }
 
     // POST /api/profile/avatar  — upload ảnh avatar lên Cloudinary
-    [HttpPost("avatar")]
+    [HttpPost(ApiRoutes.Profile.Avatar)]
     [Consumes("multipart/form-data")]
     public async Task<IActionResult> UpdateAvatar(IFormFile avatar)
     {
@@ -127,7 +145,7 @@ public class ProfileController : ControllerBase
         public string NewPassword { get; set; } = string.Empty;
     }
 
-    [HttpPost("change-password")]
+    [HttpPost(ApiRoutes.Profile.ChangePassword)]
     public async Task<IActionResult> ChangePassword([FromBody] ChangePasswordRequest request)
     {
         var userId = GetUserId();

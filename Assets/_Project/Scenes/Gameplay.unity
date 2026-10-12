@@ -524,7 +524,7 @@ MonoBehaviour:
       - {fileID: 11400000, guid: 6b5d7a81d9e8bcf4f90a971cac11f106, type: 2}
     TickRate: 30
     ClientConnectionBufferTimeout: 10
-    ConnectionApproval: 0
+    ConnectionApproval: 1
     ConnectionData: 
     EnableTimeResync: 0
     TimeResyncInterval: 30
@@ -536,14 +536,14 @@ MonoBehaviour:
     RpcHashSize: 0
     LoadSceneTimeOut: 120
     SpawnTimeout: 10
-    EnableNetworkLogs: 1
+    EnableNetworkLogs: 0
     NetworkTopology: 0
     UseCMBService: 0
     AutoSpawnPlayerPrefabClientSide: 1
     NetworkProfilingMetrics: 1
     OldPrefabList: []
   RunInBackground: 1
-  LogLevel: 1
+  LogLevel: 0
 --- !u!4 &304783026
 Transform:
   m_ObjectHideFlags: 0

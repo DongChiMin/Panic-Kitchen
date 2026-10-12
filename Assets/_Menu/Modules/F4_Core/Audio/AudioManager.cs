@@ -1,7 +1,6 @@
-using System;
+﻿using System;
 using UnityEngine;
-
-namespace PanicKitchen.UI
+namespace PanicKitchen.Menu.Core
 {
     [Serializable]
     public sealed class AudioSettings
@@ -26,19 +25,6 @@ namespace PanicKitchen.UI
         }
     }
 
-    /// <summary>
-    /// Global audio service.
-    ///
-    /// Lives on the Bootstrap GO.
-    /// BootstrapController is responsible for DontDestroyOnLoad.
-    ///
-    /// Responsibilities:
-    /// - Manage runtime audio settings
-    /// - Apply audio volume
-    /// - Save / load audio settings
-    /// - Revert unsaved changes
-    /// - Control BGM / SFX
-    /// </summary>
     public sealed class AudioManager : MonoBehaviour
     {
         private const string MasterVolumeKey = "Audio.MasterVolume";

@@ -1,55 +1,48 @@
-using PanicKitchen.UI;
-using PanicKitchen.Data;
 using UnityEngine;
 using System.Threading.Tasks;
+using PanicKitchen.Menu.Data;
+using PanicKitchen.Menu.Presentation;
+using PanicKitchen.Menu.Core;
 
-namespace PanicKitchen.Runtime
+namespace PanicKitchen.Menu.Runtime
 {
     public sealed class LoginController : MonoBehaviour
     {
         [Header("View")]
         [SerializeField] private LoginView view;
 
-        [Header("Navigation Target (Optional)")]
-        [SerializeField] private GameObject registerViewObject;
-        [SerializeField] private GameObject mainMenuObject;
-
-        private void Start()
-        {
-            if (!string.IsNullOrEmpty(PlayerPrefs.GetString("AccessToken", "")))
-                NavigateToMainMenu();
-        }
+        [Header("Navigation Manager")]
+        [SerializeField] private PanelController panelController;
 
         private void OnEnable()
         {
-            if (view == null) return;
-            if (view.ErrorText != null) view.ErrorText.text = "";
-            view.LoginBtn?.onClick.AddListener(OnLoginClicked);
-            view.GoToRegisterBtn?.onClick.AddListener(OnGoToRegisterClicked);
-            view.GoogleLoginBtn?.onClick.AddListener(OnGoogleLoginClicked);
-            view.BackBtn?.onClick.AddListener(OnBackClicked);
+            view.BTN_Login.onClick.AddListener(OnLoginClicked);
+            view.BTN_GoogleLogin.onClick.AddListener(OnGoogleLoginClicked);
+            view.BTN_GoToRegister.onClick.AddListener(OnGoToRegisterClicked);
+            view.BTN_Back.onClick.AddListener(OnBackClicked);
         }
 
         private void OnDisable()
         {
-            if (view == null) return;
-            view.LoginBtn?.onClick.RemoveListener(OnLoginClicked);
-            view.GoToRegisterBtn?.onClick.RemoveListener(OnGoToRegisterClicked);
-            view.GoogleLoginBtn?.onClick.RemoveListener(OnGoogleLoginClicked);
-            view.BackBtn?.onClick.RemoveListener(OnBackClicked);
+            view.BTN_Login.onClick.RemoveListener(OnLoginClicked);
+            view.BTN_GoogleLogin.onClick.RemoveListener(OnGoogleLoginClicked);
+            view.BTN_GoToRegister.onClick.RemoveListener(OnGoToRegisterClicked);
+            view.BTN_Back.onClick.RemoveListener(OnBackClicked);
         }
 
         private async void OnLoginClicked()
         {
-            if (view.ErrorText != null) view.ErrorText.text = "";
-            string email = view.EmailInput?.text;
-            string password = view.PasswordInput?.text;
+            string email = view.IF_Email.text;
+            string password = view.IF_Password.text;
 
             if (string.IsNullOrEmpty(email) || string.IsNullOrEmpty(password))
             {
-                if (view.ErrorText != null) view.ErrorText.text = "Email and password cannot be empty.";
+                view.TXT_Error.text = "Please enter email and password.";
                 return;
             }
+
+            view.BTN_Login.interactable = false;
+            view.TXT_Error.text = "Logging in...";
 
             try
             {
@@ -58,65 +51,72 @@ namespace PanicKitchen.Runtime
             }
             catch (System.Exception ex)
             {
-                if (view.ErrorText != null) view.ErrorText.text = ex.Message;
+                view.TXT_Error.text = ex.Message;
+            }
+            finally
+            {
+                view.BTN_Login.interactable = true;
             }
         }
 
         private async void OnGoogleLoginClicked()
         {
-            if (view.ErrorText != null) view.ErrorText.text = "";
+            view.BTN_GoogleLogin.interactable = false;
+            view.TXT_Error.text = "Waiting for Google login...";
+
             try
             {
-                var firebaseToken = await GoogleOAuthPC.GetFirebaseIdTokenAsync();
-                if (string.IsNullOrEmpty(firebaseToken))
+                string idToken = await GoogleOAuthPC.GetFirebaseIdTokenAsync();
+                if (string.IsNullOrEmpty(idToken))
                 {
-                    if (view.ErrorText != null) view.ErrorText.text = "Failed to get Firebase token.";
+                    view.TXT_Error.text = "Google login failed or cancelled.";
                     return;
                 }
 
-                var response = await AuthClient.GoogleLoginAsync(firebaseToken);
+                view.TXT_Error.text = "Authenticating with server...";
+                var response = await AuthClient.GoogleLoginAsync(idToken);
                 HandleAuthResponse(response);
             }
             catch (System.Exception ex)
             {
-                if (view.ErrorText != null) view.ErrorText.text = ex.Message;
+                view.TXT_Error.text = ex.Message;
+            }
+            finally
+            {
+                view.BTN_GoogleLogin.interactable = true;
             }
         }
 
         private void HandleAuthResponse(AuthResponseDto response)
         {
-            if (response != null && !string.IsNullOrEmpty(response.AccessToken))
-            {
-                PlayerPrefs.SetString("AccessToken", response.AccessToken);
-                PlayerPrefs.SetString("RefreshToken", response.RefreshToken);
-                PlayerPrefs.Save();
-                NavigateToMainMenu();
-            }
-            else
-            {
-                // Bỏ log error để sạch console
-                // Debug.LogError("[Login] Authentication failed.");
-            }
+            UserSession.CreateSession(response.AccessToken, response.RefreshToken, response.UserId, response.Username, response.Email, response.AvatarUrl);
+            NavigateToMainMenu();
         }
 
         private void NavigateToMainMenu()
         {
-            if (mainMenuObject != null)
-            {
-                mainMenuObject.SetActive(true);
-                view.gameObject.SetActive(false);
-            }
+            if (panelController != null) panelController.SetOnMenu(MenuEnum.Main);
         }
 
         private void OnGoToRegisterClicked()
         {
-            if (registerViewObject != null)
-            {
-                registerViewObject.SetActive(true);
-                view.gameObject.SetActive(false);
-            }
+            if (panelController != null) panelController.SetOnAuthMenu(AuthMenu.Register);
         }
 
-        private void OnBackClicked() { }
+        private void OnBackClicked() 
+        { 
+            if (GameFlowManager.Instance != null)
+            {
+                GameFlowManager.Instance.QuitGame();
+            }
+            else
+            {
+#if UNITY_EDITOR
+                UnityEditor.EditorApplication.isPlaying = false;
+#else
+                Application.Quit();
+#endif
+            }
+        }
     }
 }

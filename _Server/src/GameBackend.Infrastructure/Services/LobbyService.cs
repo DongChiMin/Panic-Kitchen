@@ -1,0 +1,248 @@
+using GameBackend.Application.DTOs.Lobby;
+using GameBackend.Application.Interfaces;
+using GameBackend.Domain.Entities;
+using GameBackend.Domain.Enums;
+using GameBackend.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+
+namespace GameBackend.Infrastructure.Services;
+
+public class LobbyService : ILobbyService
+{
+    private readonly GameDbContext _db;
+    private static readonly Random _rng = new();
+
+    public LobbyService(GameDbContext db)
+    {
+        _db = db;
+    }
+
+    public async Task<LobbyResponse> CreateLobbyAsync(Guid hostUserId, CreateLobbyRequest request)
+    {
+
+        await CleanupUserLobbiesAsync(hostUserId);
+
+        string code = await GenerateUniqueLobbyCodeAsync();
+        var sessionId = Guid.NewGuid();
+
+        var lobby = new Lobby
+        {
+            Id            = code,
+            SessionId     = sessionId,
+            HostUserId    = hostUserId,
+            RelayJoinCode = request.RelayJoinCode,
+            MaxPlayers    = request.MaxPlayers,
+            Status        = LobbyStatus.Pending,
+        };
+
+        var member = new LobbyMember
+        {
+            LobbyId   = code,
+            SessionId = sessionId,
+            UserId    = hostUserId,
+        };
+
+        _db.Lobbies.Add(lobby);
+        _db.LobbyMembers.Add(member);
+        await _db.SaveChangesAsync();
+
+        return await BuildResponseAsync(lobby);
+    }
+
+    public async Task<LobbyResponse> JoinLobbyAsync(Guid userId, string lobbyCode)
+    {
+
+        await CleanupUserLobbiesAsync(userId);
+
+        await using var tx = await _db.Database.BeginTransactionAsync();
+
+        var lobby = await _db.Lobbies
+            .Include(l => l.Members)
+            .FirstOrDefaultAsync(l => l.Id == lobbyCode);
+
+        if (lobby == null)
+            throw new InvalidOperationException("Phòng không tồn tại.");
+
+        if (lobby.Status != LobbyStatus.Pending)
+            throw new InvalidOperationException(lobby.Status == LobbyStatus.Playing
+                ? "Trận đấu đã bắt đầu."
+                : "Phòng không khả dụng.");
+
+        if (lobby.Members.Count >= lobby.MaxPlayers)
+            throw new InvalidOperationException("Phòng đã đầy.");
+
+        var member = new LobbyMember
+        {
+            LobbyId   = lobbyCode,
+            SessionId = lobby.SessionId,
+            UserId    = userId,
+        };
+
+        _db.LobbyMembers.Add(member);
+        await _db.SaveChangesAsync();
+        await tx.CommitAsync();
+
+        return await BuildResponseAsync(lobby);
+    }
+
+    public async Task LeaveLobbyAsync(Guid userId, string lobbyCode)
+    {
+        var lobby = await _db.Lobbies
+            .Include(l => l.Members)
+            .FirstOrDefaultAsync(l => l.Id == lobbyCode);
+
+        if (lobby == null) return;
+
+        if (lobby.HostUserId == userId)
+        {
+            await CloseLobbyInternalAsync(lobby);
+        }
+        else
+        {
+            var member = lobby.Members.FirstOrDefault(m => m.UserId == userId);
+            if (member != null) _db.LobbyMembers.Remove(member);
+            await _db.SaveChangesAsync();
+        }
+    }
+
+    public async Task CloseLobbyAsync(Guid hostUserId, string lobbyCode)
+    {
+        var lobby = await _db.Lobbies
+            .Include(l => l.Members)
+            .FirstOrDefaultAsync(l => l.Id == lobbyCode && l.HostUserId == hostUserId);
+
+        if (lobby == null) return;
+        await CloseLobbyInternalAsync(lobby);
+    }
+
+    public async Task HeartbeatAsync(Guid hostUserId, string lobbyCode)
+    {
+        var lobby = await _db.Lobbies
+            .FirstOrDefaultAsync(l => l.Id == lobbyCode && l.HostUserId == hostUserId);
+
+        if (lobby == null) return;
+
+        lobby.LastHeartbeatAt = DateTime.UtcNow;
+        lobby.UpdatedAt       = DateTime.UtcNow;
+        await _db.SaveChangesAsync();
+    }
+
+    public async Task SetMapAsync(Guid hostUserId, string lobbyCode, string selectedMap)
+    {
+        var lobby = await _db.Lobbies
+            .FirstOrDefaultAsync(l => l.Id == lobbyCode && l.HostUserId == hostUserId);
+
+        if (lobby == null)
+            throw new InvalidOperationException("Không có quyền hoặc phòng không tồn tại.");
+
+        lobby.SelectedMap = selectedMap;
+        lobby.UpdatedAt   = DateTime.UtcNow;
+        await _db.SaveChangesAsync();
+    }
+
+    public async Task StartGameAsync(Guid hostUserId, string lobbyCode)
+    {
+        var lobby = await _db.Lobbies
+            .FirstOrDefaultAsync(l => l.Id == lobbyCode && l.HostUserId == hostUserId);
+
+        if (lobby == null)
+            throw new InvalidOperationException("Không có quyền hoặc phòng không tồn tại.");
+
+        if (string.IsNullOrEmpty(lobby.SelectedMap))
+            throw new InvalidOperationException("Chưa chọn màn chơi.");
+
+        lobby.Status    = LobbyStatus.Playing;
+        lobby.UpdatedAt = DateTime.UtcNow;
+        await _db.SaveChangesAsync();
+    }
+
+    public async Task<LobbyResponse?> GetLobbyAsync(string lobbyCode)
+    {
+        var lobby = await _db.Lobbies
+            .Include(l => l.Members).ThenInclude(m => m.User)
+            .FirstOrDefaultAsync(l => l.Id == lobbyCode);
+
+        return lobby == null ? null : await BuildResponseAsync(lobby);
+    }
+
+    public async Task<LobbyResponse?> GetCurrentLobbyByUserAsync(Guid userId)
+    {
+        var member = await _db.LobbyMembers
+            .Include(m => m.Lobby).ThenInclude(l => l.Members).ThenInclude(m => m.User)
+            .Where(m => m.UserId == userId && m.Lobby.Status != LobbyStatus.Inactive)
+            .OrderByDescending(m => m.JoinedAt)
+            .FirstOrDefaultAsync();
+
+        return member == null ? null : await BuildResponseAsync(member.Lobby);
+    }
+
+    private async Task CloseLobbyInternalAsync(Lobby lobby)
+    {
+
+        _db.LobbyMembers.RemoveRange(lobby.Members);
+        lobby.Status        = LobbyStatus.Inactive;
+        lobby.RelayJoinCode = null;
+        lobby.UpdatedAt     = DateTime.UtcNow;
+        await _db.SaveChangesAsync();
+    }
+
+    private async Task CleanupUserLobbiesAsync(Guid userId)
+    {
+
+        var existing = await _db.LobbyMembers
+            .Include(m => m.Lobby).ThenInclude(l => l.Members)
+            .Where(m => m.UserId == userId && m.Lobby.Status != LobbyStatus.Inactive)
+            .ToListAsync();
+
+        foreach (var m in existing)
+        {
+            if (m.Lobby.HostUserId == userId)
+                await CloseLobbyInternalAsync(m.Lobby);
+            else
+            {
+                _db.LobbyMembers.Remove(m);
+                await _db.SaveChangesAsync();
+            }
+        }
+    }
+
+    private async Task<string> GenerateUniqueLobbyCodeAsync()
+    {
+        string code;
+        do
+        {
+            code = _rng.Next(100000, 999999).ToString();
+        }
+        while (await _db.Lobbies.AnyAsync(l => l.Id == code && l.Status != LobbyStatus.Inactive));
+
+        return code;
+    }
+
+    private async Task<LobbyResponse> BuildResponseAsync(Lobby lobby)
+    {
+
+        if (!_db.Entry(lobby).Collection(l => l.Members).IsLoaded)
+        {
+            await _db.Entry(lobby).Collection(l => l.Members).Query()
+                .Include(m => m.User).LoadAsync();
+        }
+
+        return new LobbyResponse
+        {
+            LobbyCode     = lobby.Id,
+            SessionId     = lobby.SessionId,
+            RelayJoinCode = lobby.RelayJoinCode ?? string.Empty,
+            SelectedMap   = lobby.SelectedMap,
+            Status        = lobby.Status.ToString(),
+            MaxPlayers    = lobby.MaxPlayers,
+            Members       = lobby.Members.Select(m => new LobbyMemberDto
+            {
+                UserId   = m.UserId,
+                Username = m.User?.FullName ?? string.Empty,
+                IsHost   = m.UserId == lobby.HostUserId,
+                JoinedAt = m.JoinedAt,
+            }).ToList(),
+        };
+    }
+}
+

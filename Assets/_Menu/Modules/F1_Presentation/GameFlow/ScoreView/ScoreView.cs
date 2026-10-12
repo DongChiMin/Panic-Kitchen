@@ -3,41 +3,46 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-public class ScoreView : MonoBehaviour
+
+namespace PanicKitchen.Menu.Presentation
 {
-    [Header("Score Display")]
-    [SerializeField] private TMP_Text       finalScoreText;
-    [SerializeField] private Transform      playerResultParent;
-    [SerializeField] private GameObject     playerResultPrefab;
-
-    [Header("Buttons")]
-    [SerializeField] private Button         playAgainBtn;
-    [SerializeField] private Button         mainMenuBtn;
-
-    public Button PlayAgainBtn  => playAgainBtn;
-    public Button MainMenuBtn   => mainMenuBtn;
-
-    public void SetFinalScore(int totalScore)
+    public class ScoreView : MonoBehaviour
     {
-        if (finalScoreText != null)
-            finalScoreText.text = $"Total Score: {totalScore}";
-    }
+        [Header("Score Display")]
+        [SerializeField] private TMP_Text       finalScoreText;
+        [SerializeField] private Transform      playerResultParent;
+        [SerializeField] private GameObject     playerResultPrefab;
 
-    public void RefreshPlayerResults(List<(string name, int score)> results)
-    {
-        foreach (Transform child in playerResultParent)
-            Destroy(child.gameObject);
+        [Header("Buttons")]
+        [SerializeField] private Button         playAgainBtn;
+        [SerializeField] private Button         mainMenuBtn;
 
-        foreach ((string name, int score) in results)
+        public Button PlayAgainBtn  => playAgainBtn;
+        public Button MainMenuBtn   => mainMenuBtn;
+
+        public void SetFinalScore(int totalScore)
         {
-            GameObject go    = Instantiate(playerResultPrefab, playerResultParent);
-            TMP_Text[] texts = go.GetComponentsInChildren<TMP_Text>();
+            if (finalScoreText != null)
+                finalScoreText.text = $"Total Score: {totalScore}";
+        }
 
-            if (texts.Length >= 2)
+        public void RefreshPlayerResults(List<(string name, int score)> results)
+        {
+            foreach (Transform child in playerResultParent)
+                Destroy(child.gameObject);
+
+            foreach ((string name, int score) in results)
             {
-                texts[0].text = name;
-                texts[1].text = score.ToString();
+                GameObject go    = Instantiate(playerResultPrefab, playerResultParent);
+                TMP_Text[] texts = go.GetComponentsInChildren<TMP_Text>();
+
+                if (texts.Length >= 2)
+                {
+                    texts[0].text = name;
+                    texts[1].text = score.ToString();
+                }
             }
         }
     }
+
 }

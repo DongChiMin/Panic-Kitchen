@@ -1,7 +1,7 @@
 using System.Collections;
 using UnityEngine;
 
-namespace PanicKitchen.UI
+namespace PanicKitchen.Menu.Core
 {
     public sealed class MenuCameraController : MonoBehaviour
     {
@@ -33,9 +33,8 @@ namespace PanicKitchen.UI
 
             if (ActiveCamera != null)
             {
-                idlePosition = new Vector3(4.26f, 2.404f, -5.389f);
+                idlePosition = ActiveCamera.transform.position;
                 idleRotation = ActiveCamera.transform.rotation;
-                ActiveCamera.transform.SetPositionAndRotation(idlePosition, idleRotation);
             }
         }
 

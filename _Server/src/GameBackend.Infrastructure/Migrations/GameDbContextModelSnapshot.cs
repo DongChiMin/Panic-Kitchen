@@ -76,6 +76,85 @@ namespace GameBackend.Infrastructure.Migrations
                     b.ToTable("FriendRequests");
                 });
 
+            modelBuilder.Entity("GameBackend.Domain.Entities.Lobby", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasMaxLength(6)
+                        .HasColumnType("character varying(6)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("HostUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("LastHeartbeatAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("MaxPlayers")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(4);
+
+                    b.Property<string>("RelayJoinCode")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<string>("SelectedMap")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<Guid>("SessionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("HostUserId");
+
+                    b.HasIndex("Status", "LastHeartbeatAt");
+
+                    b.ToTable("Lobbies");
+                });
+
+            modelBuilder.Entity("GameBackend.Domain.Entities.LobbyMember", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("JoinedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("LobbyId")
+                        .IsRequired()
+                        .HasColumnType("character varying(6)");
+
+                    b.Property<Guid>("SessionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LobbyId");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("LobbyId", "SessionId", "UserId")
+                        .IsUnique();
+
+                    b.ToTable("LobbyMembers");
+                });
+
             modelBuilder.Entity("GameBackend.Domain.Entities.RefreshToken", b =>
                 {
                     b.Property<Guid>("Id")
@@ -156,6 +235,9 @@ namespace GameBackend.Infrastructure.Migrations
 
                     b.Property<string>("GoogleUid")
                         .HasColumnType("text");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
 
                     b.Property<int>("MaxStage")
                         .HasColumnType("integer");
@@ -251,6 +333,36 @@ namespace GameBackend.Infrastructure.Migrations
                     b.Navigation("Sender");
                 });
 
+            modelBuilder.Entity("GameBackend.Domain.Entities.Lobby", b =>
+                {
+                    b.HasOne("GameBackend.Domain.Entities.User", "Host")
+                        .WithMany()
+                        .HasForeignKey("HostUserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Host");
+                });
+
+            modelBuilder.Entity("GameBackend.Domain.Entities.LobbyMember", b =>
+                {
+                    b.HasOne("GameBackend.Domain.Entities.Lobby", "Lobby")
+                        .WithMany("Members")
+                        .HasForeignKey("LobbyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("GameBackend.Domain.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Lobby");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("GameBackend.Domain.Entities.RefreshToken", b =>
                 {
                     b.HasOne("GameBackend.Domain.Entities.User", "User")
@@ -279,6 +391,11 @@ namespace GameBackend.Infrastructure.Migrations
                     b.Navigation("Stage");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("GameBackend.Domain.Entities.Lobby", b =>
+                {
+                    b.Navigation("Members");
                 });
 
             modelBuilder.Entity("GameBackend.Domain.Entities.Stage", b =>
