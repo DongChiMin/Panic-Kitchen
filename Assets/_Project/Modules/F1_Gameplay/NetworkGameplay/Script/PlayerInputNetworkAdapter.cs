@@ -127,7 +127,7 @@ namespace PanicKitchen.Network.Gameplay
 
             if (interactable != null && interactable.CanInteract(senderClientId))
             {
-                interactable.Server_Interact();
+                interactable.Server_StartInteract();
                 _currentInteractable = interactable;
             }
         }
@@ -142,13 +142,13 @@ namespace PanicKitchen.Network.Gameplay
 
             //Xử lý logic
             ObjectDetector objectDetector = _playerActionNetwork.ObjectDetector;
-            PlateNetworkAdapter plateNetworkAdapter = _playerActionNetwork.CarryingItem?.GetTransform().GetComponent<PlateNetworkAdapter>();               
+            PlateNetworkAdapter carryingPlate = _playerActionNetwork.CarryingItem?.GetTransform().GetComponent<PlateNetworkAdapter>();               
+            PotNetworkAdapter carryingPot = _playerActionNetwork.CarryingItem?.GetTransform().GetComponent<PotNetworkAdapter>();
             IHoldable holdable = objectDetector.HighlightObject?.GetComponent<IHoldable>();
             ICarrier carrier = objectDetector.HighlightObject?.GetComponent<ICarrier>();
             IDropper dropper = objectDetector.HighlightObject?.GetComponent<IDropper>();
 
             //Nếu đang đứng gần một carrier thì ưu tiên tương tác với carrier trước
-            Debug.Log("carrier: " + carrier);
             if (carrier != null)
             {
                 //Nếu cầm đồ
@@ -156,24 +156,121 @@ namespace PanicKitchen.Network.Gameplay
                 {
                     //Nếu đang cầm plate và trên carrier có nguyên liệu ghép được --> ghép món
                     IHoldable itemOnCarrier = carrier.CarryingItem;
-                    if (plateNetworkAdapter != null && itemOnCarrier != null && plateNetworkAdapter.CanCarry(itemOnCarrier) && dropper != null)
+                    if(itemOnCarrier != null)
                     {
-                        //carrier Thả item
-                        dropper?.Server_DropItem();
+                        itemOnCarrier.GetTransform().TryGetComponent(out IngredientNetworkAdapter ingredientOnCarrier);
+                        if (carryingPlate != null && ingredientOnCarrier != null && carryingPlate.CanCarry(itemOnCarrier) && dropper != null)
+                        {
+                            //carrier Thả item
+                            dropper?.Server_DropItem();
 
-                        //plate nhận item
-                        plateNetworkAdapter.Server_CarryItem(itemOnCarrier);
+                            //plate nhận item
+                            carryingPlate.Server_CarryItem(itemOnCarrier);
 
-                        return;
+                            return;
+                        }
                     }
 
                     //Nếu đang cầm plate có món ăn và carrier là thùng rác -> xóa món, giữ lại plate
                     TrashCanNetworkAdapter trashCanAdapter = carrier.Transform.GetComponent<TrashCanNetworkAdapter>();
-                    if(plateNetworkAdapter != null && trashCanAdapter != null)
+                    if(carryingPlate != null && trashCanAdapter != null)
                     {
                         //plate thả item
-                        if(plateNetworkAdapter.IsCarrying) plateNetworkAdapter.Server_DropItem();
+                        if(carryingPlate.IsCarrying) carryingPlate.Server_DropItem();
                         return;
+                    }
+
+                    //Nếu đang cầm plate trống và carrier là nồi -> thử lấy món từ nồi
+                    PotNetworkAdapter carrierPot = carrier.Transform.GetComponent<PotNetworkAdapter>();
+                    if(carryingPlate != null && carryingPlate.IsCarrying == false && carrierPot != null)
+                    {
+                        IHoldable holdablePot = carrierPot.GetComponent<IHoldable>();
+                        if(carryingPlate.CanCarry(holdablePot))
+                        {
+                            //plate nhận item
+                            carryingPlate.Server_CarryItem(holdablePot);
+
+                            //Pot xóa món
+                            carrierPot.Server_DropItem();
+
+                            return;
+                        }
+                    }
+
+                    //Nếu đang cầm plate trống và trên carrier có nồi -> thử lấy món từ nồi
+                    PotNetworkAdapter potOnCarrier = itemOnCarrier?.GetTransform().GetComponent<PotNetworkAdapter>();
+                    if(carryingPlate != null && carryingPlate.IsCarrying == false && potOnCarrier != null)
+                    {
+                        IHoldable holdablePot = potOnCarrier.GetComponent<IHoldable>();
+                        if(carryingPlate.CanCarry(holdablePot))
+                        {
+                            //plate nhận item
+                            carryingPlate.Server_CarryItem(holdablePot);
+
+                            //Pot xóa món
+                            potOnCarrier.Server_DropItem();
+
+                            return;
+                        }
+                    }
+
+
+                    //Nếu đang cầm pot và trên carrier có nguyên liệu nấu được -> ghép món
+                    if(carryingPot != null && itemOnCarrier != null && carryingPot.CanCarry(itemOnCarrier) && dropper != null)
+                    {
+                        //carrier Thả item
+                        dropper?.Server_DropItem();
+
+                        //pot nhận item
+                        carryingPot.Server_CarryItem(itemOnCarrier);
+
+                        return;
+                    }
+
+                    //Nếu đang cầm Pot có nguyên liệu và carrier là thùng rác -> xóa nguyên liệu, giữ lại Pot
+                    if(carryingPot != null && trashCanAdapter != null)
+                    {
+                        //pot thả item
+                        if(carryingPot.IsCarrying) carryingPot.Server_DropItem();
+                        return;
+                    }
+
+                    //Nếu đang cầm Pot có món ăn và carrier là đĩa -> thử trút món ra đĩa
+                    carrier.Transform.TryGetComponent(out PlateNetworkAdapter carrierPlate);
+                    if(carryingPot != null && carrierPlate != null && !carrierPlate.IsCarrying)
+                    {
+                        IHoldable holdablePot = carryingPot.GetComponent<IHoldable>();
+                        if(carrierPlate.CanCarry(holdablePot))
+                        {
+                            //plate nhận item
+                            carrierPlate.Server_CarryItem(holdablePot);
+
+                            //Pot xóa món
+                            carryingPot.Server_DropItem();
+
+                            return;
+                        }
+                    }
+
+
+                    //Nếu đang cầm Pot có món ăn và trên carrier có đĩa -> thử trút món ra đĩa
+                    if(itemOnCarrier != null)
+                    {
+                        itemOnCarrier.GetTransform().TryGetComponent(out PlateNetworkAdapter plateOnCarrier);
+                        if(carryingPot != null && plateOnCarrier != null && !plateOnCarrier.IsCarrying)
+                        {
+                            IHoldable holdablePot = carryingPot.GetComponent<IHoldable>();
+                            if(plateOnCarrier.CanCarry(holdablePot))
+                            {
+                                //plate nhận item
+                                plateOnCarrier.Server_CarryItem(holdablePot);
+
+                                //Pot xóa món
+                                carryingPot.Server_DropItem();
+
+                                return;
+                            }
+                        }    
                     }
 
                     //Nếu đang cầm đồ khác -> thử đặt đồ lên
@@ -201,7 +298,7 @@ namespace PanicKitchen.Network.Gameplay
                 //Nếu player không cầm đồ thì thử lấy đồ từ dropper (trừ Plate vì Plate ko cung cấp đồ)
                 else
                 {
-                    if (plateNetworkAdapter == null && dropper != null && dropper.CanDropItem)
+                    if (carryingPlate == null && dropper != null && dropper.CanDropItem)
                     {
                         IHoldable itemToTake = dropper.ItemToDrop;
                         //carrier thả item
@@ -220,15 +317,21 @@ namespace PanicKitchen.Network.Gameplay
 
             //Tương tác với holdable
             //Nếu đang cầm đĩa và trên mặt đất là nguyên liệu có thể ghép được -> ghép món
-            if (plateNetworkAdapter != null && holdable != null && plateNetworkAdapter.CanCarry(holdable))
+            if (carryingPlate != null && holdable != null && carryingPlate.CanCarry(holdable))
             {
                 //plate nhận item
-                plateNetworkAdapter.Server_CarryItem(holdable);
+                carryingPlate.Server_CarryItem(holdable);
                 return;
             }
 
+            //Nếu đang cầm nồi và trên mặt đất là nguyên liệu có thể nấu được -> ghép món
+            if (carryingPot != null && holdable != null && carryingPot.CanCarry(holdable))
+            {
+                //pot nhận item
+                carryingPot.Server_CarryItem(holdable);
+                return;
+            }
 
-            Debug.Log("holdable: " + holdable);
             //Nếu đang cầm đồ --> thực hiện thả đồ
             if (_playerActionNetwork.CarryingItem != null)
             {
@@ -239,7 +342,6 @@ namespace PanicKitchen.Network.Gameplay
                 return;
             }
 
-            Debug.Log("holdable: " + holdable);
             //Nếu không cầm đồ -> cầm đồ gần nhất trong tầm tương tác
             if (holdable != null)
             {

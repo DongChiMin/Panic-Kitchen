@@ -12,5 +12,8 @@ namespace PanicKitchen.Item
 
         [Header("Danh sách công thức ĐƯỢC PHÉP làm trong Level này")]
         public List<DishSO> availableRecipes;
+
+        [Header("Order Spawn Settings")]
+        [SerializeField] public int MaxConcurrentOrders = 3;
     }
 }

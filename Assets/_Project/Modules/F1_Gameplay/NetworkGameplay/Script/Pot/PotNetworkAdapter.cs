@@ -1,0 +1,306 @@
+using System.Collections.Generic;
+using PanicKitchen.Core;
+using PanicKitchen.Holdable;
+using PanicKitchen.Item;
+using PanicKitchen.Player;
+using PanicKitchen.Stations;
+using Unity.Netcode;
+using UnityEngine;
+
+namespace PanicKitchen.Network.Gameplay
+{
+    public class PotNetworkAdapter : NetworkBehaviour, IHoldable, ICarrier, IDropper
+    {
+        public DishSO MatchingRecipe => _matchingRecipe;
+        public bool IsAllIngredientsCooked => _isAllIngredientCooked;
+        public bool IsCarrying => _carryingItemsNet.Count > 0;
+        public bool IsCooking => _isCooking;
+        public List<IngredientRequirement> IngredientsInPot => _carryingItemsLocal;
+        [Header("References")]
+        [SerializeField] private Pot _pot;
+        [SerializeField] private PotCookLogic _potLogic;
+        [SerializeField] private PotVisual _potVisual;
+        [SerializeField] private PotDishDetector _potDishDectector;
+
+        [Header("Pot Settings")]
+        [SerializeField] private IngredientDatabaseSO _ingredientDatabase;
+        [Header("Debug")]
+        [SerializeField] private List<IngredientRequirement> _carryingItemsDebug;
+        [SerializeField] private int _maxCarry = 1;
+        [SerializeField] private DishSO _matchingRecipe;
+        [SerializeField] private bool _isAllIngredientCooked;
+
+        private NetworkVariable<ProgressNet> _cookingProgress = new NetworkVariable<ProgressNet>(default, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        
+        private NetworkVariable<NetworkObjectReference> _carrierRef = new NetworkVariable<NetworkObjectReference>(default, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
+        private NetworkList<IngredientRequirementNet> _carryingItemsNet = new NetworkList<IngredientRequirementNet>(default, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        private ulong _networkId;
+        [SerializeField] private List<IngredientRequirement> _carryingItemsLocal = new List<IngredientRequirement>();
+
+        private bool _isCooking = false;
+
+        void Awake()
+        {
+            _carryingItemsDebug.Clear();
+            _maxCarry = 1;
+            _matchingRecipe = null;
+            _isAllIngredientCooked = false;
+        }
+
+        public override void OnNetworkSpawn()
+        {
+            base.OnNetworkSpawn();
+        
+            _networkId = NetworkObjectId;
+            _carrierRef.OnValueChanged += HandleCarrierChanged;
+            _carryingItemsNet.OnListChanged += HandleCarryingItemsChanged;
+            _cookingProgress.OnValueChanged += HandleCookingStateChanged;
+            _potLogic.OnCookCompleted += Server_HandleCookComplete;
+
+            PotManager.Instance.RegisterPot(this);
+        }
+
+        public override void OnNetworkDespawn()
+        {
+            base.OnNetworkDespawn();
+        
+            _carrierRef.OnValueChanged -= HandleCarrierChanged;
+            _carryingItemsNet.OnListChanged -= HandleCarryingItemsChanged;
+            _cookingProgress.OnValueChanged -= HandleCookingStateChanged;
+            _potLogic.OnCookCompleted -= Server_HandleCookComplete;
+        }
+
+        public void Init(LevelSO levelData)
+        {
+            _potVisual.Init(levelData);
+            _potDishDectector.Init(levelData);
+        }
+
+        public void Server_StartCooking()
+        {
+            if(!_cookingProgress.Value.IsStarted)
+            {
+                double cookTime = _potLogic.GetCookTime(_carryingItemsLocal);
+
+                _cookingProgress.Value = new ProgressNet
+                {
+                    IsStarted = true,
+                    StartTime = NetworkManager.ServerTime.Time,
+                    TotalTime = cookTime,
+                    Progress = _cookingProgress.Value.Progress
+                };
+            }
+        }
+
+        public void Server_StopCooking()
+        {
+            if (_cookingProgress.Value.IsStarted)
+            {
+                // Cộng dồn thời gian đã chạy trước khi pause
+                float newProgress = _cookingProgress.Value.Progress + (float)((NetworkManager.ServerTime.Time - _cookingProgress.Value.StartTime) / _cookingProgress.Value.TotalTime);
+                
+                _cookingProgress.Value = new ProgressNet
+                {
+                    IsStarted = false,
+                    StartTime = NetworkManager.ServerTime.Time,
+                    TotalTime = _cookingProgress.Value.TotalTime,
+                    Progress = newProgress
+                };
+            }
+        }
+
+        private void HandleCarrierChanged(NetworkObjectReference previousCarrier, NetworkObjectReference newCarrier)
+        {
+            //Nếu newCarrier khác null, -> vật phẩm được nhặt
+            if (!newCarrier.Equals(default))
+            {
+                // Nếu vật phẩm được nhặt, Tắt physics và collider
+                _pot.Rigidbody.isKinematic = true;
+                _pot.Collider.enabled = false;
+            }
+            else
+            {
+                // Nếu vật phẩm bị thả, bật physics và collider
+                _pot.Rigidbody.isKinematic = false;
+                _pot.Collider.enabled = true;
+            }
+        }
+
+        private void HandleCarryingItemsChanged(NetworkListEvent<IngredientRequirementNet> changeEvent)
+        {
+            // Chuyển từ list id sang list đối tượng
+            _carryingItemsLocal.Clear();
+            foreach (var item in _carryingItemsNet)
+            {
+                IngredientSO so = _ingredientDatabase.GetSOById(item.ingredientId.ToString());
+                _carryingItemsLocal.Add(new IngredientRequirement { ingredient = so, requiredState = item.requiredState });
+            }
+            
+            #if UNITY_EDITOR
+            _carryingItemsDebug = _carryingItemsLocal;
+            #endif
+
+            //Đưa list để lấy công thức khớp
+            _potDishDectector.UpdateIngredientList(_carryingItemsLocal);
+
+            //Nếu có công thức khớp -> hiển thị UI theo công thức đó
+            //Nếu không có công thức khớp -> hiển thị UI theo công thức có số lượng nguyên liệu cooked nhiều nhất
+            _matchingRecipe = _potDishDectector.MatchingRecipe;
+            
+            if(_matchingRecipe == null)
+            {
+                _maxCarry = _potDishDectector.MaxCookedCountRecipe.GetCookedIngredientCount();
+                _potVisual.UpdateDishVisualLocally(_potDishDectector.MaxCookedCountRecipe, _carryingItemsLocal);
+            }
+            else
+            {
+                _maxCarry = _matchingRecipe.GetCookedIngredientCount();
+                _potVisual.UpdateDishVisualLocally(_matchingRecipe, _carryingItemsLocal);
+            }
+
+            //Nếu công thức khớp và tất cả nguyên liệu đều ở trạng thái Cooked -> nấu xong
+            if(_matchingRecipe != null && _potDishDectector.IsAllIngredientsCooked)
+            {
+                _isAllIngredientCooked = true;
+            }
+        }
+
+        private void HandleCookingStateChanged(ProgressNet previousValue, ProgressNet newValue)
+        {
+            _isCooking = newValue.IsStarted;
+
+            if (_isCooking)
+            {
+                _potLogic.StartCooking(_carryingItemsLocal, newValue.StartTime, newValue.TotalTime, newValue.Progress);
+            }
+            else
+            {
+                _potLogic.StopCooking(newValue.StartTime, newValue.Progress);
+            }
+        }
+
+        private void Server_HandleCookComplete()
+        {
+            if(!IsServer) return;
+
+            //Set trạng thái nguyên liệu thành Cooked
+            for(int i = 0; i < _carryingItemsNet.Count; i++)
+            {
+                var item = _carryingItemsNet[i];
+                item.requiredState = PreparationState.Cooked;
+                _carryingItemsNet[i] = item;
+            }
+        }
+
+        #region IHoldable implementation
+        public bool IsPickedUp => !_carrierRef.Value.Equals(default);
+
+        public Transform GetTransform()
+        {
+            return transform;
+        }
+
+        public void Server_OnDropped()
+        {
+            _carrierRef.Value = default;
+        }
+
+        public void Server_OnPickedUp(ICarrier newCarrier)
+        {
+            ulong carrierId = newCarrier.NetworkId;
+            if(NetworkManager.Singleton.SpawnManager.SpawnedObjects.TryGetValue(carrierId, out NetworkObject netObj))
+            {
+                _carrierRef.Value = new NetworkObjectReference(netObj);
+                return;
+            }
+            Debug.LogError($"Cannot find NetworkObject for carrierId {carrierId}. Pickup failed.");
+        }
+        #endregion
+
+
+        #region ICarrier Implementation
+        public ulong NetworkId => _networkId;
+        public IHoldable CarryingItem => null;  //Không dùng tới
+        public Transform Transform => transform;
+        
+        public bool CanCarry(IHoldable holdable)
+        {
+            //Nếu holdable không phải là nguyên liệu -> không thể đặt vào nồi
+            IngredientNetworkAdapter ingredientAdapter = holdable?.GetTransform().GetComponent<IngredientNetworkAdapter>();
+            if(ingredientAdapter == null) return false;
+
+            //Nếu là loại nguyên liệu ko thể nấu -> không thể đặt vào nồi
+            IngredientSO ingredientData = ingredientAdapter.IngredientData;
+            PreparationState ingredientState = ingredientAdapter.IngredientState;
+            if(!ingredientData.canBeCooked) return false;
+
+            //Nếu nguyên liệu vừa có thể thái vừa có thể nấu -> phải được thái trước khi nấu
+            if(ingredientData.canBeChopped && ingredientData.canBeCooked && ingredientState != PreparationState.Chopped) return false;
+            
+            //Nếu đạt số lượng tối đa nồi có thể đựng -> không thể đặt thêm nguyên liệu
+            if(_carryingItemsNet.Count >= _maxCarry) return false;
+
+            return true;
+        }
+
+        public void Server_CarryItem(IHoldable holdable)
+        {
+            //Lấy thông tin nguyên liệu từ holdable
+            IngredientNetworkAdapter ingredientAdapter = holdable.GetTransform().GetComponent<IngredientNetworkAdapter>();
+            if(ingredientAdapter == null)
+            {
+                Debug.LogError("Holdable is not an IngredientNetworkAdapter. Cannot carry.");
+                return;
+            }
+            IngredientSO ingredientData = ingredientAdapter?.IngredientData;
+            PreparationState ingredientState = ingredientAdapter.IngredientState;
+
+            //Cập nhật lại danh sách nguyên liệu đang được mang theo
+            _carryingItemsNet.Add(new IngredientRequirementNet { ingredientId = ingredientData.IngredientId, requiredState = ingredientState });
+
+            //Thêm nguyên liệu thì thời gian nấu giảm 1 nửa
+            ProgressNet progress = _cookingProgress.Value;
+            double currentTime = NetworkManager.ServerTime.Time;
+
+            float currentProgress = progress.Progress;
+
+            if (progress.IsStarted && progress.TotalTime > 0)
+            {
+                currentProgress += Mathf.Clamp01(
+                    (float)((currentTime - progress.StartTime) / progress.TotalTime));
+            }
+
+            currentProgress *= 0.5f;
+
+            _cookingProgress.Value = new ProgressNet
+            {
+                IsStarted = progress.IsStarted,
+                StartTime = currentTime,
+                TotalTime = progress.TotalTime,
+                Progress = currentProgress
+            };
+
+            //Xóa nguyên liệu khỏi scene
+            NetworkItemSpawner.Instance.Server_DespawnItem(holdable.GetTransform().gameObject);
+        }
+
+        public Transform GetHoldPoint()
+        {
+            Debug.LogWarning("PlateNetworkAdapter does not support GetHoldPoint. Use Server_DropSpecificItem instead.");
+            return null;
+        }
+        #endregion
+
+        #region IDropper Implementation
+        public bool CanDropItem => false;    //Có thể bỏ món khi tương tác với thùng rác
+        public IHoldable ItemToDrop => null;
+
+        public void Server_DropItem()
+        {
+            _carryingItemsNet.Clear();
+            _cookingProgress.Value = new ProgressNet();
+            _maxCarry = 1;
+        }
+        #endregion
+    }
+}

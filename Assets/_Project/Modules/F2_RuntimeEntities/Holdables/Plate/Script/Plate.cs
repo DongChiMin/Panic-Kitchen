@@ -6,8 +6,13 @@ public class Plate : MonoBehaviour,  IHighlightable
 {
     public Rigidbody Rigidbody => _rigidbody;
     public Collider Collider => _collider;
+    [Header("References")]
     [SerializeField] private Rigidbody _rigidbody;
     [SerializeField] private Collider _collider;
+
+    [Header("Dirty State")]
+    [SerializeField] private Color _dirtyColor = Color.brown;
+    [SerializeField] private Color _cleanColor = Color.white;
 
 
     [Header("Highlight")]
@@ -21,6 +26,17 @@ public class Plate : MonoBehaviour,  IHighlightable
     {
         _propBlock = new MaterialPropertyBlock();
     }
+
+    public void SetDirty()
+    {
+        _renderer.material.SetColor("_BaseColor", _dirtyColor);
+    }
+
+    public void SetClean()
+    {
+        _renderer.material.SetColor("_BaseColor", _cleanColor);
+    }
+
     #region IHighlightable implementation
     public void OnHighlight()
     {
