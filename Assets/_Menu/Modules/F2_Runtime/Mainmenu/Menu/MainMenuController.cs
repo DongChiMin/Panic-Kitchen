@@ -13,7 +13,6 @@ namespace PanicKitchen.Menu.Runtime
         [SerializeField] private PanelController panelController;
 
         [Header("Sub Panels")]
-        [SerializeField] private GameObject notificationViewObject;
         [SerializeField] private GameObject leaderBoardViewObject;
         [SerializeField] private GameObject friendViewObject;
 
@@ -21,19 +20,17 @@ namespace PanicKitchen.Menu.Runtime
         {
             if (view != null)
             {
-                view.BTN_CreateLobby.onClick.AddListener(OnCreateLobbyClicked);
-                view.BTN_JoinLobby.onClick.AddListener(OnJoinLobbyClicked);
-                view.BTN_Account.onClick.AddListener(OnAccountClicked);
-                view.BTN_Setting.onClick.AddListener(OnSettingClicked);
-                view.BTN_Notification.onClick.AddListener(OnNotificationClicked);
-                view.BTN_FriendList.onClick.AddListener(OnFriendListClicked);
-                view.BTN_Exit.onClick.AddListener(OnExitClicked);
-                view.BTN_Profile.onClick.AddListener(OnProfileClicked);
-                view.BTN_Logout.onClick.AddListener(OnLogoutClicked);
-                view.BTN_LeaderBoard.onClick.AddListener(OnLeaderBoardClicked);
+                if (view.BTN_CreateLobby != null) view.BTN_CreateLobby.onClick.AddListener(OnCreateLobbyClicked);
+                if (view.BTN_JoinLobby != null) view.BTN_JoinLobby.onClick.AddListener(OnJoinLobbyClicked);
+                if (view.BTN_Account != null) view.BTN_Account.onClick.AddListener(OnAccountClicked);
+                if (view.BTN_Setting != null) view.BTN_Setting.onClick.AddListener(OnSettingClicked);
+                if (view.BTN_FriendList != null) view.BTN_FriendList.onClick.AddListener(OnFriendListClicked);
+                if (view.BTN_Exit != null) view.BTN_Exit.onClick.AddListener(OnExitClicked);
+                if (view.BTN_Profile != null) view.BTN_Profile.onClick.AddListener(OnProfileClicked);
+                if (view.BTN_Logout != null) view.BTN_Logout.onClick.AddListener(OnLogoutClicked);
+                if (view.BTN_LeaderBoard != null) view.BTN_LeaderBoard.onClick.AddListener(OnLeaderBoardClicked);
             }
 
-            if (notificationViewObject != null) notificationViewObject.SetActive(false);
             if (leaderBoardViewObject != null) leaderBoardViewObject.SetActive(false);
             if (friendViewObject != null)
             {
@@ -78,30 +75,21 @@ namespace PanicKitchen.Menu.Runtime
                 }
             }
 
-            if (notificationViewObject != null)
-            {
-                var notifCtrl = notificationViewObject.GetComponent<NotificationController>();
-                if (notifCtrl != null)
-                {
-                    _ = notifCtrl.CheckNewNotificationsInBackground();
-                }
-            }
         }
 
         private void OnDisable()
         {
             if (view != null)
             {
-                view.BTN_CreateLobby.onClick.RemoveListener(OnCreateLobbyClicked);
-                view.BTN_JoinLobby.onClick.RemoveListener(OnJoinLobbyClicked);
-                view.BTN_Account.onClick.RemoveListener(OnAccountClicked);
-                view.BTN_Setting.onClick.RemoveListener(OnSettingClicked);
-                view.BTN_Notification.onClick.RemoveListener(OnNotificationClicked);
-                view.BTN_FriendList.onClick.RemoveListener(OnFriendListClicked);
-                view.BTN_Exit.onClick.RemoveListener(OnExitClicked);
-                view.BTN_Profile.onClick.RemoveListener(OnProfileClicked);
-                view.BTN_Logout.onClick.RemoveListener(OnLogoutClicked);
-                view.BTN_LeaderBoard.onClick.RemoveListener(OnLeaderBoardClicked);
+                if (view.BTN_CreateLobby != null) view.BTN_CreateLobby.onClick.RemoveListener(OnCreateLobbyClicked);
+                if (view.BTN_JoinLobby != null) view.BTN_JoinLobby.onClick.RemoveListener(OnJoinLobbyClicked);
+                if (view.BTN_Account != null) view.BTN_Account.onClick.RemoveListener(OnAccountClicked);
+                if (view.BTN_Setting != null) view.BTN_Setting.onClick.RemoveListener(OnSettingClicked);
+                if (view.BTN_FriendList != null) view.BTN_FriendList.onClick.RemoveListener(OnFriendListClicked);
+                if (view.BTN_Exit != null) view.BTN_Exit.onClick.RemoveListener(OnExitClicked);
+                if (view.BTN_Profile != null) view.BTN_Profile.onClick.RemoveListener(OnProfileClicked);
+                if (view.BTN_Logout != null) view.BTN_Logout.onClick.RemoveListener(OnLogoutClicked);
+                if (view.BTN_LeaderBoard != null) view.BTN_LeaderBoard.onClick.RemoveListener(OnLeaderBoardClicked);
             }
         }
 
@@ -159,12 +147,6 @@ namespace PanicKitchen.Menu.Runtime
         {
             if (panelController == null) panelController = FindAnyObjectByType<PanelController>();
             if (panelController != null) panelController.SetOnMainMenu(MainMenu.Setting);
-        }
-
-        private void OnNotificationClicked()
-        {
-            if (notificationViewObject != null)
-                notificationViewObject.SetActive(!notificationViewObject.activeSelf);
         }
 
         private void OnFriendListClicked()

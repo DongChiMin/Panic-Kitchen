@@ -267,7 +267,11 @@ namespace PanicKitchen.Menu.Runtime
 
         private void OnDisconnectedFromHost()
         {
-            Debug.LogWarning("[LobbyController] Mất kết nối tới host hoặc phòng đã giải tán.");
+            ServerNotificationData.Instance?.Add(new ServerNotificationDto
+            {
+                Title = ServerNotificationTitle.FailedToJoinLobby,
+                Body = "Connection to host lost or room has been disbanded"
+            });
             _ = LobbyManager.LeaveLobbyAsync();
         }
 

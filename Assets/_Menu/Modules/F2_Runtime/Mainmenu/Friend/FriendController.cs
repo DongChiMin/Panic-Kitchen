@@ -8,13 +8,17 @@ namespace PanicKitchen.Menu.Runtime
 {
     public class FriendController : MonoBehaviour
     {
+        public enum FriendTab
+        {
+            FriendList,
+            AddFriend,
+            FriendRequest
+        }
+        
         [SerializeField] private FriendView view;
         [SerializeField] private FriendListMode mode = FriendListMode.Other;
-        [SerializeField] private PanelController panelController;
-
-        [Header("List Settings")]
-        [SerializeField] private Transform friendListParent;
-        [SerializeField] private GameObject playerItemPrefab;
+        private AddFriendView _addFriendView;
+        private FriendRequestView _friendRequestView;
 
         private readonly List<GameObject> _boxes = new();
 
@@ -23,14 +27,9 @@ namespace PanicKitchen.Menu.Runtime
 
         private void Awake()
         {
-            var parentBtn = transform.parent != null ? transform.parent.GetComponentInParent<Button>() : null;
-            if (parentBtn != null && parentBtn.gameObject != gameObject)
-            {
-                transform.SetParent(parentBtn.transform.parent, true);
-            }
-
             if (view == null) view = GetComponent<FriendView>();
-            if (panelController == null) panelController = FindAnyObjectByType<PanelController>(FindObjectsInactive.Include);
+            _addFriendView = GetComponentInChildren<AddFriendView>(true);
+            _friendRequestView = GetComponentInChildren<FriendRequestView>(true);
         }
 
         private void OnEnable()
@@ -51,6 +50,21 @@ namespace PanicKitchen.Menu.Runtime
                 addFriendBtn.onClick.AddListener(OnOpenAddFriendClicked);
             }
 
+            if (view != null && view.BTN_FriendRequest != null)
+            {
+                view.BTN_FriendRequest.onClick.RemoveListener(OpenFriendRequests);
+                view.BTN_FriendRequest.onClick.AddListener(OpenFriendRequests);
+            }
+
+            if (_addFriendView != null && _addFriendView.BTN_Back2FL != null)
+                _addFriendView.BTN_Back2FL.onClick.AddListener(OnBackToFriendListClicked);
+
+            if (_friendRequestView != null && _friendRequestView.BTN_BackToFriendList != null)
+                _friendRequestView.BTN_BackToFriendList.onClick.AddListener(OnBackToFriendListClicked);
+
+            FriendRequestData.Instance.OnNewRequestCountChanged += HandleNewRequestCountChanged;
+            RefreshFriendRequestBadge();
+
             ResetToDefault();
         }
 
@@ -70,30 +84,56 @@ namespace PanicKitchen.Menu.Runtime
                 addFriendBtn.onClick.RemoveListener(OnOpenAddFriendClicked);
             }
 
-            var addFriendCtrl = GetComponentInChildren<AddFriendController>(true);
-            if (addFriendCtrl != null)
+            if (view != null && view.BTN_FriendRequest != null)
+                view.BTN_FriendRequest.onClick.RemoveListener(OpenFriendRequests);
+
+            if (_addFriendView != null && _addFriendView.BTN_Back2FL != null)
+                _addFriendView.BTN_Back2FL.onClick.RemoveListener(OnBackToFriendListClicked);
+
+            if (_friendRequestView != null && _friendRequestView.BTN_BackToFriendList != null)
+                _friendRequestView.BTN_BackToFriendList.onClick.RemoveListener(OnBackToFriendListClicked);
+
+            if (FriendRequestData.Instance != null)
             {
-                addFriendCtrl.OnBack -= ResetToDefault;
+                FriendRequestData.Instance.OnNewRequestCountChanged -= HandleNewRequestCountChanged;
             }
+        }
+
+        public void ChangeTab(FriendTab tab)
+        {
+            ClearSharedContent();
+
+            if (view != null && view.FriendListPanel != null)
+                view.FriendListPanel.SetActive(tab == FriendTab.FriendList);
+            if (view != null && view.AddFriendPanel != null)
+                view.AddFriendPanel.SetActive(tab == FriendTab.AddFriend);
+            if (view != null && view.FriendRequestPanel != null)
+                view.FriendRequestPanel.SetActive(tab == FriendTab.FriendRequest);
         }
 
         public void ResetToDefault()
         {
-            var addFriendCtrl = GetComponentInChildren<AddFriendController>(true);
-            if (addFriendCtrl != null)
-            {
-                addFriendCtrl.gameObject.SetActive(false);
-            }
+            ChangeTab(FriendTab.FriendList);
             LoadFriendsAsync();
         }
 
+        public void RefreshFriendRequestBadge()
+        {
+            if (view != null)
+                view.SetFriendRequestBadge(FriendRequestData.Instance != null && FriendRequestData.Instance.NewRequestCount > 0);
+        }
+
+        private void OpenFriendRequests()
+        {
+            ChangeTab(FriendTab.FriendRequest);
+            FriendRequestData.Instance?.MarkAsViewed();
+            RefreshFriendRequestBadge();
+        }
+
+        private void HandleNewRequestCountChanged(int _) => RefreshFriendRequestBadge();
+
         public void Exit()
         {
-            var addFriendCtrl = GetComponentInChildren<AddFriendController>(true);
-            if (addFriendCtrl != null)
-            {
-                addFriendCtrl.gameObject.SetActive(false);
-            }
             gameObject.SetActive(false);
         }
 
@@ -103,23 +143,12 @@ namespace PanicKitchen.Menu.Runtime
                 ? view.BTN_AddFriend
                 : transform.Find("Btn_AddFriend")?.GetComponent<Button>();
 
-            var addFriendCtrl = GetComponentInChildren<AddFriendController>(true);
-            if (addFriendCtrl != null)
-            {
-                addFriendCtrl.OnBack -= ResetToDefault;
-                addFriendCtrl.OnBack += ResetToDefault;
-                addFriendCtrl.gameObject.SetActive(true);
-                addFriendCtrl.transform.SetAsLastSibling();
-                return;
-            }
+            ChangeTab(FriendTab.AddFriend);
+        }
 
-            var panel = transform.Find("AddFriendPanel")
-                ?? (addFriendBtn != null ? addFriendBtn.transform.Find("AddFriendPanel") : null);
-            if (panel != null)
-            {
-                panel.gameObject.SetActive(true);
-                panel.SetAsLastSibling();
-            }
+        private void OnBackToFriendListClicked()
+        {
+            ResetToDefault();
         }
 
         private int _loadRequestId = 0;
@@ -150,19 +179,21 @@ namespace PanicKitchen.Menu.Runtime
 
         private void SpawnBox(PlayerSearchResultDto data, PlayerItemMode itemMode)
         {
-            Transform parent = friendListParent != null ? friendListParent : (view != null ? view.FriendListParent : null);
-            if (playerItemPrefab == null || parent == null)
+            Transform parent = view != null ? view.FriendListParent : null;
+            if (parent == null)
             {
                 Debug.LogWarning("Missing prefab or parent for Friend list");
                 return;
             }
 
+            var playerItemPrefab = view != null ? view.PlayerItemPrefab : null;
+            if (playerItemPrefab == null) return;
             GameObject go = Instantiate(playerItemPrefab, parent);
             
             var controller = go.GetComponent<PlayerItemController>();
             if (controller != null)
             {
-                controller.Setup(data, itemMode, panelController);
+                controller.Setup(data, itemMode);
                 controller.OnUnFriendClicked += _ => LoadFriendsAsync();
             }
             else
@@ -185,7 +216,7 @@ namespace PanicKitchen.Menu.Runtime
             }
             _boxes.Clear();
 
-            Transform parent = friendListParent != null ? friendListParent : (view != null ? view.FriendListParent : null);
+            Transform parent = view != null ? view.FriendListParent : null;
             if (parent != null)
             {
                 for (int i = parent.childCount - 1; i >= 0; i--)
@@ -198,6 +229,24 @@ namespace PanicKitchen.Menu.Runtime
                 }
             }
         }
+
+        private void ClearSharedContent()
+        {
+            var parents = new HashSet<Transform>();
+            if (view != null && view.FriendListParent != null) parents.Add(view.FriendListParent);
+            if (_addFriendView != null && _addFriendView.SearchResultParent != null) parents.Add(_addFriendView.SearchResultParent);
+            if (_friendRequestView != null && _friendRequestView.RequestContent != null) parents.Add(_friendRequestView.RequestContent);
+
+            foreach (var parent in parents)
+            {
+                for (int i = parent.childCount - 1; i >= 0; i--)
+                {
+                    var child = parent.GetChild(i);
+                    if (child.GetComponent<PlayerItemView>() != null || child.GetComponent<RequestItemView>() != null)
+                        Destroy(child.gameObject);
+                }
+            }
+        }
+
     }
 }
-

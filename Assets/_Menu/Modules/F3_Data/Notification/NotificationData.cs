@@ -113,6 +113,11 @@ namespace PanicKitchen.Menu.Data
         {
             Debug.Log($"[NotificationData] Received Realtime Lobby Invite from {dto?.SenderName} to room {dto?.LobbyCode}");
             AddLobbyInvite(dto);
+
+            // InviteController consumes LobbyInviteData. Keep the legacy
+            // notification hub and the active notification UI on the same store.
+            if (dto != null)
+                LobbyInviteData.Instance?.AddRealtime(dto, 300f);
         }
 
         public void ClearOnLogout()

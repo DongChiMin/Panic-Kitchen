@@ -13,12 +13,10 @@ namespace PanicKitchen.Menu.Runtime
         [SerializeField] private LobbyInviteView view;
         [SerializeField] private PanelController panelController;
 
-        [Header("List Settings")]
         private PlayerItemMode mode;
-        [SerializeField] private Transform content;
-        [SerializeField] private GameObject playerItemPrefab;
 
         private readonly List<GameObject> _spawnedItems = new();
+        private int _searchVersion;
 
         public LobbyInviteView View => view;
         public PlayerItemMode Mode { get => mode; set => mode = value; }
@@ -27,14 +25,12 @@ namespace PanicKitchen.Menu.Runtime
         {
             if (view == null) view = GetComponent<LobbyInviteView>();
             if (panelController == null) panelController = FindAnyObjectByType<PanelController>(FindObjectsInactive.Include);
-            if (content == null && view != null) content = view.Content;
             if (view != null) mode = view.Mode;
         }
 
         private void OnEnable()
         {
             if (view == null) view = GetComponent<LobbyInviteView>();
-            if (content == null && view != null) content = view.Content;
 
             if (view != null)
             {
@@ -65,6 +61,7 @@ namespace PanicKitchen.Menu.Runtime
 
         private void OnDisable()
         {
+            _searchVersion++;
             if (view != null)
             {
                 if (view.Btn_Search != null) view.Btn_Search.onClick.RemoveListener(OnSearchClicked);
@@ -100,6 +97,7 @@ namespace PanicKitchen.Menu.Runtime
 
         private async void SearchUsers(string keyword)
         {
+            int requestVersion = ++_searchVersion;
             ClearList();
 
             if (string.IsNullOrWhiteSpace(keyword))
@@ -108,6 +106,7 @@ namespace PanicKitchen.Menu.Runtime
             }
 
             var results = await FriendClient.SearchPlayersAsync(keyword);
+            if (requestVersion != _searchVersion || !isActiveAndEnabled) return;
             if (results != null)
             {
                 foreach (var p in results)
@@ -130,7 +129,8 @@ namespace PanicKitchen.Menu.Runtime
 
         private void SpawnPlayerItem(PlayerSearchResultDto data)
         {
-            Transform parent = content != null ? content : (view != null ? view.Content : null);
+            Transform parent = view != null ? view.Content : null;
+            var playerItemPrefab = view != null ? view.PlayerItemPrefab : null;
             if (playerItemPrefab == null || parent == null) return;
 
             GameObject item = Instantiate(playerItemPrefab, parent);
@@ -168,7 +168,7 @@ namespace PanicKitchen.Menu.Runtime
             }
             _spawnedItems.Clear();
 
-            Transform parent = content != null ? content : (view != null ? view.Content : null);
+            Transform parent = view != null ? view.Content : null;
             if (parent != null)
             {
                 for (int i = parent.childCount - 1; i >= 0; i--)
@@ -180,6 +180,8 @@ namespace PanicKitchen.Menu.Runtime
                     }
                 }
             }
+
+            view?.ClearPlayerItems();
         }
     }
 }

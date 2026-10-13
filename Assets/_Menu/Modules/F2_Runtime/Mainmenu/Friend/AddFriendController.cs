@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
@@ -11,28 +10,14 @@ namespace PanicKitchen.Menu.Runtime
     {
         [SerializeField] private AddFriendView view;
         [SerializeField] private FriendListMode mode = FriendListMode.Other;
-        [SerializeField] private PanelController panelController;
-
-        [Header("List Settings")]
-        [SerializeField] private Transform searchResultParent;
-        [SerializeField] private GameObject playerItemPrefab;
 
         private readonly List<GameObject> _boxes = new();
 
         public AddFriendView View => view;
         public FriendListMode Mode { get => mode; set => mode = value; }
-        public event Action OnBack;
-
         private void Awake()
         {
-            var parentBtn = transform.parent != null ? transform.parent.GetComponentInParent<Button>() : null;
-            if (parentBtn != null && parentBtn.gameObject != gameObject)
-            {
-                transform.SetParent(parentBtn.transform.parent, true);
-            }
-
             if (view == null) view = GetComponent<AddFriendView>();
-            if (panelController == null) panelController = FindAnyObjectByType<PanelController>(FindObjectsInactive.Include);
         }
 
         private void OnEnable()
@@ -73,7 +58,6 @@ namespace PanicKitchen.Menu.Runtime
         private void OnBackClicked()
         {
             gameObject.SetActive(false);
-            OnBack?.Invoke();
         }
 
         private void OnSearchSubmitted(string _)
@@ -114,8 +98,9 @@ namespace PanicKitchen.Menu.Runtime
 
         private void SpawnBox(PlayerSearchResultDto data, PlayerItemMode itemMode)
         {
-            Transform parent = searchResultParent != null ? searchResultParent : (view != null ? view.SearchResultParent : null);
-            if (playerItemPrefab == null || parent == null)
+            Transform parent = view != null ? view.SearchResultParent : null;
+            var playerItemPrefab = view != null ? view.PlayerItemPrefab : null;
+            if (parent == null || playerItemPrefab == null)
             {
                 Debug.LogWarning("Missing prefab or parent for Search result list");
                 return;
@@ -126,7 +111,7 @@ namespace PanicKitchen.Menu.Runtime
             var controller = go.GetComponent<PlayerItemController>();
             if (controller != null)
             {
-                controller.Setup(data, itemMode, panelController);
+                controller.Setup(data, itemMode);
             }
             else
             {

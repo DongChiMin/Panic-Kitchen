@@ -4,14 +4,20 @@ using PanicKitchen.Menu.Presentation;
 using PanicKitchen.Menu.Data;
 using PanicKitchen.Menu.Core;
 using System;
+using System.Collections;
 
 namespace PanicKitchen.Menu.Runtime
 {
     [RequireComponent(typeof(PlayerItemView))]
     public class PlayerItemController : MonoBehaviour, IPointerClickHandler, IPointerDownHandler
     {
+        private const float InviteCooldownSeconds = 15f;
+
         [SerializeField] private PlayerItemView view;
         [SerializeField] private PanelController panelController;
+
+        private Coroutine _inviteCooldownRoutine;
+        private CanvasGroup _inviteButtonCanvasGroup;
 
         public PlayerItemView View => view;
 
@@ -49,6 +55,13 @@ namespace PanicKitchen.Menu.Runtime
 
         private void OnDisable()
         {
+            if (_inviteCooldownRoutine != null)
+            {
+                StopCoroutine(_inviteCooldownRoutine);
+                _inviteCooldownRoutine = null;
+                SetInviteButtonCooldown(false);
+            }
+
             if (view == null) return;
 
             if (view.Btn_Info != null) view.Btn_Info.onClick.RemoveListener(HandleInfoClick);
@@ -176,7 +189,7 @@ namespace PanicKitchen.Menu.Runtime
         {
             if (view == null || view.Data == null) return;
             Debug.Log($"Add Friend requested for {view.Data.FullName}");
-            bool success = await NotificationData.Instance.SendFriendRequestAsync(view.Data.UserId);
+            bool success = await FriendRequestData.Instance.SendAsync(view.Data.UserId);
             if (success)
             {
                 Debug.Log("Friend request sent successfully.");
@@ -188,7 +201,7 @@ namespace PanicKitchen.Menu.Runtime
         {
             if (view == null || view.Data == null) return;
             Debug.Log($"Unfriend requested for {view.Data.FullName}");
-            bool success = await NotificationData.Instance.RemoveFriendAsync(view.Data.UserId);
+            bool success = await FriendRequestData.Instance.RemoveFriendAsync(view.Data.UserId);
             if (success)
             {
                 Debug.Log("Unfriended successfully.");
@@ -199,13 +212,44 @@ namespace PanicKitchen.Menu.Runtime
         private async void HandleInviteClick()
         {
             if (view == null || view.Data == null) return;
+            if (_inviteCooldownRoutine != null) return;
+
+            StartInviteCooldown();
             Debug.Log($"Invite requested for {view.Data.FullName} ({view.Data.UserId})");
-            bool success = await NotificationData.Instance.SendLobbyInviteAsync(view.Data.UserId);
+            bool success = await LobbyInviteData.Instance.SendAsync(view.Data.UserId);
             if (success)
             {
                 Debug.Log($"[PlayerItemController] Lobby invite sent to {view.Data.FullName}");
             }
             OnInviteClicked?.Invoke(view);
+        }
+
+        private void StartInviteCooldown()
+        {
+            SetInviteButtonCooldown(true);
+            _inviteCooldownRoutine = StartCoroutine(ReleaseInviteButtonAfterCooldown());
+        }
+
+        private IEnumerator ReleaseInviteButtonAfterCooldown()
+        {
+            yield return new WaitForSecondsRealtime(InviteCooldownSeconds);
+            _inviteCooldownRoutine = null;
+            SetInviteButtonCooldown(false);
+        }
+
+        private void SetInviteButtonCooldown(bool isCoolingDown)
+        {
+            if (view == null || view.Btn_Invite == null) return;
+
+            if (_inviteButtonCanvasGroup == null)
+            {
+                _inviteButtonCanvasGroup = view.Btn_Invite.GetComponent<CanvasGroup>();
+                if (_inviteButtonCanvasGroup == null)
+                    _inviteButtonCanvasGroup = view.Btn_Invite.gameObject.AddComponent<CanvasGroup>();
+            }
+
+            view.Btn_Invite.interactable = !isCoolingDown;
+            _inviteButtonCanvasGroup.alpha = isCoolingDown ? 0.45f : 1f;
         }
     }
 }

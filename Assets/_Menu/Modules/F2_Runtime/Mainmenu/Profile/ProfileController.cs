@@ -240,7 +240,7 @@ namespace PanicKitchen.Menu.Runtime
             if (isFriend)
             {
                 Debug.Log($"[ProfileController] Unfriending user {targetUserId}...");
-                bool success = await NotificationData.Instance.RemoveFriendAsync(targetUserId);
+                bool success = await FriendRequestData.Instance.RemoveFriendAsync(targetUserId);
                 if (success)
                 {
                     _currentProfile.Relationship = "Stranger";
@@ -251,7 +251,7 @@ namespace PanicKitchen.Menu.Runtime
             else
             {
                 Debug.Log($"[ProfileController] Sending friend request to user {targetUserId}...");
-                bool success = await NotificationData.Instance.SendFriendRequestAsync(targetUserId);
+                bool success = await FriendRequestData.Instance.SendAsync(targetUserId);
                 if (success)
                 {
                     Debug.Log("[ProfileController] Friend request sent successfully.");
@@ -264,7 +264,7 @@ namespace PanicKitchen.Menu.Runtime
             if (string.IsNullOrEmpty(targetUserId)) return;
 
             Debug.Log($"[ProfileController] Sending lobby invite to {targetUserId}...");
-            bool success = await NotificationData.Instance.SendLobbyInviteAsync(targetUserId);
+            bool success = await LobbyInviteData.Instance.SendAsync(targetUserId);
             if (success)
             {
                 Debug.Log($"[ProfileController] Lobby invite sent successfully to {targetUserId}.");

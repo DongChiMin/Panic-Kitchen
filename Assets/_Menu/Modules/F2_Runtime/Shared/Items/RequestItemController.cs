@@ -73,12 +73,6 @@ namespace PanicKitchen.Menu.Runtime
                     profileController.targetUserId = view.Data.UserId;
                 }
 
-                var notificationView = GetComponentInParent<NotificationView>(true);
-                if (notificationView != null)
-                {
-                    notificationView.gameObject.SetActive(false);
-                }
-
                 var friendCtrl = GetComponentInParent<FriendController>(true);
                 if (friendCtrl != null)
                 {
@@ -99,7 +93,7 @@ namespace PanicKitchen.Menu.Runtime
         {
             if (view == null || view.Data == null) return;
             Debug.Log($"Accepting friend request from {view.Data.FullName} (RequestId: {view.Data.RequestId})");
-            bool success = await NotificationData.Instance.AcceptFriendRequestAsync(view.Data.RequestId);
+            bool success = await FriendRequestData.Instance.AcceptAsync(view.Data.RequestId);
             if (success)
             {
                 view.SetRequestStatus("Accepted");
@@ -111,7 +105,7 @@ namespace PanicKitchen.Menu.Runtime
         {
             if (view == null || view.Data == null) return;
             Debug.Log($"Rejecting friend request from {view.Data.FullName} (RequestId: {view.Data.RequestId})");
-            bool success = await NotificationData.Instance.RejectFriendRequestAsync(view.Data.RequestId);
+            bool success = await FriendRequestData.Instance.RejectAsync(view.Data.RequestId);
             if (success)
             {
                 view.SetRequestStatus("Rejected");

@@ -21,6 +21,7 @@ namespace PanicKitchen.Menu.Data
 
         public event Action<FriendRequestDto> OnReceiveFriendRequest;
         public event Action<LobbyInviteDto> OnReceiveLobbyInvite;
+        public event Action<ServerNotificationDto> OnReceiveServerNotification;
         public event Action<string> OnUserIsOnline;
         public event Action<string> OnUserIsOffline;
         public event Action<string, string> OnUserStatusChanged;
@@ -182,7 +183,21 @@ namespace PanicKitchen.Menu.Data
 
                 // Check invocation target:
                 // e.g. {"type":1,"target":"ReceiveLobbyInvite","arguments":[{...}]}
-                if (json.Contains("\"ReceiveLobbyInvite\""))
+                if (json.Contains("\"ReceiveServerNotification\""))
+                {
+                    int argStart = json.IndexOf("\"arguments\":[", StringComparison.Ordinal);
+                    string itemJson = argStart >= 0 ? ExtractFirstJsonObject(json, argStart) : null;
+                    if (!string.IsNullOrEmpty(itemJson))
+                    {
+                        var notification = JsonUtility.FromJson<ServerNotificationDto>(itemJson);
+                        if (notification != null)
+                        {
+                            notification.Normalize();
+                            DispatchToMain(() => OnReceiveServerNotification?.Invoke(notification));
+                        }
+                    }
+                }
+                else if (json.Contains("\"ReceiveLobbyInvite\""))
                 {
                     int argStart = json.IndexOf("\"arguments\":[", StringComparison.Ordinal);
                     if (argStart >= 0)
