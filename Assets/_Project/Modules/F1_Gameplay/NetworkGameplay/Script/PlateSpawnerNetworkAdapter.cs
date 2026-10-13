@@ -1,13 +1,9 @@
-
-
 using System;
 using PanicKitchen.Core;
-using PanicKitchen.Item;
-using PanicKitchen.Network.Gameplay;
 using Unity.Netcode;
 using UnityEngine;
 
-namespace PanicKitchen.NetworkGameplay
+namespace PanicKitchen.Network.Gameplay
 {
     public class PlateSpawnerNetworkAdapter : NetworkBehaviour
     {

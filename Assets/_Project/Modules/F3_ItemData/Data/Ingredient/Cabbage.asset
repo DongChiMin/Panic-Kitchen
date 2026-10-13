@@ -14,12 +14,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   IngredientId: cabbage
   ingredientName: Cabbage
-  icon: {fileID: 0}
+  Color: {r: 0.61960787, g: 0.909804, b: 0.54509807, a: 1}
+  Icon: {fileID: 21300000, guid: 2066934e62c9dad4ba102c7b8827a5b8, type: 3}
   rawPrefab: {fileID: 291474880762180476, guid: 3e48eabd0ebef0245b906782759d06df, type: 3}
   choppedPrefab: {fileID: 3431558318454457297, guid: 16f2ebc4a36198944b59902e9a0db531, type: 3}
   cookedPrefab: {fileID: 291474880762180476, guid: 3e48eabd0ebef0245b906782759d06df, type: 3}
   burntPrefab: {fileID: 291474880762180476, guid: 3e48eabd0ebef0245b906782759d06df, type: 3}
   canBeChopped: 1
-  canBeCooked: 0
+  canBeCooked: 1
   defaultChopTime: 1
   defaultCookTime: 5

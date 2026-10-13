@@ -124,7 +124,7 @@ namespace PanicKitchen.Stations
            _currentChoppableItem.CanBeChopped;
         }
 
-        public void Server_Interact()
+        public void Server_StartInteract()
         {
             if(_currentChoppableItem != null && _currentChoppableItem.CanBeChopped)
             {
