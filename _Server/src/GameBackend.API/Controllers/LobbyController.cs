@@ -197,7 +197,7 @@ public class LobbyController : ControllerBase
 
         // Lưu vào danh sách chờ trong bộ nhớ cho TargetUserId
         var targetPresence = await _presenceTracker.GetPresence(request.TargetUserId.ToString());
-        if (targetPresence == null)
+        if (targetPresence == null || targetPresence.Status == GameBackend.Domain.Enums.UserStatus.Offline)
             return BadRequest(new { Message = "The invited player is offline." });
 
         if (_hubContext != null)

@@ -21,6 +21,7 @@ namespace PanicKitchen.Menu.Runtime
         private FriendRequestView _friendRequestView;
 
         private readonly List<GameObject> _boxes = new();
+        private MenuRealtimeData _realtimeData;
 
         public FriendView View => view;
         public FriendListMode Mode { get => mode; set => mode = value; }
@@ -34,6 +35,8 @@ namespace PanicKitchen.Menu.Runtime
 
         private void OnEnable()
         { 
+            _realtimeData = MenuRealtimeData.Instance;
+            if (_realtimeData != null) _realtimeData.OnPresenceChanged += HandlePresenceChanged;
             if (view != null && view.BTN_Back != null)
             {
                 view.BTN_Back.onClick.RemoveListener(Exit);
@@ -70,6 +73,9 @@ namespace PanicKitchen.Menu.Runtime
 
         private void OnDisable()
         { 
+            ++_loadRequestId;
+            if (_realtimeData != null) _realtimeData.OnPresenceChanged -= HandlePresenceChanged;
+            _realtimeData = null;
             if (view != null && view.BTN_Back != null)
             {
                 view.BTN_Back.onClick.RemoveListener(Exit);
@@ -101,6 +107,7 @@ namespace PanicKitchen.Menu.Runtime
 
         public void ChangeTab(FriendTab tab)
         {
+            ++_loadRequestId;
             ClearSharedContent();
 
             if (view != null && view.FriendListPanel != null)
@@ -152,6 +159,12 @@ namespace PanicKitchen.Menu.Runtime
         }
 
         private int _loadRequestId = 0;
+
+        private void HandlePresenceChanged(string userId)
+        {
+            if (view != null && view.FriendListPanel != null && view.FriendListPanel.activeInHierarchy)
+                LoadFriendsAsync();
+        }
 
         private async void LoadFriendsAsync()
         {

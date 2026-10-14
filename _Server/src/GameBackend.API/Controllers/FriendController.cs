@@ -66,7 +66,7 @@ public class FriendController : ControllerBase
             string status = "Offline";
             string? currentRoomId = null;
 
-            if (activeLobbies.TryGetValue(friendUser.Id, out var lobbyCode))
+            if (presence != null && presence.Status != UserStatus.Offline && activeLobbies.TryGetValue(friendUser.Id, out var lobbyCode))
             {
                 status = "In Lobby";
                 currentRoomId = lobbyCode;
@@ -133,7 +133,7 @@ public class FriendController : ControllerBase
             string status = "Offline";
             string? currentRoomId = null;
 
-            if (activeLobbies.TryGetValue(u.Id, out var lobbyCode))
+            if (presence != null && presence.Status != UserStatus.Offline && activeLobbies.TryGetValue(u.Id, out var lobbyCode))
             {
                 status = "In Lobby";
                 currentRoomId = lobbyCode;
@@ -181,15 +181,21 @@ public class FriendController : ControllerBase
             .OrderByDescending(r => r.CreateAt)
             .ToListAsync();
 
-        var result = requests.Select(r => new {
+        var result = new List<object>();
+        foreach (var r in requests)
+        {
+            var presence = await _tracker.GetPresence(r.SenderId.ToString());
+            var status = presence?.Status ?? UserStatus.Offline;
+            result.Add(new {
             RequestId = r.Id,
             UserId = r.SenderId,
             FullName = r.Sender.FullName ?? r.Sender.Email.Split('@')[0],
             AvatarUrl = r.Sender.AvatarUrl,
-            Status = r.Sender.Status.ToString() == "InLobby" ? "In Lobby" : r.Sender.Status.ToString(),
+            Status = status == UserStatus.InLobby ? "In Lobby" : status.ToString(),
             RequestStatus = r.Status.ToString(),
             CreateAt = r.CreateAt
-        }).ToList();
+            });
+        }
 
         return Ok(result);
     }
@@ -254,13 +260,15 @@ public class FriendController : ControllerBase
             var sender = await _context.Users.FindAsync(userId.Value);
             if (sender != null)
             {
+                var presence = await _tracker.GetPresence(sender.Id.ToString());
+                var status = presence?.Status ?? UserStatus.Offline;
                 await _hubContext.Clients.User(dto.TargetUserId.ToString()).SendAsync("ReceiveFriendRequest", new
                 {
                     RequestId = myRequest.Id,
                     UserId = userId.Value,
                     FullName = sender.FullName ?? sender.Email.Split('@')[0],
                     AvatarUrl = sender.AvatarUrl,
-                    Status = sender.Status.ToString() == "InLobby" ? "In Lobby" : sender.Status.ToString(),
+                    Status = status == UserStatus.InLobby ? "In Lobby" : status.ToString(),
                     RequestStatus = myRequest.Status.ToString(),
                     CreateAt = myRequest.CreateAt
                 });

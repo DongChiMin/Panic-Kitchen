@@ -12,6 +12,9 @@ namespace PanicKitchen.Menu.Runtime
         [SerializeField] private FriendListMode mode = FriendListMode.Other;
 
         private readonly List<GameObject> _boxes = new();
+        private MenuRealtimeData _realtimeData;
+        private string _lastQuery;
+        private int _loadRequestId;
 
         public AddFriendView View => view;
         public FriendListMode Mode { get => mode; set => mode = value; }
@@ -22,6 +25,9 @@ namespace PanicKitchen.Menu.Runtime
 
         private void OnEnable()
         {
+            _lastQuery = null;
+            _realtimeData = MenuRealtimeData.Instance;
+            if (_realtimeData != null) _realtimeData.OnPresenceChanged += HandlePresenceChanged;
             if (view != null)
             {
                 if (view.BTN_Back2FL != null)
@@ -42,6 +48,9 @@ namespace PanicKitchen.Menu.Runtime
 
         private void OnDisable()
         {
+            ++_loadRequestId;
+            if (_realtimeData != null) _realtimeData.OnPresenceChanged -= HandlePresenceChanged;
+            _realtimeData = null;
             if (view != null)
             {
                 if (view.BTN_Back2FL != null)
@@ -79,8 +88,11 @@ namespace PanicKitchen.Menu.Runtime
 
         private async void LoadSearchAsync(string query)
         {
-            ClearList();
+            _lastQuery = query;
+            int requestId = ++_loadRequestId;
             var results = await FriendClient.SearchPlayersAsync(query);
+            if (requestId != _loadRequestId || !isActiveAndEnabled) return;
+            ClearList();
             if (results != null)
             {
                 foreach (var r in results)
@@ -94,6 +106,11 @@ namespace PanicKitchen.Menu.Runtime
                     SpawnBox(r, itemMode);
                 }
             }
+        }
+
+        private void HandlePresenceChanged(string userId)
+        {
+            if (!string.IsNullOrEmpty(_lastQuery)) LoadSearchAsync(_lastQuery);
         }
 
         private void SpawnBox(PlayerSearchResultDto data, PlayerItemMode itemMode)
