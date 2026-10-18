@@ -1,3 +1,4 @@
+using DongChiMin.Shared;
 using System;
 using System.Collections.Generic;
 using TMPro;
@@ -21,9 +22,11 @@ namespace PanicKitchen.Menu.Presentation
 
         [Tooltip("Btn_InvitePlayer")]
         public Button btnInvite;
+
+        [NonSerialized] public PlayerFrameItemView frame;
     }
 
-    public class LobbyView : MonoBehaviour
+    public class LobbyView : BasePanel
     {
         [Header("Main Buttons")]
         [SerializeField] private Button btn_Ready;
@@ -79,13 +82,13 @@ namespace PanicKitchen.Menu.Presentation
 
             if (btn_Ready == null)
             {
-                var r = transform.Find("ButtonGroup/Btn_Ready");
+                var r = transform.Find("View/ButtonGroup/Btn_Ready");
                 if (r != null) btn_Ready = r.GetComponent<Button>();
             }
 
             if (btn_Start == null)
             {
-                var s = transform.Find("ButtonGroup/Btn_Start");
+                var s = transform.Find("View/ButtonGroup/Btn_Start");
                 if (s != null) btn_Start = s.GetComponent<Button>();
             }
 
@@ -107,10 +110,10 @@ namespace PanicKitchen.Menu.Presentation
             if (playerSlots == null || playerSlots.Length < 4)
                 playerSlots = new PlayerSlotUI[4];
 
-            var frameGroup = transform.Find("LobbyInfoGroup/PlayerFrameGroup");
+            var frameGroup = transform.Find("View/LobbyInfoGroup/PlayerFrameGroup");
             if (frameGroup == null)
             {
-                frameGroup = transform.Find("PlayerFrameGroup");
+                frameGroup = transform.Find("LobbyInfoGroup/PlayerFrameGroup");
             }
 
             if (frameGroup != null)
@@ -122,6 +125,7 @@ namespace PanicKitchen.Menu.Presentation
                     if (playerSlots[i] == null) playerSlots[i] = new PlayerSlotUI();
 
                     var slot = playerSlots[i];
+                    slot.frame = item.GetComponent<PlayerFrameItemView>();
                     var info = item.Find("PlayerInfo");
                     if (info != null)
                     {
@@ -162,11 +166,14 @@ namespace PanicKitchen.Menu.Presentation
             }
         }
 
-        public async void UpdateSlot(int index, string playerName, string avatarUrl, bool isOccupied, bool isReady, bool isHost, bool isLocalPlayer = false)
+        public async void UpdateSlot(int index, string userId, string playerName, string avatarUrl, bool isOccupied, bool isReady, bool isHost, bool isLocalPlayer = false)
         {
             if (playerSlots == null || index < 0 || index >= playerSlots.Length) return;
             var slot = playerSlots[index];
             if (slot == null) return;
+
+            if (slot.frame != null)
+                slot.frame.SetPlayer(userId, playerName, avatarUrl, isOccupied, isLocalPlayer);
 
             if (slot.playerInfo == null)
             {
@@ -255,4 +262,3 @@ namespace PanicKitchen.Menu.Presentation
         }
     }
 }
-

@@ -7,16 +7,11 @@ namespace PanicKitchen.Menu.Runtime
 {
     public class AutoLoginController : MonoBehaviour
     {
-        [SerializeField] private PanelController panelController;
+        [SerializeField] private MenuPanelEvent loginPanelEvent;
+        [SerializeField] private MenuPanelEvent menuPanelEvent;
 
         private async void Start()
         {
-            if (panelController == null)
-            {
-                Debug.LogError("[AutoLoginController] PanelController is missing!");
-                return;
-            }
-
             UserSession.LoadSessionFromDisk();
 
             if (UserSession.IsLoggedIn)
@@ -40,21 +35,21 @@ namespace PanicKitchen.Menu.Runtime
                         profile.AvatarUrl
                     );
 
-                    panelController.SetOnMenu(MenuEnum.Main);
+                    menuPanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Open));
                     return;
                 }
 
                 bool refreshed = await UserSession.TryRefreshAsync();
                 if (refreshed)
                 {
-                    panelController.SetOnMenu(MenuEnum.Main);
+                    menuPanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Open));
                     return;
                 }
 
                 UserSession.ClearSession();
             }
 
-            panelController.SetOnMenu(MenuEnum.Auth);
+            loginPanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Open));
         }
     }
 }

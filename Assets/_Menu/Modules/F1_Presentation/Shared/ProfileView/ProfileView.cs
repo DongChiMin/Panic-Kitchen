@@ -1,3 +1,4 @@
+using DongChiMin.Shared;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -5,7 +6,7 @@ using UnityEngine.UI;
 
 namespace PanicKitchen.Menu.Presentation
 {
-    public class ProfileView : MonoBehaviour
+    public class ProfileView : BasePanel
     {
         [Header("View")]
         // Private

@@ -3,6 +3,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using PanicKitchen.Menu.Data;
 using PanicKitchen.Menu.Presentation;
+using PanicKitchen.Menu.Core;
 
 namespace PanicKitchen.Menu.Runtime
 {
@@ -16,7 +17,13 @@ namespace PanicKitchen.Menu.Runtime
         }
         
         [SerializeField] private FriendView view;
+        [SerializeField] private MenuPanelEvent friendPanelEvent;
         [SerializeField] private FriendListMode mode = FriendListMode.Other;
+        private FriendTab _currentTab = FriendTab.FriendList;
+        private FriendTab? _queuedTab;
+        private bool _tabVisible;
+        private bool _changingTab;
+        private System.Action _closeTabOnComplete;
         private AddFriendView _addFriendView;
         private FriendRequestView _friendRequestView;
 
@@ -59,16 +66,11 @@ namespace PanicKitchen.Menu.Runtime
                 view.BTN_FriendRequest.onClick.AddListener(OpenFriendRequests);
             }
 
-            if (_addFriendView != null && _addFriendView.BTN_Back2FL != null)
-                _addFriendView.BTN_Back2FL.onClick.AddListener(OnBackToFriendListClicked);
-
             if (_friendRequestView != null && _friendRequestView.BTN_BackToFriendList != null)
                 _friendRequestView.BTN_BackToFriendList.onClick.AddListener(OnBackToFriendListClicked);
 
             FriendRequestData.Instance.OnNewRequestCountChanged += HandleNewRequestCountChanged;
             RefreshFriendRequestBadge();
-
-            ResetToDefault();
         }
 
         private void OnDisable()
@@ -93,9 +95,6 @@ namespace PanicKitchen.Menu.Runtime
             if (view != null && view.BTN_FriendRequest != null)
                 view.BTN_FriendRequest.onClick.RemoveListener(OpenFriendRequests);
 
-            if (_addFriendView != null && _addFriendView.BTN_Back2FL != null)
-                _addFriendView.BTN_Back2FL.onClick.RemoveListener(OnBackToFriendListClicked);
-
             if (_friendRequestView != null && _friendRequestView.BTN_BackToFriendList != null)
                 _friendRequestView.BTN_BackToFriendList.onClick.RemoveListener(OnBackToFriendListClicked);
 
@@ -107,22 +106,108 @@ namespace PanicKitchen.Menu.Runtime
 
         public void ChangeTab(FriendTab tab)
         {
-            ++_loadRequestId;
-            ClearSharedContent();
+            if (_changingTab)
+            {
+                _queuedTab = tab;
+                return;
+            }
 
-            if (view != null && view.FriendListPanel != null)
-                view.FriendListPanel.SetActive(tab == FriendTab.FriendList);
-            if (view != null && view.AddFriendPanel != null)
-                view.AddFriendPanel.SetActive(tab == FriendTab.AddFriend);
-            if (view != null && view.FriendRequestPanel != null)
-                view.FriendRequestPanel.SetActive(tab == FriendTab.FriendRequest);
+            if (!_tabVisible)
+            {
+                _currentTab = tab;
+                _tabVisible = true;
+                OpenTab(tab);
+                return;
+            }
+
+            if (_currentTab == tab) return;
+            _changingTab = true;
+            CloseTab(_currentTab, () =>
+            {
+                PrepareForTabSwitch();
+                _currentTab = tab;
+                OpenTab(tab);
+                _changingTab = false;
+                if (_closeTabOnComplete != null)
+                {
+                    var callback = _closeTabOnComplete;
+                    _closeTabOnComplete = null;
+                    _queuedTab = null;
+                    CloseCurrentTab(callback);
+                }
+                else if (_queuedTab.HasValue)
+                {
+                    var queued = _queuedTab.Value;
+                    _queuedTab = null;
+                    ChangeTab(queued);
+                }
+            });
+        }
+
+        public void CloseCurrentTab(System.Action onComplete)
+        {
+            if (_changingTab)
+            {
+                _closeTabOnComplete += onComplete;
+                return;
+            }
+            if (!_tabVisible)
+            {
+                onComplete?.Invoke();
+                return;
+            }
+            _tabVisible = false;
+            CloseTab(_currentTab, () =>
+            {
+                PrepareForTabSwitch();
+                onComplete?.Invoke();
+            });
+        }
+
+        private GameObject PanelFor(FriendTab tab) => tab switch
+        {
+            FriendTab.AddFriend => view != null ? view.AddFriendPanel : null,
+            FriendTab.FriendRequest => view != null ? view.FriendRequestPanel : null,
+            _ => view != null ? view.FriendListPanel : null
+        };
+
+        private void OpenTab(FriendTab tab)
+        {
+            GameObject panel = PanelFor(tab);
+            if (panel == null) return;
+            panel.SetActive(true);
+            panel.GetComponent<FriendTabView>()?.Show();
+            if (tab == FriendTab.FriendList) RefreshFriendList();
+        }
+
+        private void CloseTab(FriendTab tab, System.Action onComplete)
+        {
+            void Complete()
+            {
+                GameObject panel = PanelFor(tab);
+                if (panel != null) panel.SetActive(false);
+                onComplete?.Invoke();
+            }
+
+            FriendTabView tabView = PanelFor(tab)?.GetComponent<FriendTabView>();
+            if (tabView != null && tabView.gameObject.activeSelf)
+                tabView.Hide(Complete);
+            else
+                Complete();
         }
 
         public void ResetToDefault()
         {
             ChangeTab(FriendTab.FriendList);
-            LoadFriendsAsync();
         }
+
+        public void PrepareForTabSwitch()
+        {
+            ++_loadRequestId;
+            ClearSharedContent();
+        }
+
+        public void RefreshFriendList() => LoadFriendsAsync();
 
         public void RefreshFriendRequestBadge()
         {
@@ -141,15 +226,11 @@ namespace PanicKitchen.Menu.Runtime
 
         public void Exit()
         {
-            gameObject.SetActive(false);
+            friendPanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Close));
         }
 
         private void OnOpenAddFriendClicked()
         {
-            Button addFriendBtn = (view != null && view.BTN_AddFriend != null)
-                ? view.BTN_AddFriend
-                : transform.Find("Btn_AddFriend")?.GetComponent<Button>();
-
             ChangeTab(FriendTab.AddFriend);
         }
 
@@ -256,7 +337,10 @@ namespace PanicKitchen.Menu.Runtime
                 {
                     var child = parent.GetChild(i);
                     if (child.GetComponent<PlayerItemView>() != null || child.GetComponent<RequestItemView>() != null)
+                    {
+                        child.gameObject.SetActive(false);
                         Destroy(child.gameObject);
+                    }
                 }
             }
         }

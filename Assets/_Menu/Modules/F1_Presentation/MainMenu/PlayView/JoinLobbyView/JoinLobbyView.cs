@@ -1,10 +1,11 @@
+using DongChiMin.Shared;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace PanicKitchen.Menu.Presentation
 {
-    public class JoinLobbyView : MonoBehaviour
+    public class JoinLobbyView : BasePanel
     {
         [UnityEngine.Serialization.FormerlySerializedAs("if_id")]
         [SerializeField] private TMP_InputField if_Code;
@@ -18,10 +19,13 @@ namespace PanicKitchen.Menu.Presentation
         [UnityEngine.Serialization.FormerlySerializedAs("btn_back")]
         [SerializeField] private Button         btn_Back;
 
+        [SerializeField] private GameObject friendField;
+
         public TMP_InputField IF_Code    => if_Code;
         public TMP_Text       TXT_Status => txt_Status;
         public Button         BTN_Join   => btn_Join;
         public Button         BTN_Back   => btn_Back;
+        public GameObject     FriendField => friendField;
 
         public void SetStatus(string message, bool isError = false)
         {
@@ -37,4 +41,3 @@ namespace PanicKitchen.Menu.Presentation
         }
     }
 }
-

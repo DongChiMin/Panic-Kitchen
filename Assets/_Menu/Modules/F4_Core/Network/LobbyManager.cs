@@ -19,6 +19,8 @@ namespace PanicKitchen.Menu.Core
 {
     public sealed class LobbyManager : Singleton<LobbyManager>
     {
+        public static event Action EnteredLobby;
+        public static event Action ExitedLobby;
         [SerializeField] private float connectTimeoutSeconds = 15f;
 
         private Coroutine _timeoutCoroutine;
@@ -154,9 +156,7 @@ namespace PanicKitchen.Menu.Core
                 if (LobbyNetworkManager.Instance != null)
                     LobbyNetworkManager.Instance.StartHost(allocation);
 
-                var panelController = FindAnyObjectByType<PanelController>(FindObjectsInactive.Include);
-                if (panelController != null)
-                    panelController.SetOnMenu(MenuEnum.Lobby);
+                EnteredLobby?.Invoke();
 
                 onComplete?.Invoke(true, null);
                 return true;
@@ -211,6 +211,7 @@ namespace PanicKitchen.Menu.Core
                 LobbyData.Instance.SetupAsClient(response.LobbyCode, response.SessionId, response.RelayJoinCode, response.MaxPlayers);
 
                 BindNetworkCallbacks();
+                StartTimeoutCheck();
 
                 if (LobbyNetworkManager.Instance != null)
                 {
@@ -225,19 +226,25 @@ namespace PanicKitchen.Menu.Core
                     if (NetworkManager.Singleton.NetworkConfig != null)
                         NetworkManager.Singleton.NetworkConfig.ConnectionApproval = true;
 
-                    NetworkManager.Singleton.StartClient();
+                    if (!NetworkManager.Singleton.StartClient())
+                        throw new InvalidOperationException("Could not start the lobby connection.");
                 }
+                else
+                    throw new InvalidOperationException("NetworkManager is unavailable.");
 
-                StartTimeoutCheck();
                 return true;
             }
             catch (LobbyApiException ex)
             {
+                CancelTimeoutCheck();
+                UnbindNetworkCallbacks();
                 FinishJoin(false, ex.Message);
                 return false;
             }
             catch (Exception ex)
             {
+                CancelTimeoutCheck();
+                UnbindNetworkCallbacks();
                 FinishJoin(false, $"Lỗi tham gia phòng: {ex.Message}");
                 return false;
             }
@@ -266,9 +273,7 @@ namespace PanicKitchen.Menu.Core
             if (LobbyData.Instance != null)
                 LobbyData.Instance.Clear();
 
-            var panelController = FindAnyObjectByType<PanelController>(FindObjectsInactive.Include);
-            if (panelController != null)
-                panelController.SetOnMenu(MenuEnum.Main);
+            ExitedLobby?.Invoke();
 
             onComplete?.Invoke(true, null);
         }
@@ -297,9 +302,7 @@ namespace PanicKitchen.Menu.Core
             CancelTimeoutCheck();
             UnbindNetworkCallbacks();
 
-            var panelController = FindAnyObjectByType<PanelController>(FindObjectsInactive.Include);
-            if (panelController != null)
-                panelController.SetOnMenu(MenuEnum.Lobby);
+            EnteredLobby?.Invoke();
 
             FinishJoin(true, null);
         }
@@ -338,7 +341,7 @@ namespace PanicKitchen.Menu.Core
 
         private IEnumerator TimeoutCoroutine()
         {
-            yield return new WaitForSeconds(connectTimeoutSeconds);
+            yield return new WaitForSecondsRealtime(connectTimeoutSeconds);
             UnbindNetworkCallbacks();
             LobbyNetworkManager.Instance?.Shutdown();
 

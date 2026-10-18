@@ -9,8 +9,6 @@ namespace PanicKitchen.Menu.Runtime
     [RequireComponent(typeof(InviteItemView))]
     public class InviteItemController : MonoBehaviour
     {
-        private const float InviteLifetimeSeconds = 10f;
-
         [SerializeField] private InviteItemView view;
         [Min(0.1f)] public float TimeLife = 10f;
         private Coroutine _timeLifeRoutine;
@@ -32,6 +30,7 @@ namespace PanicKitchen.Menu.Runtime
 
             if (view.Btn_Accept != null) view.Btn_Accept.onClick.AddListener(HandleAcceptClick);
             if (view.Btn_Reject != null) view.Btn_Reject.onClick.AddListener(HandleRejectClick);
+            StartLifetimeIfReady();
         }
 
         private void OnDisable()
@@ -53,6 +52,15 @@ namespace PanicKitchen.Menu.Runtime
             if (view == null) return;
             view.Bind(data);
             if (_timeLifeRoutine != null) StopCoroutine(_timeLifeRoutine);
+            _timeLifeRoutine = null;
+            StartLifetimeIfReady();
+        }
+
+        private void StartLifetimeIfReady()
+        {
+            if (!isActiveAndEnabled || view == null || view.Data == null || _timeLifeRoutine != null)
+                return;
+
             _timeLifeRoutine = StartCoroutine(RunTimeLife());
         }
 
@@ -98,7 +106,7 @@ namespace PanicKitchen.Menu.Runtime
             while (view != null && view.Data != null)
             {
                 float remaining = LobbyInviteData.Instance.GetRemainingSeconds(view.Data);
-                view.SetTimeLife(remaining / InviteLifetimeSeconds);
+                view.SetTimeLife(remaining / TimeLife);
                 if (remaining <= 0f)
                 {
                     string inviteId = view.Data.InviteId;

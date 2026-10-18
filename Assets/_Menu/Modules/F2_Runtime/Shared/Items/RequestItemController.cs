@@ -2,6 +2,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using PanicKitchen.Menu.Presentation;
 using PanicKitchen.Menu.Data;
+using PanicKitchen.Menu.Core;
 using System;
 
 namespace PanicKitchen.Menu.Runtime
@@ -10,7 +11,9 @@ namespace PanicKitchen.Menu.Runtime
     public class RequestItemController : MonoBehaviour, IPointerClickHandler, IPointerDownHandler
     {
         [SerializeField] private RequestItemView view;
-        [SerializeField] private PanelController panelController;
+        [SerializeField] private MenuPanelEvent profilePanelEvent;
+        [SerializeField] private MenuPanelEvent friendPanelEvent;
+        [SerializeField] private MenuPanelEvent menuPanelEvent;
 
         public RequestItemView View => view;
 
@@ -29,7 +32,6 @@ namespace PanicKitchen.Menu.Runtime
         private void Awake()
         {
             if (view == null) view = GetComponent<RequestItemView>();
-            if (panelController == null) panelController = FindAnyObjectByType<PanelController>(FindObjectsInactive.Include);
         }
 
         private void OnEnable()
@@ -51,40 +53,24 @@ namespace PanicKitchen.Menu.Runtime
             if (view.Btn_Reject != null) view.Btn_Reject.onClick.RemoveListener(HandleRejectClick);
         }
 
-        public void Setup(FriendRequestDto data, PanelController pController = null)
+        public void Setup(FriendRequestDto data)
         {
             if (view == null) view = GetComponent<RequestItemView>();
-            if (pController != null) panelController = pController;
-            else if (panelController == null) panelController = FindAnyObjectByType<PanelController>(FindObjectsInactive.Include);
             if (view != null) view.Bind(data);
         }
 
         private void HandleInfoClick()
         {
-            if (panelController == null)
-                panelController = FindAnyObjectByType<PanelController>(FindObjectsInactive.Include);
-
-            if (panelController != null && view != null && view.Data != null)
+            if (view != null && view.Data != null)
             {
-                var profileController = FindAnyObjectByType<ProfileController>(FindObjectsInactive.Include);
-                bool wasAlreadyActive = profileController != null && profileController.gameObject.activeInHierarchy;
-                if (profileController != null)
-                {
-                    profileController.targetUserId = view.Data.UserId;
-                }
-
-                var friendCtrl = GetComponentInParent<FriendController>(true);
-                if (friendCtrl != null)
-                {
-                    friendCtrl.gameObject.SetActive(false);
-                }
-
-                panelController.SetOnMainMenu(Core.MainMenu.Profile);
-
-                if (wasAlreadyActive && profileController != null)
-                {
-                    profileController.LoadProfileAsync();
-                }
+                string userId = view.Data.UserId;
+                var friend = GetComponentInParent<FriendController>(true);
+                if (friend != null)
+                    friendPanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Close, onComplete: () =>
+                        menuPanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Close, onComplete: () =>
+                            profilePanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Open, targetUserId: userId))))));
+                else
+                    profilePanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Open, targetUserId: userId));
             }
             OnInfoClicked?.Invoke(view);
         }

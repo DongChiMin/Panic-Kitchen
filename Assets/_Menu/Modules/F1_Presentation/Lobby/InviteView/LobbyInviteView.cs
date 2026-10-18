@@ -1,10 +1,11 @@
+using DongChiMin.Shared;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace PanicKitchen.Menu.Presentation
 {
-    public class LobbyInviteView : MonoBehaviour
+    public class LobbyInviteView : BasePanel
     {
         [Header("Mode")]
         [SerializeField] private PlayerItemMode mode = PlayerItemMode.Invite;
@@ -19,6 +20,7 @@ namespace PanicKitchen.Menu.Presentation
 
         [Header("Navigation")]
         [SerializeField] private Button btn_Exit;
+
 
         public PlayerItemMode Mode => mode;
         public Transform Content => content;

@@ -144,6 +144,7 @@ namespace PanicKitchen.Menu.Runtime
             {
                 if (item != null)
                 {
+                    item.SetActive(false);
                     Destroy(item);
                 }
             }

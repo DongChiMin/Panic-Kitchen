@@ -19,6 +19,16 @@ namespace DongChiMin.Shared
         [SerializeField] private BaseUIEffect _contentEffect;
         [SerializeField] protected CanvasGroup _backgroundCanvas;
 
+        protected virtual void OnEnable()
+        {
+            // Panels are serialized active so their event listeners can register.
+            // Keep their visuals out of the raycast path until Show is called.
+            if (_backgroundCanvas != null && _backgroundCanvas.gameObject != gameObject)
+                _backgroundCanvas.gameObject.SetActive(false);
+            if (_contentEffect != null && _contentEffect.gameObject != gameObject)
+                _contentEffect.gameObject.SetActive(false);
+        }
+
         public virtual void Show()
         {
             _onPanelShow.Raise(this);
@@ -27,16 +37,36 @@ namespace DongChiMin.Shared
             {
                 _backgroundCanvas.gameObject.SetActive(true);
                 _backgroundCanvas.alpha = 0f;
-                DOTween.To(() => _backgroundCanvas.alpha, x => _backgroundCanvas.alpha = x, 1f, _contentEffect.Duration).SetUpdate(true).SetLink(gameObject);
+                float duration = _contentEffect != null ? _contentEffect.Duration : 0f;
+                DOTween.To(() => _backgroundCanvas.alpha, x => _backgroundCanvas.alpha = x, 1f, duration).SetUpdate(true).SetLink(gameObject);
             }
 
-            _contentEffect.gameObject.SetActive(true);
-            _contentEffect.Show();
+            if (_contentEffect != null)
+            {
+                _contentEffect.gameObject.SetActive(true);
+                _contentEffect.Show();
+            }
         }
 
         public virtual void Hide(System.Action onComplete = null)
         {
             _onPanelHide.Raise(this);
+
+            if (_contentEffect == null)
+            {
+                if (_backgroundCanvas != null)
+                    _backgroundCanvas.gameObject.SetActive(false);
+                onComplete?.Invoke();
+                return;
+            }
+
+            if (!_contentEffect.gameObject.activeSelf)
+            {
+                if (_backgroundCanvas != null)
+                    _backgroundCanvas.gameObject.SetActive(false);
+                onComplete?.Invoke();
+                return;
+            }
 
             if(_backgroundCanvas != null)
             {
@@ -46,10 +76,10 @@ namespace DongChiMin.Shared
             // Kêu Content ẩn đi, khi ẩn xong thì tắt GameObject cha
             _contentEffect.Hide(() =>
             {
-                onComplete?.Invoke();
                 if(_backgroundCanvas != null)
                     _backgroundCanvas.gameObject.SetActive(false); // Tắt background
                 _contentEffect.gameObject.SetActive(false); // Reset vị trí content
+                onComplete?.Invoke();
             });
         }
 

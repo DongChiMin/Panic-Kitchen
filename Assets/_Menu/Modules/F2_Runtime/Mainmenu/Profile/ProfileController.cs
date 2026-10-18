@@ -9,7 +9,11 @@ namespace PanicKitchen.Menu.Runtime
     public class ProfileController : MonoBehaviour
     {
         [SerializeField] private ProfileView view;
-        [SerializeField] private PanelController panelController;
+        [SerializeField] private MenuPanelEvent profilePanelEvent;
+        [SerializeField] private MenuPanelEvent menuPanelEvent;
+        [SerializeField] private MenuPanelEvent accountPanelEvent;
+
+        public bool IsFromLobby { get; set; }
 
         private ProfileResponseDto _currentProfile;
         private bool _isEditMode = false;
@@ -59,31 +63,18 @@ namespace PanicKitchen.Menu.Runtime
 
         private void OnBackClicked()
         {
-            if (panelController == null)
-                panelController = FindAnyObjectByType<PanelController>(FindObjectsInactive.Include);
-
-            if (panelController != null)
-            {
-                if (panelController.IsInLobby)
-                {
-                    panelController.SetOnLobbyMenu(LobbyMenu.Lobby);
-                }
-                else
-                {
-                    panelController.SetOnMainMenu(Core.MainMenu.Menu);
-                }
-            }
+            if (IsFromLobby)
+                profilePanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Close));
+            else
+                profilePanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Close,
+                    onComplete: () => menuPanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Open))));
         }
 
         private void OnAccountClicked()
         {
-            if (panelController == null) 
-                panelController = FindAnyObjectByType<PanelController>(FindObjectsInactive.Include);
-                
-            if (panelController != null)
-            {
-                panelController.SetOnMainMenu(Core.MainMenu.Account);
-            }
+            if (!IsFromLobby)
+                profilePanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Close,
+                    onComplete: () => accountPanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Open))));
         }
 
         private void SetModeUI(bool isOwnProfile)

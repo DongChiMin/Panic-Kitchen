@@ -1,10 +1,11 @@
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
+using DongChiMin.Shared;
 
 namespace PanicKitchen.Menu.Presentation
 {
-    public sealed class LoginView : MonoBehaviour
+    public sealed class LoginView : BasePanel
     {
         [Header("Input Fields")]
         [SerializeField] private TMP_InputField if_email;

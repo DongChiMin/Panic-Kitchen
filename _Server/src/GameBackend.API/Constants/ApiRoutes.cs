@@ -37,6 +37,11 @@ public static class ApiRoutes
         public const string Result = "result";
     }
 
+    public static class Leaderboard
+    {
+        public const string Controller = Base + "/leaderboard";
+    }
+
     public static class Account
     {
         public const string Controller = Base + "/account";

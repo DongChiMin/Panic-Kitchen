@@ -27,6 +27,12 @@ namespace PanicKitchen.Menu.Data
             public static string Result => $"{Base}/result";
         }
 
+        public static class Leaderboard
+        {
+            public static string Base => $"{BaseApiUrl}/leaderboard";
+            public static string Top(int count) => $"{Base}/{count}";
+        }
+
         public static class Account
         {
             public static string Base => $"{BaseApiUrl}/account";

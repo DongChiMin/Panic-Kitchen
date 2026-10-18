@@ -117,7 +117,7 @@ namespace PanicKitchen.Menu.Data
             // InviteController consumes LobbyInviteData. Keep the legacy
             // notification hub and the active notification UI on the same store.
             if (dto != null)
-                LobbyInviteData.Instance?.AddRealtime(dto, 300f);
+                LobbyInviteData.Instance?.AddRealtime(dto, LobbyInviteData.InviteLifetimeSeconds);
         }
 
         public void ClearOnLogout()

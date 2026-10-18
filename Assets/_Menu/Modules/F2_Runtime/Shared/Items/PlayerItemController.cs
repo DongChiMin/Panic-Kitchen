@@ -14,7 +14,9 @@ namespace PanicKitchen.Menu.Runtime
         private const float InviteCooldownSeconds = 15f;
 
         [SerializeField] private PlayerItemView view;
-        [SerializeField] private PanelController panelController;
+        [SerializeField] private MenuPanelEvent profilePanelEvent;
+        [SerializeField] private MenuPanelEvent friendPanelEvent;
+        [SerializeField] private MenuPanelEvent menuPanelEvent;
 
         private Coroutine _inviteCooldownRoutine;
         private CanvasGroup _inviteButtonCanvasGroup;
@@ -38,7 +40,6 @@ namespace PanicKitchen.Menu.Runtime
         private void Awake()
         {
             if (view == null) view = GetComponent<PlayerItemView>();
-            if (panelController == null) panelController = FindAnyObjectByType<PanelController>(FindObjectsInactive.Include);
         }
 
         private void OnEnable()
@@ -71,85 +72,24 @@ namespace PanicKitchen.Menu.Runtime
             if (view.Btn_Invite != null) view.Btn_Invite.onClick.RemoveListener(HandleInviteClick);
         }
 
-        public void Setup(PlayerSearchResultDto data, PlayerItemMode mode, PanelController pController = null)
+        public void Setup(PlayerSearchResultDto data, PlayerItemMode mode)
         {
             if (view == null) view = GetComponent<PlayerItemView>();
-            if (pController != null) panelController = pController;
-            else if (panelController == null) panelController = FindAnyObjectByType<PanelController>(FindObjectsInactive.Include);
             if (view != null) view.Bind(data, mode);
         }
 
         private void HandleInfoClick()
         {
-            if (panelController == null)
-                panelController = FindAnyObjectByType<PanelController>(FindObjectsInactive.Include);
-
-            if (panelController != null && view != null && view.Data != null)
+            if (view != null && view.Data != null)
             {
-                ProfileController targetProfileController = null;
-
-                if (panelController.IsInLobby)
-                {
-                    if (panelController.ProfileLPanel != null)
-                    {
-                        targetProfileController = panelController.ProfileLPanel.GetComponent<ProfileController>();
-                    }
-
-                    if (targetProfileController == null)
-                    {
-                        var allProfiles = FindObjectsByType<ProfileController>(FindObjectsInactive.Include, FindObjectsSortMode.None);
-                        foreach (var pc in allProfiles)
-                        {
-                            if (panelController.LobbyMenuTransform != null && pc.transform.IsChildOf(panelController.LobbyMenuTransform))
-                            {
-                                targetProfileController = pc;
-                                break;
-                            }
-                        }
-                    }
-
-                    if (targetProfileController != null)
-                    {
-                        targetProfileController.targetUserId = view.Data.UserId;
-                    }
-
-                    panelController.SetOnLobbyMenu(LobbyMenu.Profile);
-                    targetProfileController?.LoadProfileAsync();
-                }
+                string userId = view.Data.UserId;
+                var friend = GetComponentInParent<FriendController>(true);
+                if (friend != null)
+                    friendPanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Close, onComplete: () =>
+                        menuPanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Close, onComplete: () =>
+                            profilePanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Open, targetUserId: userId))))));
                 else
-                {
-                    if (panelController.ProfilePanel != null)
-                    {
-                        targetProfileController = panelController.ProfilePanel.GetComponent<ProfileController>();
-                    }
-
-                    if (targetProfileController == null)
-                    {
-                        targetProfileController = FindAnyObjectByType<ProfileController>(FindObjectsInactive.Include);
-                    }
-
-                    if (targetProfileController != null)
-                    {
-                        targetProfileController.targetUserId = view.Data.UserId;
-                    }
-
-                    var friendCtrl = GetComponentInParent<FriendController>(true);
-                    if (friendCtrl != null)
-                    {
-                        friendCtrl.gameObject.SetActive(false);
-                    }
-                    else
-                    {
-                        var addFriendCtrl = GetComponentInParent<AddFriendController>(true);
-                        if (addFriendCtrl != null)
-                        {
-                            addFriendCtrl.gameObject.SetActive(false);
-                        }
-                    }
-
-                    panelController.SetOnMainMenu(Core.MainMenu.Profile);
-                    targetProfileController?.LoadProfileAsync();
-                }
+                    profilePanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Open, targetUserId: userId));
             }
             OnInfoClicked?.Invoke(view);
         }
@@ -166,16 +106,10 @@ namespace PanicKitchen.Menu.Runtime
 
             Debug.Log($"Đang tham gia phòng {roomId} của {view.Data.FullName}");
 
-            var friendCtrl = GetComponentInParent<FriendController>(true);
-
             await PanicKitchen.Menu.Core.LobbyManager.JoinLobbyAsync(roomId, (success, err) =>
             {
                 if (success)
                 {
-                    if (friendCtrl != null)
-                    {
-                        friendCtrl.Exit();
-                    }
                     OnJoinLobbyClicked?.Invoke(view);
                 }
                 else

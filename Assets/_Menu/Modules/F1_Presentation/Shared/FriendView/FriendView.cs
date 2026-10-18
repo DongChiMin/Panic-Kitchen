@@ -1,3 +1,4 @@
+using DongChiMin.Shared;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -9,8 +10,9 @@ namespace PanicKitchen.Menu.Presentation
         Invite
     }
 
-    public class FriendView : MonoBehaviour
+    public class FriendView : BasePanel
     {
+        [SerializeField] private CanvasGroup visibility;
         [Header("View")]
         [SerializeField] private Transform friendListParent;
         [SerializeField] private GameObject playerItemPrefab;
@@ -35,6 +37,29 @@ namespace PanicKitchen.Menu.Presentation
         public Button BTN_Back => btn_back;
         public Button BTN_AddFriend => btn_addFriend;
         public Button BTN_FriendRequest => btn_friendRequest;
+
+        public override void Show()
+        {
+            SetVisible(true);
+            base.Show();
+        }
+
+        public override void Hide(System.Action onComplete = null)
+        {
+            base.Hide(() =>
+            {
+                SetVisible(false);
+                onComplete?.Invoke();
+            });
+        }
+
+        private void SetVisible(bool visible)
+        {
+            if (visibility == null) return;
+            visibility.alpha = visible ? 1f : 0f;
+            visibility.interactable = visible;
+            visibility.blocksRaycasts = visible;
+        }
 
         public void SetFriendRequestBadge(bool visible)
         {

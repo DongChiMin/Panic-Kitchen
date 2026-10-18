@@ -1,10 +1,11 @@
+using DongChiMin.Shared;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace PanicKitchen.Menu.Presentation
 {
-    public class SettingPanel : MonoBehaviour
+    public class SettingPanel : BasePanel
     {
         [Header("UI Audio Controller")]
         [SerializeField] private Slider musicSlider;

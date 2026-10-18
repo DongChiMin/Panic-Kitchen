@@ -6,8 +6,9 @@ namespace PanicKitchen.Menu.Runtime
     public class SettingController : MonoBehaviour
     {
         [SerializeField] private SettingPanel view;
+        [SerializeField] private MenuPanelEvent settingPanelEvent;
+        [SerializeField] private MenuPanelEvent menuPanelEvent;
 
-        [SerializeField] private PanelController panelController;
 
         private void OnEnable()
         {
@@ -43,20 +44,14 @@ namespace PanicKitchen.Menu.Runtime
         {
             SettingManager.Instance?.RevertSettings();
             
-            if (panelController != null)
-                panelController.SetOnMainMenu(MainMenu.Menu);
-            else
-                gameObject.SetActive(false); // Fallback
+            settingPanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Close, onComplete: () => menuPanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Open))));
         }
 
         public void OnSaveClicked()
         {
             SettingManager.Instance?.SaveSettings();
             
-            if (panelController != null)
-                panelController.SetOnMainMenu(MainMenu.Menu);
-            else
-                gameObject.SetActive(false);
+            settingPanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Close, onComplete: () => menuPanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Open))));
         }
 
         public void OnDefaultClicked()
