@@ -16,6 +16,7 @@ namespace PanicKitchen.Menu.Core
         public int    CharacterIndex;
         public string PlayerName = string.Empty;
         public string AvatarUrl  = string.Empty;
+        public string UserId = string.Empty;
     }
 
     public sealed class LobbyNetworkManager : MonoBehaviour
@@ -137,7 +138,8 @@ namespace PanicKitchen.Menu.Core
                     ClientId   = NetworkManager.Singleton.LocalClientId,
                     IsReady    = false,
                     PlayerName = !string.IsNullOrEmpty(UserSession.Username) ? UserSession.Username : "Host",
-                    AvatarUrl  = UserSession.AvatarUrl ?? string.Empty
+                    AvatarUrl  = UserSession.AvatarUrl ?? string.Empty,
+                    UserId     = UserSession.UserId ?? string.Empty
                 });
             }
 
@@ -284,7 +286,7 @@ namespace PanicKitchen.Menu.Core
             }
         }
 
-        public void SendPlayerInfo(string playerName, string avatarUrl = "")
+        public void SendPlayerInfo(string playerName, string avatarUrl = "", string userId = "")
         {
             if (NetworkManager.Singleton == null) return;
 
@@ -295,6 +297,7 @@ namespace PanicKitchen.Menu.Core
                 {
                     p.PlayerName = playerName;
                     p.AvatarUrl  = avatarUrl;
+                    p.UserId     = userId;
                 }
                 BroadcastLobbyState();
             }
@@ -303,9 +306,10 @@ namespace PanicKitchen.Menu.Core
                 if (NetworkManager.Singleton.CustomMessagingManager == null || !NetworkManager.Singleton.IsConnectedClient)
                     return;
 
-                using FastBufferWriter writer = new FastBufferWriter(FixedString64Bytes.UTF8MaxLengthInBytes + FixedString512Bytes.UTF8MaxLengthInBytes + 4, Allocator.Temp);
+                using FastBufferWriter writer = new FastBufferWriter(FixedString64Bytes.UTF8MaxLengthInBytes * 2 + FixedString512Bytes.UTF8MaxLengthInBytes + 4, Allocator.Temp);
                 writer.WriteValueSafe(new FixedString64Bytes(playerName ?? string.Empty));
                 writer.WriteValueSafe(new FixedString512Bytes(avatarUrl ?? string.Empty));
+                writer.WriteValueSafe(new FixedString64Bytes(userId ?? string.Empty));
                 NetworkManager.Singleton.CustomMessagingManager.SendNamedMessage(nameof(MSG_PLAYER_INFO_CLIENT_TO_SERVER), NetworkManager.ServerClientId, writer);
             }
         }
@@ -332,11 +336,13 @@ namespace PanicKitchen.Menu.Core
 
             messagePayload.ReadValueSafe(out FixedString64Bytes nameFixed);
             messagePayload.ReadValueSafe(out FixedString512Bytes avatarFixed);
+            messagePayload.ReadValueSafe(out FixedString64Bytes userIdFixed);
             var p = _lobbyPlayers.Find(x => x.ClientId == senderId);
             if (p != null)
             {
                 p.PlayerName = nameFixed.ToString();
                 p.AvatarUrl  = avatarFixed.ToString();
+                p.UserId     = userIdFixed.ToString();
                 BroadcastLobbyState();
             }
         }
@@ -345,7 +351,7 @@ namespace PanicKitchen.Menu.Core
         {
             if (NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening && NetworkManager.Singleton.CustomMessagingManager != null)
             {
-                int bufferSize = 4 + _lobbyPlayers.Count * (FixedString64Bytes.UTF8MaxLengthInBytes + FixedString512Bytes.UTF8MaxLengthInBytes + 20);
+                int bufferSize = 4 + _lobbyPlayers.Count * (FixedString64Bytes.UTF8MaxLengthInBytes * 2 + FixedString512Bytes.UTF8MaxLengthInBytes + 20);
                 using FastBufferWriter writer = new FastBufferWriter(bufferSize, Allocator.Temp);
                 writer.WriteValueSafe((int)_lobbyPlayers.Count);
                 foreach (var p in _lobbyPlayers)
@@ -355,6 +361,7 @@ namespace PanicKitchen.Menu.Core
                     writer.WriteValueSafe(p.CharacterIndex);
                     writer.WriteValueSafe(new FixedString64Bytes(p.PlayerName ?? string.Empty));
                     writer.WriteValueSafe(new FixedString512Bytes(p.AvatarUrl ?? string.Empty));
+                    writer.WriteValueSafe(new FixedString64Bytes(p.UserId ?? string.Empty));
                 }
                 NetworkManager.Singleton.CustomMessagingManager.SendNamedMessageToAll(nameof(MSG_SYNC_PLAYERS_SERVER_TO_CLIENT), writer);
             }
@@ -375,13 +382,15 @@ namespace PanicKitchen.Menu.Core
                 messagePayload.ReadValueSafe(out int charIdx);
                 messagePayload.ReadValueSafe(out FixedString64Bytes nameFixed);
                 messagePayload.ReadValueSafe(out FixedString512Bytes avatarFixed);
+                messagePayload.ReadValueSafe(out FixedString64Bytes userIdFixed);
                 _lobbyPlayers.Add(new PlayerLobbyState
                 {
                     ClientId       = clientId,
                     IsReady        = isReady,
                     CharacterIndex = charIdx,
                     PlayerName     = nameFixed.ToString(),
-                    AvatarUrl      = avatarFixed.ToString()
+                    AvatarUrl      = avatarFixed.ToString(),
+                    UserId         = userIdFixed.ToString()
                 });
             }
             OnPlayerListChanged?.Invoke(new List<PlayerLobbyState>(_lobbyPlayers));

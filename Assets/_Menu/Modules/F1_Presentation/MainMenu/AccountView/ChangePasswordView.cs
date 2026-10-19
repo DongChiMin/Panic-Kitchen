@@ -1,3 +1,4 @@
+using DongChiMin.Shared;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -5,7 +6,7 @@ using UnityEngine.UI;
 
 namespace PanicKitchen.Menu.Presentation
 {
-    public class ChangePasswordView : MonoBehaviour
+    public class ChangePasswordView : BasePanel
     {
         [Header("View")]
         [SerializeField] private TMP_InputField if_oldpass;
@@ -23,6 +24,12 @@ namespace PanicKitchen.Menu.Presentation
         public TMP_Text TXT_Message => txt_message;
         public Button BTN_Change => btn_change;
         public Button BTN_Back => btn_back;
+
+        public override void Show()
+        {
+            ClearFields();
+            base.Show();
+        }
 
         public void ClearFields()
         {

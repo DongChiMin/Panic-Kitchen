@@ -1,3 +1,4 @@
+using DongChiMin.Shared;
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
@@ -5,7 +6,7 @@ using TMPro;
 
 namespace PanicKitchen.Menu.Presentation
 {
-    public class MainMenuView : MonoBehaviour
+    public class MainMenuView : BasePanel
     {
         [Header("PlayGroup")]
         [SerializeField] private Button btn_CreateLobby;
@@ -15,7 +16,7 @@ namespace PanicKitchen.Menu.Presentation
         [SerializeField] private Button btn_Account;
         [SerializeField] private Button btn_Setting;
         [SerializeField] private Button btn_FriendList;
-        [SerializeField] private Button btn_Notification;
+        [SerializeField] private GameObject friendRequestBadge;
         [SerializeField] private Button btn_Exit;
 
         [Header("ProfileGroup")]
@@ -31,7 +32,10 @@ namespace PanicKitchen.Menu.Presentation
         public Button BTN_Account => btn_Account;
         public Button BTN_Setting => btn_Setting;
         public Button BTN_FriendList => btn_FriendList;
-        public Button BTN_Notification => btn_Notification;
+        public void SetFriendRequestBadge(bool visible)
+        {
+            if (friendRequestBadge != null) friendRequestBadge.SetActive(visible);
+        }
         public Button BTN_Exit => btn_Exit;
         public Button BTN_Profile => btn_Profile;
         public Button BTN_Logout => btn_Logout;

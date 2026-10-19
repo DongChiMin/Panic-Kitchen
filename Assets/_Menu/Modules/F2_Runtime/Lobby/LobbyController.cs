@@ -11,7 +11,9 @@ namespace PanicKitchen.Menu.Runtime
     public class LobbyController : MonoBehaviour
     {
         [SerializeField] private LobbyView view;
-        [SerializeField] private PanelController panelController;
+        [SerializeField] private MenuPanelEvent lobbyPanelEvent;
+        [SerializeField] private MenuPanelEvent levelListPanelEvent;
+        [SerializeField] private MenuPanelEvent invitePanelEvent;
 
         private string _selectedMap = string.Empty;
         private bool _isLocalReady = false;
@@ -20,13 +22,11 @@ namespace PanicKitchen.Menu.Runtime
         private void Awake()
         {
             if (view == null) view = GetComponent<LobbyView>();
-            if (panelController == null) panelController = FindAnyObjectByType<PanelController>(FindObjectsInactive.Include);
         }
 
         private void OnEnable()
         {
             if (view == null) view = GetComponent<LobbyView>();
-            if (panelController == null) panelController = FindAnyObjectByType<PanelController>(FindObjectsInactive.Include);
 
             if (view != null)
             {
@@ -136,7 +136,7 @@ namespace PanicKitchen.Menu.Runtime
         {
             string username = !string.IsNullOrEmpty(UserSession.Username) ? UserSession.Username : "Chef";
             string avatarUrl = UserSession.AvatarUrl ?? string.Empty;
-            LobbyNetworkManager.Instance?.SendPlayerInfo(username, avatarUrl);
+            LobbyNetworkManager.Instance?.SendPlayerInfo(username, avatarUrl, UserSession.UserId);
         }
 
         private void OnPlayerListChanged(List<PlayerLobbyState> players)
@@ -166,7 +166,7 @@ namespace PanicKitchen.Menu.Runtime
                     bool isLocal = (p.ClientId == localId);
                     string avatarUrl = !string.IsNullOrEmpty(p.AvatarUrl) ? p.AvatarUrl : (isLocal ? UserSession.AvatarUrl : string.Empty);
 
-                    view.UpdateSlot(i, pName, avatarUrl, true, p.IsReady, isSlotHost, isLocal);
+                    view.UpdateSlot(i, p.UserId, pName, avatarUrl, true, p.IsReady, isSlotHost, isLocal);
 
                     if (p.IsReady || isSlotHost) readyCount++;
 
@@ -182,7 +182,7 @@ namespace PanicKitchen.Menu.Runtime
                 }
                 else
                 {
-                    view.UpdateSlot(i, string.Empty, string.Empty, false, false, false, false);
+                    view.UpdateSlot(i, string.Empty, string.Empty, string.Empty, false, false, false, false);
                 }
             }
 
@@ -251,23 +251,21 @@ namespace PanicKitchen.Menu.Runtime
 
         private void OnOpenSelectLevelClicked()
         {
-            if (panelController != null)
-            {
-                panelController.SetOnLobbyMenu(LobbyMenu.LevelList);
-            }
+            lobbyPanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Close, onComplete: () => levelListPanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Open))));
         }
 
         private void OnOpenInviteClicked()
         {
-            if (panelController != null)
-            {
-                panelController.SetOnLobbyMenu(LobbyMenu.Invite);
-            }
+            lobbyPanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Close, onComplete: () => invitePanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Open))));
         }
 
         private void OnDisconnectedFromHost()
         {
-            Debug.LogWarning("[LobbyController] Mất kết nối tới host hoặc phòng đã giải tán.");
+            ServerNotificationData.Instance?.Add(new ServerNotificationDto
+            {
+                Title = ServerNotificationTitle.FailedToJoinLobby,
+                Body = "Connection to host lost or room has been disbanded"
+            });
             _ = LobbyManager.LeaveLobbyAsync();
         }
 

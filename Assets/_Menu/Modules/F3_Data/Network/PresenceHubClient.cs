@@ -15,12 +15,14 @@ namespace PanicKitchen.Menu.Data
         private ClientWebSocket _webSocket;
         private CancellationTokenSource _cts;
         private bool _isConnected;
+        private bool _isConnecting;
         private SynchronizationContext _mainContext;
 
         public bool IsConnected => _isConnected && _webSocket != null && _webSocket.State == WebSocketState.Open;
 
         public event Action<FriendRequestDto> OnReceiveFriendRequest;
         public event Action<LobbyInviteDto> OnReceiveLobbyInvite;
+        public event Action<ServerNotificationDto> OnReceiveServerNotification;
         public event Action<string> OnUserIsOnline;
         public event Action<string> OnUserIsOffline;
         public event Action<string, string> OnUserStatusChanged;
@@ -32,7 +34,7 @@ namespace PanicKitchen.Menu.Data
 
         public async Task ConnectAsync()
         {
-            if (IsConnected)
+            if (IsConnected || _isConnecting)
             {
                 Debug.Log("[PresenceHubClient] Already connected.");
                 return;
@@ -49,6 +51,7 @@ namespace PanicKitchen.Menu.Data
             }
 
             Disconnect();
+            _isConnecting = true;
 
             _cts = new CancellationTokenSource();
             _webSocket = new ClientWebSocket();
@@ -59,7 +62,7 @@ namespace PanicKitchen.Menu.Data
                 string wsUrl = baseUrl.Replace("https://", "wss://").Replace("http://", "ws://");
                 string hubUri = $"{wsUrl}/hubs/presence?access_token={Uri.EscapeDataString(token)}";
 
-                Debug.Log($"[PresenceHubClient] Connecting to {hubUri}...");
+                Debug.Log($"[PresenceHubClient] Connecting to {wsUrl}/hubs/presence...");
                 await _webSocket.ConnectAsync(new Uri(hubUri), _cts.Token);
 
                 // Send SignalR Handshake
@@ -78,30 +81,42 @@ namespace PanicKitchen.Menu.Data
                 Debug.LogWarning($"[PresenceHubClient] Connect error: {ex.Message}");
                 _isConnected = false;
             }
+            finally
+            {
+                _isConnecting = false;
+            }
         }
 
         public void Disconnect()
         {
-            _isConnected = false;
-            if (_cts != null)
-            {
-                try { _cts.Cancel(); } catch { }
-                _cts.Dispose();
-                _cts = null;
-            }
+            DisconnectAsync().GetAwaiter().GetResult();
+        }
 
-            if (_webSocket != null)
+        public async Task DisconnectAsync()
+        {
+            _isConnected = false;
+            var socket = _webSocket;
+            var cts = _cts;
+            _webSocket = null;
+            _cts = null;
+            try
             {
-                try
+                if (socket != null && socket.State == WebSocketState.Open)
                 {
-                    if (_webSocket.State == WebSocketState.Open)
-                    {
-                        _webSocket.CloseAsync(WebSocketCloseStatus.NormalClosure, "Closing", CancellationToken.None);
-                    }
+                    // Send the close frame before cancelling the receive loop.
+                    // Do not wait for the server handshake on Unity's main thread.
+                    using var closeTimeout = new CancellationTokenSource(TimeSpan.FromSeconds(1));
+                    await socket.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, "Closing", closeTimeout.Token)
+                        .ConfigureAwait(false);
                 }
-                catch { }
-                _webSocket.Dispose();
-                _webSocket = null;
+            }
+            catch { }
+            finally
+            {
+                try { cts?.Cancel(); } catch { }
+                socket?.Abort();
+                socket?.Dispose();
+                cts?.Dispose();
             }
         }
 
@@ -124,14 +139,15 @@ namespace PanicKitchen.Menu.Data
 
         private async Task ReceiveLoopAsync(CancellationToken token)
         {
+            var socket = _webSocket;
             var buffer = new byte[8192];
             var ms = new MemoryStream();
 
             try
             {
-                while (!token.IsCancellationRequested && _webSocket != null && _webSocket.State == WebSocketState.Open)
+                while (!token.IsCancellationRequested && socket != null && socket.State == WebSocketState.Open)
                 {
-                    var result = await _webSocket.ReceiveAsync(new ArraySegment<byte>(buffer), token);
+                    var result = await socket.ReceiveAsync(new ArraySegment<byte>(buffer), token);
                     if (result.MessageType == WebSocketMessageType.Close)
                     {
                         Debug.Log("[PresenceHubClient] Server closed connection.");
@@ -162,7 +178,7 @@ namespace PanicKitchen.Menu.Data
             }
             finally
             {
-                _isConnected = false;
+                if (ReferenceEquals(_webSocket, socket)) _isConnected = false;
                 ms.Dispose();
             }
         }
@@ -182,7 +198,21 @@ namespace PanicKitchen.Menu.Data
 
                 // Check invocation target:
                 // e.g. {"type":1,"target":"ReceiveLobbyInvite","arguments":[{...}]}
-                if (json.Contains("\"ReceiveLobbyInvite\""))
+                if (json.Contains("\"ReceiveServerNotification\""))
+                {
+                    int argStart = json.IndexOf("\"arguments\":[", StringComparison.Ordinal);
+                    string itemJson = argStart >= 0 ? ExtractFirstJsonObject(json, argStart) : null;
+                    if (!string.IsNullOrEmpty(itemJson))
+                    {
+                        var notification = JsonUtility.FromJson<ServerNotificationDto>(itemJson);
+                        if (notification != null)
+                        {
+                            notification.Normalize();
+                            DispatchToMain(() => OnReceiveServerNotification?.Invoke(notification));
+                        }
+                    }
+                }
+                else if (json.Contains("\"ReceiveLobbyInvite\""))
                 {
                     int argStart = json.IndexOf("\"arguments\":[", StringComparison.Ordinal);
                     if (argStart >= 0)

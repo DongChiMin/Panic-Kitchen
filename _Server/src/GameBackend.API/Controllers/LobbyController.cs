@@ -23,11 +23,13 @@ public class LobbyController : ControllerBase
     private readonly ILobbyService _lobbyService;
     private readonly GameDbContext _context;
     private readonly IHubContext<PresenceHub>? _hubContext;
+    private readonly IPresenceTracker _presenceTracker;
 
-    public LobbyController(ILobbyService lobbyService, GameDbContext context, IHubContext<PresenceHub>? hubContext = null)
+    public LobbyController(ILobbyService lobbyService, GameDbContext context, IPresenceTracker presenceTracker, IHubContext<PresenceHub>? hubContext = null)
     {
         _lobbyService = lobbyService;
         _context = context;
+        _presenceTracker = presenceTracker;
         _hubContext = hubContext;
     }
 
@@ -194,17 +196,9 @@ public class LobbyController : ControllerBase
         };
 
         // Lưu vào danh sách chờ trong bộ nhớ cho TargetUserId
-        _pendingInvites.AddOrUpdate(request.TargetUserId,
-            new List<LobbyInviteDto> { inviteDto },
-            (_, list) =>
-            {
-                lock (list)
-                {
-                    list.RemoveAll(x => x.LobbyCode == lobby.LobbyCode && x.SenderId == userId.Value);
-                    list.Insert(0, inviteDto);
-                }
-                return list;
-            });
+        var targetPresence = await _presenceTracker.GetPresence(request.TargetUserId.ToString());
+        if (targetPresence == null || targetPresence.Status == GameBackend.Domain.Enums.UserStatus.Offline)
+            return BadRequest(new { Message = "The invited player is offline." });
 
         if (_hubContext != null)
         {
@@ -269,6 +263,25 @@ public class LobbyController : ControllerBase
                 list.RemoveAll(x => x.InviteId == inviteId);
             }
         }
+        return Ok();
+    }
+
+    [HttpPost("invites/{inviteId}/reject")]
+    public async Task<IActionResult> RejectInvite([FromRoute] string inviteId, [FromBody] RejectLobbyInviteRequest request)
+    {
+        var userId = GetUserId();
+        if (userId == null) return Unauthorized();
+        if (request.SenderId == Guid.Empty || request.SenderId == userId.Value) return BadRequest();
+
+        if (_hubContext != null)
+        {
+            await _hubContext.Clients.User(request.SenderId.ToString()).SendAsync("ReceiveServerNotification", new ServerNotificationDto
+            {
+                Title = ServerNotificationTitle.DecliningInvitation,
+                Body = "Your lobby invitation was declined."
+            });
+        }
+
         return Ok();
     }
 }

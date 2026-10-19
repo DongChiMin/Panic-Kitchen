@@ -55,6 +55,12 @@ namespace PanicKitchen.Menu.Data
     }
 
     [Serializable]
+    public class RejectLobbyInviteRequestDto
+    {
+        public string SenderId;
+    }
+
+    [Serializable]
     public class LobbyInviteDto
     {
         public string InviteId;
@@ -65,6 +71,7 @@ namespace PanicKitchen.Menu.Data
         public int CurrentMembers;
         public int MaxMembers;
         public string CreatedAt;
+        [NonSerialized] public float ExpireAtRealtime;
 
         // Support camelCase from SignalR / JSON
         [SerializeField] private string inviteId;
@@ -295,6 +302,29 @@ namespace PanicKitchen.Menu.Data
             foreach (var item in list) item.Normalize();
             return list;
         }
+
+        public static async Task<bool> DismissInviteAsync(string inviteId)
+        {
+            if (string.IsNullOrEmpty(inviteId)) return false;
+            using var request = UnityWebRequest.Delete($"{ApiConfig.Lobby.Invites}/{inviteId}");
+            SetAuthHeader(request);
+            var operation = request.SendWebRequest();
+            while (!operation.isDone) await Task.Yield();
+            return request.result == UnityWebRequest.Result.Success;
+        }
+
+        public static async Task<bool> RejectInviteAsync(string inviteId, string senderId)
+        {
+            if (string.IsNullOrEmpty(inviteId) || string.IsNullOrEmpty(senderId)) return false;
+            using var request = new UnityWebRequest($"{ApiConfig.Lobby.Invites}/{inviteId}/reject", "POST");
+            string json = JsonUtility.ToJson(new RejectLobbyInviteRequestDto { SenderId = senderId });
+            request.uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(json));
+            request.downloadHandler = new DownloadHandlerBuffer();
+            request.SetRequestHeader("Content-Type", "application/json");
+            SetAuthHeader(request);
+            var operation = request.SendWebRequest();
+            while (!operation.isDone) await Task.Yield();
+            return request.result == UnityWebRequest.Result.Success;
+        }
     }
 }
-

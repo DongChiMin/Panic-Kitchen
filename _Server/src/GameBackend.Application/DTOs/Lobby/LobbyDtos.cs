@@ -41,6 +41,23 @@ public class InvitePlayerRequest
     public string LobbyCode { get; set; } = string.Empty;
 }
 
+public class RejectLobbyInviteRequest
+{
+    public Guid SenderId { get; set; }
+}
+
+public enum ServerNotificationTitle
+{
+    DecliningInvitation,
+    FailedToJoinLobby
+}
+
+public class ServerNotificationDto
+{
+    public ServerNotificationTitle Title { get; set; }
+    public string Body { get; set; } = string.Empty;
+}
+
 public class LobbyInviteDto
 {
     public string InviteId { get; set; } = Guid.NewGuid().ToString();

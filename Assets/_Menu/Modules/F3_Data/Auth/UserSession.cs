@@ -56,10 +56,7 @@ namespace PanicKitchen.Menu.Data
             PlayerPrefs.SetString(GetKey("RefreshToken"), Encrypt(refreshToken));
             PlayerPrefs.Save();
 
-            if (NotificationData.Instance != null)
-            {
-                NotificationData.Instance.ReconnectPresence();
-            }
+            MenuRealtimeData.Instance?.Connect();
         }
 
         public static void LoadSessionFromDisk()
@@ -127,10 +124,7 @@ namespace PanicKitchen.Menu.Data
             PlayerPrefs.DeleteKey(GetKey("RefreshToken"));
             PlayerPrefs.Save();
 
-            if (NotificationData.Instance != null)
-            {
-                NotificationData.Instance.ClearOnLogout();
-            }
+            MenuRealtimeData.Instance?.ClearOnLogout();
         }
 
         public static void UpdateAvatarUrl(string avatarUrl)

@@ -12,11 +12,13 @@ namespace GameBackend.API.Hubs;
 public class PresenceHub : Hub
 {
     private readonly IPresenceTracker _tracker;
+    private readonly ILobbyService _lobbyService;
 
     // SignalR Hub cũng dùng Dependency Injection giống hệt Controller
-    public PresenceHub(IPresenceTracker tracker)
+    public PresenceHub(IPresenceTracker tracker, ILobbyService lobbyService)
     {
         _tracker = tracker;
+        _lobbyService = lobbyService;
     }
 
     // Hàm này TỰ ĐỘNG CHẠY khi Unity gọi lệnh Connect thành công
@@ -47,21 +49,22 @@ public class PresenceHub : Hub
     public override async Task OnDisconnectedAsync(Exception? exception)
     {
         var userId = Context.User?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-
         if (userId != null)
         {
-            // 1. Xóa Connection khỏi Tracker
             bool isOffline = await _tracker.UserDisconnected(userId, Context.ConnectionId);
-
-            // 2. Nếu user này mất hoàn toàn kết nối (không còn tab nào mở)
             if (isOffline)
             {
-                // Báo cho mọi người khác là thanh niên này vừa offline
                 await Clients.Others.SendAsync("UserIsOffline", userId);
+                if (Guid.TryParse(userId, out var id))
+                {
+                    var lobby = await _lobbyService.GetCurrentLobbyByUserAsync(id);
+                    if (lobby != null)
+                        await _lobbyService.LeaveLobbyAsync(id, lobby.LobbyCode);
+                }
             }
         }
-
         await base.OnDisconnectedAsync(exception);
+
     }
     public async Task UpdateStatus(GameBackend.Domain.Enums.UserStatus newStatus, string? roomId = null)
     {

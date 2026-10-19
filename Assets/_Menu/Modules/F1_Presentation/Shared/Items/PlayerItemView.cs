@@ -77,7 +77,6 @@ namespace PanicKitchen.Menu.Presentation
             if (btn_UnFriend != null) btn_UnFriend.gameObject.SetActive(false);
             if (btn_Invite != null) btn_Invite.gameObject.SetActive(false);
 
-            // btn_Info is active in all modes
             if (btn_Info != null) btn_Info.gameObject.SetActive(true);
 
             switch (Mode)

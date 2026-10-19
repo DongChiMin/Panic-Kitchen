@@ -12,6 +12,7 @@ namespace PanicKitchen.Menu.Presentation
         [SerializeField] private TMP_Text txt_lobbyId;
         [SerializeField] private TMP_Text txt_status;
         [SerializeField] private TMP_Text txt_memberCount;
+        [SerializeField] private Image timeLifeBar;
 
         [Header("Buttons")]
         [SerializeField] private Button btn_accept;
@@ -25,6 +26,7 @@ namespace PanicKitchen.Menu.Presentation
         public TMP_Text TXT_LobbyId => txt_lobbyId;
         public TMP_Text TXT_Status => txt_status;
         public TMP_Text TXT_MemberCount => txt_memberCount;
+        public Image TimeLifeBar => timeLifeBar;
 
         private void Awake()
         {
@@ -45,6 +47,12 @@ namespace PanicKitchen.Menu.Presentation
             if (txt_memberCount == null)
                 txt_memberCount = transform.Find("MemberCount")?.GetComponent<TMP_Text>();
 
+            if (timeLifeBar == null)
+            {
+                timeLifeBar = transform.Find("TimeBar")?.GetComponent<Image>()
+                           ?? transform.Find("TimelifeBar")?.GetComponent<Image>();
+            }
+
             if (btn_accept == null)
             {
                 btn_accept = transform.Find("Btn_Accept (1)")?.GetComponent<Button>()
@@ -56,6 +64,11 @@ namespace PanicKitchen.Menu.Presentation
                 btn_reject = transform.Find("Btn_Reject (1)")?.GetComponent<Button>()
                           ?? transform.Find("Btn_Reject")?.GetComponent<Button>();
             }
+        }
+
+        public void SetTimeLife(float normalizedValue)
+        {
+            if (timeLifeBar != null) timeLifeBar.fillAmount = Mathf.Clamp01(normalizedValue);
         }
 
         public void Bind(LobbyInviteDto data)

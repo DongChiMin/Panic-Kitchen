@@ -10,12 +10,13 @@ namespace PanicKitchen.Menu.Runtime
     {
         [SerializeField] private Transform contentContainer;
         [SerializeField] private GameObject inviteItemPrefab;
+        [SerializeField] private GameObject invitePanelView;
 
         private readonly List<GameObject> _spawnedItems = new();
         private GameObject _templateItem;
 
-        public int NewInviteCount => NotificationData.Instance != null ? NotificationData.Instance.NewInviteCount : 0;
-        public int TotalPendingCount => NotificationData.Instance != null ? NotificationData.Instance.TotalPendingInvites : 0;
+        public int NewInviteCount => LobbyInviteData.Instance != null ? LobbyInviteData.Instance.Invites.Count : 0;
+        public int TotalPendingCount => LobbyInviteData.Instance != null ? LobbyInviteData.Instance.Invites.Count : 0;
         public Transform ContentContainer { get => contentContainer; set => contentContainer = value; }
         public GameObject InviteItemPrefab { get => inviteItemPrefab; set => inviteItemPrefab = value; }
 
@@ -25,15 +26,7 @@ namespace PanicKitchen.Menu.Runtime
         {
             if (contentContainer == null)
             {
-                var notifView = GetComponentInParent<NotificationView>(true);
-                if (notifView != null && notifView.Content_InviteLobby != null)
-                {
-                    contentContainer = notifView.Content_InviteLobby;
-                }
-                else
-                {
-                    contentContainer = transform.Find("Content") ?? transform.Find("Viewport/Content") ?? transform;
-                }
+                contentContainer = transform.Find("Content") ?? transform.Find("Viewport/Content") ?? transform;
             }
 
             SetupTemplateItem();
@@ -41,22 +34,15 @@ namespace PanicKitchen.Menu.Runtime
 
         private void OnEnable()
         {
-            if (NotificationData.Instance != null)
-            {
-                NotificationData.Instance.OnLobbyInvitesUpdated += HandleInvitesUpdated;
-                NotificationData.Instance.OnInviteCountChanged += HandleInviteCountChanged;
-            }
+            LobbyInviteData.Instance.OnInvitesChanged += HandleInvitesUpdated;
 
             RefreshInvites();
         }
 
         private void OnDisable()
         {
-            if (NotificationData.Instance != null)
-            {
-                NotificationData.Instance.OnLobbyInvitesUpdated -= HandleInvitesUpdated;
-                NotificationData.Instance.OnInviteCountChanged -= HandleInviteCountChanged;
-            }
+            if (LobbyInviteData.Instance != null)
+                LobbyInviteData.Instance.OnInvitesChanged -= HandleInvitesUpdated;
 
             ClearSpawnedItems();
         }
@@ -105,9 +91,9 @@ namespace PanicKitchen.Menu.Runtime
         {
             ClearSpawnedItems();
 
-            if (NotificationData.Instance == null) return;
+            if (LobbyInviteData.Instance == null) return;
 
-            var invites = NotificationData.Instance.LobbyInvites;
+            var invites = LobbyInviteData.Instance.Invites;
             if (invites != null)
             {
                 foreach (var inv in invites)
@@ -116,25 +102,18 @@ namespace PanicKitchen.Menu.Runtime
                 }
             }
 
-            OnInviteCountChanged?.Invoke(NotificationData.Instance.NewInviteCount);
+            OnInviteCountChanged?.Invoke(invites.Count);
+            if (invitePanelView != null && invitePanelView != gameObject)
+                invitePanelView.SetActive(invites.Count > 0);
         }
 
         public void MarkAsViewed()
         {
-            if (NotificationData.Instance != null)
-            {
-                NotificationData.Instance.MarkInvitesAsViewed();
-            }
         }
 
         private void HandleInvitesUpdated()
         {
             RefreshInvites();
-        }
-
-        private void HandleInviteCountChanged(int newCount)
-        {
-            OnInviteCountChanged?.Invoke(newCount);
         }
 
         private GameObject SpawnInviteItem(LobbyInviteDto dto)
@@ -165,6 +144,7 @@ namespace PanicKitchen.Menu.Runtime
             {
                 if (item != null)
                 {
+                    item.SetActive(false);
                     Destroy(item);
                 }
             }

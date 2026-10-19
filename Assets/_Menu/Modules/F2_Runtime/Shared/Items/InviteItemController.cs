@@ -2,6 +2,7 @@ using System;
 using UnityEngine;
 using PanicKitchen.Menu.Data;
 using PanicKitchen.Menu.Presentation;
+using PanicKitchen.Menu.Core;
 
 namespace PanicKitchen.Menu.Runtime
 {
@@ -9,6 +10,8 @@ namespace PanicKitchen.Menu.Runtime
     public class InviteItemController : MonoBehaviour
     {
         [SerializeField] private InviteItemView view;
+        [Min(0.1f)] public float TimeLife = 10f;
+        private Coroutine _timeLifeRoutine;
 
         public InviteItemView View => view;
 
@@ -27,10 +30,16 @@ namespace PanicKitchen.Menu.Runtime
 
             if (view.Btn_Accept != null) view.Btn_Accept.onClick.AddListener(HandleAcceptClick);
             if (view.Btn_Reject != null) view.Btn_Reject.onClick.AddListener(HandleRejectClick);
+            StartLifetimeIfReady();
         }
 
         private void OnDisable()
         {
+            if (_timeLifeRoutine != null)
+            {
+                StopCoroutine(_timeLifeRoutine);
+                _timeLifeRoutine = null;
+            }
             if (view == null) return;
 
             if (view.Btn_Accept != null) view.Btn_Accept.onClick.RemoveListener(HandleAcceptClick);
@@ -40,7 +49,19 @@ namespace PanicKitchen.Menu.Runtime
         public void Setup(LobbyInviteDto data)
         {
             if (view == null) view = GetComponent<InviteItemView>();
-            if (view != null) view.Bind(data);
+            if (view == null) return;
+            view.Bind(data);
+            if (_timeLifeRoutine != null) StopCoroutine(_timeLifeRoutine);
+            _timeLifeRoutine = null;
+            StartLifetimeIfReady();
+        }
+
+        private void StartLifetimeIfReady()
+        {
+            if (!isActiveAndEnabled || view == null || view.Data == null || _timeLifeRoutine != null)
+                return;
+
+            _timeLifeRoutine = StartCoroutine(RunTimeLife());
         }
 
         private async void HandleAcceptClick()
@@ -53,12 +74,15 @@ namespace PanicKitchen.Menu.Runtime
             if (view.Btn_Accept != null) view.Btn_Accept.interactable = false;
             if (view.Btn_Reject != null) view.Btn_Reject.interactable = false;
 
-            bool success = await NotificationData.Instance.AcceptLobbyInviteAsync(view.Data, (ok, errorMsg) =>
+            LobbyInviteData.Instance.Remove(view.Data.InviteId);
+            bool success = await LobbyManager.JoinLobbyAsync(view.Data.LobbyCode, (ok, errorMessage) =>
             {
-                if (!ok)
+                if (ok) return;
+                ServerNotificationData.Instance.Add(new ServerNotificationDto
                 {
-                    Debug.LogWarning($"[InviteItemController] Cannot accept invite: {errorMsg}");
-                }
+                    Title = ServerNotificationTitle.FailedToJoinLobby,
+                    Body = string.IsNullOrEmpty(errorMessage) ? "Unable to join this lobby." : errorMessage
+                });
             });
 
             OnAcceptClicked?.Invoke(view);
@@ -68,9 +92,29 @@ namespace PanicKitchen.Menu.Runtime
         {
             if (view == null || view.Data == null) return;
 
-            Debug.Log($"[InviteItemController] Reject clicked for invite {view.Data.InviteId}");
-            NotificationData.Instance.RejectLobbyInvite(view.Data.InviteId);
+            ServerNotificationData.Instance?.Add(new ServerNotificationDto
+            {
+                Title = ServerNotificationTitle.DecliningInvitation,
+                Body = "Your friend declined the invitation"
+            });
+            _ = LobbyInviteData.Instance.RejectAsync(view.Data.InviteId);
             OnRejectClicked?.Invoke(view);
+        }
+
+        private System.Collections.IEnumerator RunTimeLife()
+        {
+            while (view != null && view.Data != null)
+            {
+                float remaining = LobbyInviteData.Instance.GetRemainingSeconds(view.Data);
+                view.SetTimeLife(remaining / TimeLife);
+                if (remaining <= 0f)
+                {
+                    string inviteId = view.Data.InviteId;
+                    _ = LobbyInviteData.Instance.ExpireAsync(inviteId);
+                    yield break;
+                }
+                yield return null;
+            }
         }
     }
 }
