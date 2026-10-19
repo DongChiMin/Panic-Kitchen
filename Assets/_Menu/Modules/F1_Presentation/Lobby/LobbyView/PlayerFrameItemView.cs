@@ -1,0 +1,62 @@
+using System;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace PanicKitchen.Menu.Presentation
+{
+    public sealed class PlayerFrameItemView : MonoBehaviour
+    {
+        [SerializeField] private Button playerButton;
+        [SerializeField] private Image avatarImage;
+        [SerializeField] private TMP_Text playerName;
+
+        private Sprite defaultAvatar;
+        private Sprite runtimeAvatar;
+        public string UserId { get; private set; }
+        public string AvatarUrl { get; private set; }
+        public event Action<string> AvatarRequested;
+
+        public Button PlayerButton => playerButton;
+
+        private void Awake()
+        {
+            if (playerButton == null)
+                playerButton = transform.Find("Btn_PlayerInfo")?.GetComponent<Button>();
+            if (avatarImage == null && playerButton != null)
+                avatarImage = playerButton.GetComponent<Image>();
+            if (playerName == null && playerButton != null)
+                playerName = playerButton.GetComponentInChildren<TMP_Text>(true);
+            if (avatarImage != null)
+                defaultAvatar = avatarImage.sprite;
+        }
+
+        public void SetPlayer(string userId, string name, string avatarUrl, bool occupied, bool isLocal)
+        {
+            UserId = userId;
+            AvatarUrl = avatarUrl;
+            if (playerButton != null)
+                playerButton.gameObject.SetActive(occupied);
+            if (playerName != null)
+            {
+                playerName.text = name;
+                playerName.color = isLocal ? Color.red : Color.black;
+            }
+
+            if (occupied && !string.IsNullOrEmpty(avatarUrl))
+                AvatarRequested?.Invoke(avatarUrl);
+            else
+                SetAvatar(null);
+        }
+
+        public void SetAvatar(Sprite avatar)
+        {
+            if (avatarImage == null) return;
+            if (runtimeAvatar != null && runtimeAvatar != avatar)
+                Destroy(runtimeAvatar);
+            runtimeAvatar = avatar;
+            avatarImage.sprite = avatar != null ? avatar : defaultAvatar;
+            avatarImage.enabled = true;
+        }
+    }
+}

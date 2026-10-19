@@ -18,6 +18,7 @@ namespace PanicKitchen.Menu.Data
         public static bool IsLoggedIn => !string.IsNullOrEmpty(AccessToken);
 
         private static Task<bool> _refreshTask;
+        private static int _sessionGeneration;
 
         private static string GetKey(string key)
         {
@@ -45,6 +46,8 @@ namespace PanicKitchen.Menu.Data
 
         public static void CreateSession(string accessToken, string refreshToken, string userId, string username, string email, string avatarUrl)
         {
+            _sessionGeneration++;
+            _refreshTask = null;
             AccessToken  = accessToken;
             RefreshToken = refreshToken;
             UserId       = userId;
@@ -66,6 +69,7 @@ namespace PanicKitchen.Menu.Data
 
             if (!string.IsNullOrEmpty(encryptedAccess) && !string.IsNullOrEmpty(encryptedRefresh))
             {
+                _sessionGeneration++;
                 AccessToken  = Decrypt(encryptedAccess);
                 RefreshToken = Decrypt(encryptedRefresh);
             }
@@ -79,18 +83,22 @@ namespace PanicKitchen.Menu.Data
             if (string.IsNullOrEmpty(RefreshToken))
                 return false;
 
-            _refreshTask = DoRefreshAsync();
-            bool result = await _refreshTask;
-            _refreshTask = null;
-            return result;
+            var task = DoRefreshAsync(RefreshToken, _sessionGeneration);
+            _refreshTask = task;
+            try { return await task; }
+            finally
+            {
+                if (ReferenceEquals(_refreshTask, task)) _refreshTask = null;
+            }
         }
 
-        private static async Task<bool> DoRefreshAsync()
+        private static async Task<bool> DoRefreshAsync(string refreshToken, int sessionGeneration)
         {
             try
             {
-                var response = await AuthClient.RefreshTokenAsync(RefreshToken);
-                if (response != null && !string.IsNullOrEmpty(response.AccessToken))
+                var response = await AuthClient.RefreshTokenAsync(refreshToken);
+                if (response != null && !string.IsNullOrEmpty(response.AccessToken) &&
+                    sessionGeneration == _sessionGeneration && RefreshToken == refreshToken)
                 {
                     CreateSession(
                         response.AccessToken,
@@ -112,6 +120,7 @@ namespace PanicKitchen.Menu.Data
 
         public static void ClearSession()
         {
+            _sessionGeneration++;
             AccessToken  = null;
             RefreshToken = null;
             UserId       = null;

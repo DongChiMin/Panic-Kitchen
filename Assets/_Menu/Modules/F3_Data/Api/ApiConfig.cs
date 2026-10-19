@@ -43,8 +43,6 @@ namespace PanicKitchen.Menu.Data
             public static string Base    => $"{BaseApiUrl}/lobbies";
             public static string Join    => $"{Base}/join";
             public static string Current => $"{Base}/current";
-            public static string Invite  => $"{Base}/invite";
-            public static string Invites => $"{Base}/invites";
         }
 
         public static class Hubs

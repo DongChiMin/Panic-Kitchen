@@ -13,10 +13,12 @@ namespace GameBackend.API.Controllers;
 public class AccountController : ControllerBase
 {
     private readonly GameDbContext _context;
+    private readonly GameBackend.Application.Interfaces.IRefreshTokenService _refreshTokens;
 
-    public AccountController(GameDbContext context)
+    public AccountController(GameDbContext context, GameBackend.Application.Interfaces.IRefreshTokenService refreshTokens)
     {
         _context = context;
+        _refreshTokens = refreshTokens;
     }
 
     // GET /api/account
@@ -48,8 +50,11 @@ public class AccountController : ControllerBase
         var user = await _context.Users.FirstOrDefaultAsync(u => u.Id == userId);
         if (user == null) return NotFound("User not found");
 
+        await using var transaction = await _context.Database.BeginTransactionAsync();
         user.IsActive = false;
         await _context.SaveChangesAsync();
+        await _refreshTokens.RevokeAllForUserAsync(userId);
+        await transaction.CommitAsync();
 
         return Ok(new { message = "Account deleted successfully" });
     }

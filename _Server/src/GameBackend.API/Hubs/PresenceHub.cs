@@ -1,7 +1,10 @@
 using System;
 using System.Security.Claims;
 using System.Threading.Tasks;
+using System.Linq;
+using GameBackend.Application.DTOs.Lobby;
 using GameBackend.Application.Interfaces;
+using GameBackend.Domain.Enums;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
 
@@ -13,12 +16,14 @@ public class PresenceHub : Hub
 {
     private readonly IPresenceTracker _tracker;
     private readonly ILobbyService _lobbyService;
+    private readonly ILobbyInviteService _lobbyInviteService;
 
     // SignalR Hub cũng dùng Dependency Injection giống hệt Controller
-    public PresenceHub(IPresenceTracker tracker, ILobbyService lobbyService)
+    public PresenceHub(IPresenceTracker tracker, ILobbyService lobbyService, ILobbyInviteService lobbyInviteService)
     {
         _tracker = tracker;
         _lobbyService = lobbyService;
+        _lobbyInviteService = lobbyInviteService;
     }
 
     // Hàm này TỰ ĐỘNG CHẠY khi Unity gọi lệnh Connect thành công
@@ -66,10 +71,24 @@ public class PresenceHub : Hub
         await base.OnDisconnectedAsync(exception);
 
     }
-    public async Task UpdateStatus(GameBackend.Domain.Enums.UserStatus newStatus, string? roomId = null)
+    public async Task UpdateStatus(UserStatus newStatus, string? roomId = null)
     {
         var userId = Context.User?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
         if (userId == null) return;
+
+        if (newStatus == UserStatus.Online)
+        {
+            roomId = null;
+        }
+        else
+        {
+            if (string.IsNullOrWhiteSpace(roomId) || !Guid.TryParse(userId, out var parsedUserId))
+                throw new HubException("A valid lobby is required for this presence status.");
+            var lobby = await _lobbyService.GetLobbyAsync(roomId);
+            var expectedStatus = newStatus == UserStatus.InLobby ? "Pending" : "Playing";
+            if (lobby == null || lobby.Status != expectedStatus || lobby.Members.All(member => member.UserId != parsedUserId))
+                throw new HubException("You are not in a lobby with that status.");
+        }
 
         await _tracker.SetStatus(userId, newStatus);
 
@@ -81,6 +100,76 @@ public class PresenceHub : Hub
         {
             await _tracker.ClearRoom(userId);
         }
-        await Clients.Others.SendAsync("UserStatusChanged", userId, newStatus.ToString());
+        await Clients.Others.SendAsync("UserStatusChanged", userId, (int)newStatus);
+    }
+
+    public async Task<LobbyInviteDto> InvitePlayer(Guid targetUserId, string lobbyCode)
+    {
+        var senderId = GetUserId();
+        if (senderId == null) throw new HubException("Invalid user identity.");
+        var invite = await _lobbyInviteService.CreateAsync(senderId.Value, targetUserId, lobbyCode);
+        await Clients.User(targetUserId.ToString()).SendAsync("ReceiveLobbyInvite", invite);
+        return invite;
+    }
+
+    public Task<IReadOnlyList<LobbyInviteDto>> GetPendingLobbyInvites()
+    {
+        var userId = GetUserId();
+        if (userId == null) throw new HubException("Invalid user identity.");
+        return _lobbyInviteService.GetPendingAsync(userId.Value);
+    }
+
+    public async Task DismissLobbyInvite(string inviteId)
+    {
+        var userId = GetUserId();
+        if (userId == null || !Guid.TryParse(inviteId, out var id)) throw new HubException("Invalid invite.");
+        await _lobbyInviteService.DismissAsync(userId.Value, id);
+    }
+
+    public async Task RejectLobbyInvite(string inviteId)
+    {
+        var userId = GetUserId();
+        if (userId == null || !Guid.TryParse(inviteId, out var id)) throw new HubException("Invalid invite.");
+        var senderId = await _lobbyInviteService.RejectAsync(userId.Value, id);
+        if (senderId.HasValue)
+        {
+            await Clients.User(senderId.Value.ToString()).SendAsync("ReceiveServerNotification", new ServerNotificationDto
+            {
+                Title = ServerNotificationTitle.DecliningInvitation,
+                Body = "Your lobby invitation was declined."
+            });
+        }
+    }
+
+    public async Task SetLobbyReady(string lobbyCode, bool isReady)
+    {
+        var userId = GetUserId();
+        if (userId == null) throw new HubException("Invalid user identity.");
+        await _lobbyService.SetReadyAsync(userId.Value, lobbyCode, isReady);
+    }
+
+    public async Task StartLobbyGame(string lobbyCode)
+    {
+        var userId = GetUserId();
+        if (userId == null) throw new HubException("Invalid user identity.");
+        await _lobbyService.StartGameAsync(userId.Value, lobbyCode);
+        var lobby = await _lobbyService.GetLobbyAsync(lobbyCode);
+        if (lobby != null)
+        {
+            foreach (var member in lobby.Members)
+            {
+                await _tracker.SetStatus(member.UserId.ToString(), UserStatus.InGame);
+                await _tracker.SetRoom(member.UserId.ToString(), lobbyCode);
+                await Clients.Others.SendAsync("UserStatusChanged", member.UserId.ToString(), (int)UserStatus.InGame);
+            }
+            await Clients.Users(lobby.Members.Select(member => member.UserId.ToString()))
+                .SendAsync("LobbyGameStarted", lobbyCode);
+        }
+    }
+
+    private Guid? GetUserId()
+    {
+        var raw = Context.User?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        return Guid.TryParse(raw, out var userId) ? userId : null;
     }
 }

@@ -8,6 +8,7 @@ public class LobbyConfiguration : IEntityTypeConfiguration<Lobby>
 {
     public void Configure(EntityTypeBuilder<Lobby> builder)
     {
+        builder.ToTable(table => table.HasCheckConstraint("CK_Lobbies_MaxPlayers_Four", "\"MaxPlayers\" = 4"));
         builder.HasKey(e => e.Id);
         builder.Property(e => e.Id).HasMaxLength(6).IsRequired();
         builder.Property(e => e.RelayJoinCode).HasMaxLength(50);

@@ -35,17 +35,6 @@ public class LobbyMemberDto
     public DateTime JoinedAt { get; set; }
 }
 
-public class InvitePlayerRequest
-{
-    public Guid TargetUserId { get; set; }
-    public string LobbyCode { get; set; } = string.Empty;
-}
-
-public class RejectLobbyInviteRequest
-{
-    public Guid SenderId { get; set; }
-}
-
 public enum ServerNotificationTitle
 {
     DecliningInvitation,

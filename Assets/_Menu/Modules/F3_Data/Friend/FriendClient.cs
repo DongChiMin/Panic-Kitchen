@@ -7,19 +7,8 @@ using UnityEngine.Networking;
 
 namespace PanicKitchen.Menu.Data
 {
-    public enum FriendRelationship
-    {
-        Stranger,
-        Friend
-    }
-
-    public enum OnlineStatus
-    {
-        Offline,
-        Online,
-        InLobby,
-        InGame
-    }
+    public enum FriendRelationship { Stranger, Friend }
+    public enum OnlineStatus { Offline, Online, InLobby, InGame }
 
     [Serializable]
     public class PlayerSearchResultDto
@@ -27,28 +16,15 @@ namespace PanicKitchen.Menu.Data
         public string UserId;
         public string FullName;
         public string AvatarUrl;
-        public string Relationship; // "Stranger" | "Friend"
-        public string Status;       // "Offline" | "Online" | "InLobby" | "InGame"
+        public string Relationship;
+        public string Status;
         public string CurrentRoomId;
+        public OnlineStatus ParsedStatus => Enum.TryParse(Status, true, out OnlineStatus value) ? value : OnlineStatus.Offline;
     }
 
-    [Serializable]
-    public class PlayerSearchResultListDto
-    {
-        public List<PlayerSearchResultDto> Players;
-    }
-
-    [Serializable]
-    public class FriendActionResponseDto
-    {
-        public string Message;
-    }
-
-    [Serializable]
-    public class SendFriendRequestDto
-    {
-        public string TargetUserId;
-    }
+    [Serializable] public class PlayerSearchResultListDto { public List<PlayerSearchResultDto> Players; }
+    [Serializable] public class FriendActionResponseDto { public string Message; }
+    [Serializable] public class SendFriendRequestDto { public string TargetUserId; }
 
     [Serializable]
     public class FriendRequestDto
@@ -60,173 +36,68 @@ namespace PanicKitchen.Menu.Data
         public string Status;
         public string RequestStatus;
         public string CreateAt;
-
-        // Support camelCase from SignalR / JSON
-        [SerializeField] private string requestId;
-        [SerializeField] private string userId;
-        [SerializeField] private string fullName;
-        [SerializeField] private string avatarUrl;
-        [SerializeField] private string status;
-        [SerializeField] private string requestStatus;
-        [SerializeField] private string createAt;
-
-        public void Normalize()
-        {
-            if (string.IsNullOrEmpty(RequestId) && !string.IsNullOrEmpty(requestId)) RequestId = requestId;
-            if (string.IsNullOrEmpty(UserId) && !string.IsNullOrEmpty(userId)) UserId = userId;
-            if (string.IsNullOrEmpty(FullName) && !string.IsNullOrEmpty(fullName)) FullName = fullName;
-            if (string.IsNullOrEmpty(AvatarUrl) && !string.IsNullOrEmpty(avatarUrl)) AvatarUrl = avatarUrl;
-            if (string.IsNullOrEmpty(Status) && !string.IsNullOrEmpty(status)) Status = status;
-            if (string.IsNullOrEmpty(RequestStatus) && !string.IsNullOrEmpty(requestStatus)) RequestStatus = requestStatus;
-            if (string.IsNullOrEmpty(CreateAt) && !string.IsNullOrEmpty(createAt)) CreateAt = createAt;
-        }
+        public void Normalize() { }
     }
 
-    [Serializable]
-    public class FriendRequestListDto
-    {
-        public List<FriendRequestDto> Requests;
-    }
+    [Serializable] public class FriendRequestListDto { public List<FriendRequestDto> Requests; }
 
-    // ─── FriendClient ─────────────────────────────────────────────────────────
     public static class FriendClient
     {
-        private static string FriendUrl => $"{ApiConfig.BaseServerUrl}/api/friend";
+        private static string FriendUrl => $"{ApiConfig.BaseApiUrl}/friend";
 
-        private static void SetAuthHeader(UnityWebRequest request)
+        public static async Task<List<PlayerSearchResultDto>> GetFriendsAsync() =>
+            await GetListAsync(FriendUrl, raw =>
+                JsonUtility.FromJson<PlayerSearchResultListDto>($"{{\"Players\":{raw}}}")?.Players ?? new List<PlayerSearchResultDto>());
+
+        public static async Task<List<PlayerSearchResultDto>> SearchPlayersAsync(string query) =>
+            await GetListAsync($"{FriendUrl}/search?name={UnityWebRequest.EscapeURL(query ?? string.Empty)}", raw =>
+                JsonUtility.FromJson<PlayerSearchResultListDto>($"{{\"Players\":{raw}}}")?.Players ?? new List<PlayerSearchResultDto>());
+
+        public static async Task<bool> SendFriendRequestAsync(string targetUserId) =>
+            await SendActionAsync(() => JsonRequest($"{FriendUrl}/request", "POST", JsonUtility.ToJson(new SendFriendRequestDto { TargetUserId = targetUserId })), "SendFriendRequest");
+
+        public static async Task<bool> RemoveFriendAsync(string targetUserId) =>
+            await SendActionAsync(() => UnityWebRequest.Delete($"{FriendUrl}/{targetUserId}"), "RemoveFriend");
+
+        public static async Task<List<FriendRequestDto>> GetFriendRequestsAsync() =>
+            await GetListAsync($"{FriendUrl}/request", raw =>
+                JsonUtility.FromJson<FriendRequestListDto>($"{{\"Requests\":{raw}}}")?.Requests ?? new List<FriendRequestDto>());
+
+        public static async Task<bool> AcceptFriendRequestAsync(string requestId) =>
+            await SendActionAsync(() => JsonRequest($"{FriendUrl}/request/{requestId}/accept", "POST"), "AcceptFriendRequest");
+
+        public static async Task<bool> RejectFriendRequestAsync(string requestId) =>
+            await SendActionAsync(() => JsonRequest($"{FriendUrl}/request/{requestId}/reject", "POST"), "RejectFriendRequest");
+
+        private static async Task<List<T>> GetListAsync<T>(string url, Func<string, List<T>> parse)
         {
-            string token = UserSession.AccessToken;
-            if (!string.IsNullOrEmpty(token))
-                request.SetRequestHeader("Authorization", $"Bearer {token}");
-        }
-
-        public static async Task<List<PlayerSearchResultDto>> GetFriendsAsync()
-        {
-            using var request = UnityWebRequest.Get($"{FriendUrl}");
-            SetAuthHeader(request);
-
-            var op = request.SendWebRequest();
-            while (!op.isDone) await Task.Yield();
-
-            if (request.result == UnityWebRequest.Result.Success)
+            try
             {
-                string json = $"{{\"Players\":{request.downloadHandler.text}}}";
-                var result = JsonUtility.FromJson<PlayerSearchResultListDto>(json);
-                return result?.Players ?? new List<PlayerSearchResultDto>();
+                var raw = await ApiHttpClient.SendAsync(() => UnityWebRequest.Get(url));
+                return parse(raw) ?? new List<T>();
             }
-
-            if (request.responseCode == 401)
+            catch (Exception ex)
             {
-                bool refreshed = await UserSession.TryRefreshAsync();
-                if (refreshed) return await GetFriendsAsync();
+                Debug.LogError($"[FriendClient] Request failed: {ex.Message}");
+                return new List<T>();
             }
-
-            Debug.LogError($"[FriendClient] GetFriends Error: {request.error} - {request.downloadHandler.text}");
-            return new List<PlayerSearchResultDto>();
         }
 
-        public static async Task<List<PlayerSearchResultDto>> SearchPlayersAsync(string query)
+        private static UnityWebRequest JsonRequest(string url, string method, string json = null)
         {
-            string encodedQuery = UnityWebRequest.EscapeURL(query ?? "");
-            using var request = UnityWebRequest.Get($"{FriendUrl}/search?name={encodedQuery}");
-            SetAuthHeader(request);
-
-            var op = request.SendWebRequest();
-            while (!op.isDone) await Task.Yield();
-
-            if (request.result == UnityWebRequest.Result.Success)
+            var request = new UnityWebRequest(url, method) { downloadHandler = new DownloadHandlerBuffer() };
+            if (json != null)
             {
-                // Wrap để JsonUtility đọc được root-level array
-                string json = $"{{\"Players\":{request.downloadHandler.text}}}";
-                var result = JsonUtility.FromJson<PlayerSearchResultListDto>(json);
-                return result?.Players ?? new List<PlayerSearchResultDto>();
+                request.uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(json));
+                request.SetRequestHeader("Content-Type", "application/json");
             }
-
-            Debug.LogError($"[FriendClient] SearchPlayers Error: {request.error} - {request.downloadHandler.text}");
-            return new List<PlayerSearchResultDto>();
+            return request;
         }
 
-        public static async Task<bool> SendFriendRequestAsync(string targetUserId)
+        private static async Task<bool> SendActionAsync(Func<UnityWebRequest> factory, string action)
         {
-            string json = JsonUtility.ToJson(new SendFriendRequestDto { TargetUserId = targetUserId });
-            using var request = new UnityWebRequest($"{FriendUrl}/request", "POST");
-            byte[] body = Encoding.UTF8.GetBytes(json);
-            request.uploadHandler = new UploadHandlerRaw(body);
-            request.downloadHandler = new DownloadHandlerBuffer();
-            request.SetRequestHeader("Content-Type", "application/json");
-            SetAuthHeader(request);
-
-            var op = request.SendWebRequest();
-            while (!op.isDone) await Task.Yield();
-
-            if (request.result == UnityWebRequest.Result.Success) return true;
-
-            Debug.LogError($"[FriendClient] SendFriendRequest Error: {request.error} - {request.downloadHandler.text}");
-            return false;
-        }
-
-        public static async Task<bool> RemoveFriendAsync(string targetUserId)
-        {
-            using var request = new UnityWebRequest($"{FriendUrl}/{targetUserId}", "DELETE");
-            request.downloadHandler = new DownloadHandlerBuffer();
-            SetAuthHeader(request);
-
-            var op = request.SendWebRequest();
-            while (!op.isDone) await Task.Yield();
-
-            if (request.result == UnityWebRequest.Result.Success) return true;
-
-            Debug.LogError($"[FriendClient] RemoveFriend Error: {request.error} - {request.downloadHandler.text}");
-            return false;
-        }
-
-        public static async Task<List<FriendRequestDto>> GetFriendRequestsAsync()
-        {
-            using var request = UnityWebRequest.Get($"{FriendUrl}/request");
-            SetAuthHeader(request);
-
-            var op = request.SendWebRequest();
-            while (!op.isDone) await Task.Yield();
-
-            if (request.result == UnityWebRequest.Result.Success)
-            {
-                string json = $"{{\"Requests\":{request.downloadHandler.text}}}";
-                var result = JsonUtility.FromJson<FriendRequestListDto>(json);
-                return result?.Requests ?? new List<FriendRequestDto>();
-            }
-
-            Debug.LogError($"[FriendClient] GetFriendRequests Error: {request.error} - {request.downloadHandler.text}");
-            return new List<FriendRequestDto>();
-        }
-
-        public static async Task<bool> AcceptFriendRequestAsync(string requestId)
-        {
-            using var request = new UnityWebRequest($"{FriendUrl}/request/{requestId}/accept", "POST");
-            request.downloadHandler = new DownloadHandlerBuffer();
-            SetAuthHeader(request);
-
-            var op = request.SendWebRequest();
-            while (!op.isDone) await Task.Yield();
-
-            if (request.result == UnityWebRequest.Result.Success) return true;
-
-            Debug.LogError($"[FriendClient] AcceptFriendRequest Error: {request.error} - {request.downloadHandler.text}");
-            return false;
-        }
-
-        public static async Task<bool> RejectFriendRequestAsync(string requestId)
-        {
-            using var request = new UnityWebRequest($"{FriendUrl}/request/{requestId}/reject", "POST");
-            request.downloadHandler = new DownloadHandlerBuffer();
-            SetAuthHeader(request);
-
-            var op = request.SendWebRequest();
-            while (!op.isDone) await Task.Yield();
-
-            if (request.result == UnityWebRequest.Result.Success) return true;
-
-            Debug.LogError($"[FriendClient] RejectFriendRequest Error: {request.error} - {request.downloadHandler.text}");
-            return false;
+            try { await ApiHttpClient.SendAsync(factory); return true; }
+            catch (Exception ex) { Debug.LogError($"[FriendClient] {action} failed: {ex.Message}"); return false; }
         }
     }
 }

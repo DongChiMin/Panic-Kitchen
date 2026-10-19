@@ -56,10 +56,7 @@ public static class ApiRoutes
         public const string Close     = "{code}/close";
         public const string Heartbeat = "{code}/heartbeat";
         public const string Map       = "{code}/map";
-        public const string Start     = "{code}/start";
         public const string Get       = "{code}";
         public const string Current   = "current";
-        public const string Invite    = "invite";
-        public const string Invites   = "invites";
     }
 }

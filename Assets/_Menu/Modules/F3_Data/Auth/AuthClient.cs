@@ -79,29 +79,14 @@ namespace PanicKitchen.Menu.Data
 
         private static async Task<T> PostAsync<T>(string url, string json) where T : class
         {
-            using var request = new UnityWebRequest(url, "POST");
-            request.uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(json));
-            request.downloadHandler = new DownloadHandlerBuffer();
-            request.SetRequestHeader("Content-Type", "application/json");
-
-            var operation = request.SendWebRequest();
-            while (!operation.isDone)
-                await Task.Yield();
-
-            if (request.result == UnityWebRequest.Result.Success)
-                return JsonUtility.FromJson<T>(request.downloadHandler.text);
-
-            // Nếu có lỗi, bóc tách chuỗi JSON trả về để lấy "message"
-            string errorMsg = request.error;
-            try
+            return await ApiHttpClient.SendJsonAsync<T>(() =>
             {
-                var errorDto = JsonUtility.FromJson<ErrorResponseDto>(request.downloadHandler.text);
-                if (errorDto != null && !string.IsNullOrEmpty(errorDto.message))
-                    errorMsg = errorDto.message;
-            }
-            catch { }
-
-            throw new Exception(errorMsg);
+                var request = new UnityWebRequest(url, "POST");
+                request.uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(json));
+                request.downloadHandler = new DownloadHandlerBuffer();
+                request.SetRequestHeader("Content-Type", "application/json");
+                return request;
+            }, authenticated: false, refreshOnUnauthorized: false);
         }
     }
 }

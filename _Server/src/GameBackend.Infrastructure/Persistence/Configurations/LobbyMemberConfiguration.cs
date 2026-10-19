@@ -15,6 +15,8 @@ public class LobbyMemberConfiguration : IEntityTypeConfiguration<LobbyMember>
 
         // Ràng buộc mỗi user chỉ xuất hiện 1 lần trong 1 phiên phòng
         builder.HasIndex(e => new { e.LobbyId, e.SessionId, e.UserId }).IsUnique();
+        builder.HasIndex(e => new { e.LobbyId, e.UserId }).IsUnique();
+        builder.HasIndex(e => e.UserId).HasDatabaseName("IX_LobbyMembers_UserId_Unique").IsUnique();
 
         builder.HasOne(e => e.Lobby)
                .WithMany(l => l.Members)

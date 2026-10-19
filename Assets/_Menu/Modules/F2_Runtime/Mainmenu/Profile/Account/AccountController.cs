@@ -1,0 +1,110 @@
+using UnityEngine;
+using PanicKitchen.Menu.Data;
+using PanicKitchen.Menu.Presentation;
+using PanicKitchen.Menu.Core;
+namespace PanicKitchen.Menu.Runtime
+{
+    public class AccountController : MonoBehaviour
+    {
+        [SerializeField] private AccountView view;
+        [SerializeField] private MenuPanelEvent accountPanelEvent;
+        [SerializeField] private MenuPanelEvent menuPanelEvent;
+        [SerializeField] private MenuPanelEvent deleteAccountPanelEvent;
+        [SerializeField] private MenuPanelEvent changePasswordPanelEvent;
+        [SerializeField] private MenuPanelEvent loginPanelEvent;
+        private DeleteAccountView deleteAccountView;
+        private ChangePasswordView changePasswordView;
+
+        private void Awake()
+        {
+            if (view == null) view = GetComponent<AccountView>();
+            deleteAccountView = GetComponentInChildren<DeleteAccountView>(true);
+            changePasswordView = GetComponentInChildren<ChangePasswordView>(true);
+        }
+
+        private void OnEnable()
+        {
+            view?.SetChangePasswordAvailable(false);
+            if (view != null)
+            {
+                view.BTN_Logout.onClick.AddListener(OnLogoutClicked);
+                view.BTN_Copy.onClick.AddListener(OnCopyUserIdClicked);
+                view.BTN_DeleteAccount.onClick.AddListener(OnDeleteAccountClicked);
+                if (view.BTN_ChangePassword != null)
+                    view.BTN_ChangePassword.onClick.AddListener(OnChangePasswordClicked);
+                view.BTN_Back.onClick.AddListener(OnBackClicked);
+            }
+
+            LoadAccountInfoAsync();
+        }
+
+        private void OnDisable()
+        {
+            if (deleteAccountView != null) deleteAccountView.gameObject.SetActive(false);
+            if (changePasswordView != null) changePasswordView.gameObject.SetActive(false);
+            if (view != null)
+            {
+                view.BTN_Logout.onClick.RemoveListener(OnLogoutClicked);
+                view.BTN_Copy.onClick.RemoveListener(OnCopyUserIdClicked);
+                view.BTN_DeleteAccount.onClick.RemoveListener(OnDeleteAccountClicked);
+                if (view.BTN_ChangePassword != null)
+                    view.BTN_ChangePassword.onClick.RemoveListener(OnChangePasswordClicked);
+                view.BTN_Back.onClick.RemoveListener(OnBackClicked);
+            }
+        }
+
+        private void OnBackClicked()
+        {
+            accountPanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Close, onComplete: () => menuPanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Open))));
+        }
+
+        private async void LoadAccountInfoAsync()
+        {
+            var accountInfo = await AccountClient.GetAccountAsync();
+            if (accountInfo != null && view != null)
+            {
+                view.SetEmail(accountInfo.Email);
+                view.SetUserId(accountInfo.Id);
+                view.SetChangePasswordAvailable(accountInfo.HasPassword);
+            }
+        }
+
+        private void OnCopyUserIdClicked()
+        {
+            if (view != null && view.TXT_UserID != null)
+            {
+                GUIUtility.systemCopyBuffer = view.TXT_UserID.text;
+                Debug.Log("User ID copied to clipboard!");
+            }
+        }
+
+        private void OnDeleteAccountClicked()
+        {
+            if (deleteAccountView == null)
+            {
+                Debug.LogError("AccountController has no DeleteAccountView child.", this);
+                return;
+            }
+            deleteAccountView.gameObject.SetActive(true);
+            deleteAccountPanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Open));
+        }
+
+        private void OnChangePasswordClicked()
+        {
+            if (changePasswordView == null)
+            {
+                Debug.LogError("AccountController has no ChangePasswordView child.", this);
+                return;
+            }
+            changePasswordView.gameObject.SetActive(true);
+            changePasswordPanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Open));
+        }
+
+        private void OnLogoutClicked()
+        {
+            UserSession.ClearSession();
+            accountPanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Close, onComplete: () => loginPanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Open))));
+        }
+    }
+
+}

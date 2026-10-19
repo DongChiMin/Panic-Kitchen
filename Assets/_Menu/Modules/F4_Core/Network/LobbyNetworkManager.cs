@@ -69,6 +69,7 @@ namespace PanicKitchen.Menu.Core
         private readonly Dictionary<ulong, NetworkObject> _spawnedPlayerObjects = new Dictionary<ulong, NetworkObject>();
         private Transform[] _spawnPoints;
         private bool _callbacksBound = false;
+        private bool _intentionalShutdown;
 
         public IReadOnlyList<PlayerLobbyState> LobbyPlayers => _lobbyPlayers;
         public bool IsHost => NetworkManager.Singleton != null && NetworkManager.Singleton.IsHost;
@@ -113,6 +114,8 @@ namespace PanicKitchen.Menu.Core
         public void StartHost(Allocation allocation)
         {
             if (NetworkManager.Singleton == null) return;
+            _intentionalShutdown = false;
+            ServerNotificationData.Instance?.ResetHostDisconnect();
             SilenceNetworkLogs();
 
             var transport = NetworkManager.Singleton.GetComponent<UnityTransport>();
@@ -150,6 +153,8 @@ namespace PanicKitchen.Menu.Core
         public void StartClient(JoinAllocation joinAllocation)
         {
             if (NetworkManager.Singleton == null) return;
+            _intentionalShutdown = false;
+            ServerNotificationData.Instance?.ResetHostDisconnect();
             SilenceNetworkLogs();
 
             var transport = NetworkManager.Singleton.GetComponent<UnityTransport>();
@@ -172,6 +177,7 @@ namespace PanicKitchen.Menu.Core
 
         public void Shutdown()
         {
+            _intentionalShutdown = true;
             UnbindNetworkCallbacks();
             DespawnAllPlayers();
 
@@ -261,13 +267,19 @@ namespace PanicKitchen.Menu.Core
                 _lobbyPlayers.RemoveAll(p => p.ClientId == clientId);
                 BroadcastLobbyState();
             }
-            else if (NetworkManager.Singleton != null && (clientId == NetworkManager.Singleton.LocalClientId || clientId == NetworkManager.ServerClientId))
+            else if (!_intentionalShutdown && NetworkManager.Singleton != null &&
+                     (clientId == NetworkManager.Singleton.LocalClientId || clientId == NetworkManager.ServerClientId))
             {
                 OnDisconnected?.Invoke();
             }
         }
 
-        private void OnTransportFailure() => OnDisconnected?.Invoke();
+        public void PrepareForShutdown() => _intentionalShutdown = true;
+
+        private void OnTransportFailure()
+        {
+            if (!_intentionalShutdown) OnDisconnected?.Invoke();
+        }
         public void SendReadyState(bool isReady)
         {
             if (NetworkManager.Singleton == null) return;

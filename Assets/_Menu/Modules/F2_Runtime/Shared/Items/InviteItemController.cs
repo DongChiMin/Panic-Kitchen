@@ -10,7 +10,7 @@ namespace PanicKitchen.Menu.Runtime
     public class InviteItemController : MonoBehaviour
     {
         [SerializeField] private InviteItemView view;
-        [Min(0.1f)] public float TimeLife = 10f;
+        [Min(0.1f)] public float TimeLife = LobbyInviteData.InviteLifetimeSeconds;
         private Coroutine _timeLifeRoutine;
 
         public InviteItemView View => view;
@@ -74,7 +74,6 @@ namespace PanicKitchen.Menu.Runtime
             if (view.Btn_Accept != null) view.Btn_Accept.interactable = false;
             if (view.Btn_Reject != null) view.Btn_Reject.interactable = false;
 
-            LobbyInviteData.Instance.Remove(view.Data.InviteId);
             bool success = await LobbyManager.JoinLobbyAsync(view.Data.LobbyCode, (ok, errorMessage) =>
             {
                 if (ok) return;
@@ -85,6 +84,18 @@ namespace PanicKitchen.Menu.Runtime
                 });
             });
 
+            if (success)
+            {
+                LobbyInviteData.Instance.Remove(view.Data.InviteId);
+                var hub = MenuRealtimeData.Instance?.HubClient;
+                if (hub != null) await hub.DismissLobbyInviteAsync(view.Data.InviteId);
+            }
+            else
+            {
+                if (view.Btn_Accept != null) view.Btn_Accept.interactable = true;
+                if (view.Btn_Reject != null) view.Btn_Reject.interactable = true;
+            }
+
             OnAcceptClicked?.Invoke(view);
         }
 
@@ -92,11 +103,6 @@ namespace PanicKitchen.Menu.Runtime
         {
             if (view == null || view.Data == null) return;
 
-            ServerNotificationData.Instance?.Add(new ServerNotificationDto
-            {
-                Title = ServerNotificationTitle.DecliningInvitation,
-                Body = "Your friend declined the invitation"
-            });
             _ = LobbyInviteData.Instance.RejectAsync(view.Data.InviteId);
             OnRejectClicked?.Invoke(view);
         }

@@ -47,18 +47,16 @@ namespace PanicKitchen.Menu.Presentation
 
             if (txt_Status != null)
             {
-                txt_Status.text = data.Status;
-                switch (data.Status)
+                txt_Status.text = data.ParsedStatus == OnlineStatus.InLobby ? "In Lobby" : data.ParsedStatus.ToString();
+                switch (data.ParsedStatus)
                 {
-                    case "Online": 
+                    case OnlineStatus.Online:
                         txt_Status.color = Color.green; break;
-                    case "Offline":
+                    case OnlineStatus.Offline:
                         txt_Status.color = Color.red; break;
-                    case "In Lobby":
-                    case "InLobby":
+                    case OnlineStatus.InLobby:
                         txt_Status.color = Color.purple; break;
-                    case "Playing":
-                    case "InGame":
+                    case OnlineStatus.InGame:
                         txt_Status.color = Color.blue; break;
                     default:
                         txt_Status.color = Color.white;
@@ -85,7 +83,7 @@ namespace PanicKitchen.Menu.Presentation
                     if (btn_UnFriend != null) btn_UnFriend.gameObject.SetActive(true);
                     if (btn_JoinLobby != null) 
                     {
-                        bool canJoin = Data != null && (Data.Status == "In Lobby" || Data.Status == "InLobby");
+                        bool canJoin = Data != null && Data.ParsedStatus == OnlineStatus.InLobby;
                         btn_JoinLobby.gameObject.SetActive(canJoin);
                     }
                     break;

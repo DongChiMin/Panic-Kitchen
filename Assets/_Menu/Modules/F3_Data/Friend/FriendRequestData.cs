@@ -1,0 +1,142 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Threading.Tasks;
+using PanicKitchen.Core;
+using UnityEngine;
+
+namespace PanicKitchen.Menu.Data
+{
+    public class FriendRequestData : Singleton<FriendRequestData>
+    {
+        private readonly List<FriendRequestDto> _requests = new();
+        private int _newRequestCount;
+
+        public IReadOnlyList<FriendRequestDto> Requests => _requests;
+        public int NewRequestCount => _newRequestCount;
+        public event Action OnRequestsChanged;
+        public event Action<int> OnNewRequestCountChanged;
+
+        protected override void Awake()
+        {
+            base.Awake();
+            if (Singleton<FriendRequestData>.Instance == this)
+            {
+                transform.SetParent(null);
+                DontDestroyOnLoad(gameObject);
+                MenuRealtimeData.EnsureInstance();
+            }
+        }
+
+        public static FriendRequestData EnsureInstance()
+        {
+            if (Singleton<FriendRequestData>.Instance != null) return Singleton<FriendRequestData>.Instance;
+            var existing = FindAnyObjectByType<FriendRequestData>(FindObjectsInactive.Include);
+            if (existing != null) return existing;
+            if (!Application.isPlaying) return null;
+            return new GameObject(nameof(FriendRequestData)).AddComponent<FriendRequestData>();
+        }
+
+        public new static FriendRequestData Instance => EnsureInstance();
+
+        public async Task RefreshAsync()
+        {
+            var requests = await FriendClient.GetFriendRequestsAsync();
+            _requests.Clear();
+            _newRequestCount = 0;
+
+            DateTime lastViewed = GetLastViewedTime();
+            foreach (var request in requests)
+            {
+                if (request == null) continue;
+                request.Normalize();
+                _requests.Add(request);
+                if (IsPending(request) && IsNewerThanLastViewed(request, lastViewed)) _newRequestCount++;
+            }
+
+            NotifyChanged();
+        }
+
+        public void AddRealtime(FriendRequestDto request)
+        {
+            if (request == null) return;
+            request.Normalize();
+            if (string.IsNullOrEmpty(request.RequestId)) return;
+
+            int index = _requests.FindIndex(item => item.RequestId == request.RequestId);
+            if (index >= 0) _requests[index] = request;
+            else
+            {
+                _requests.Insert(0, request);
+                if (IsPending(request)) _newRequestCount++;
+            }
+            NotifyChanged();
+        }
+
+        public void MarkAsViewed()
+        {
+            if (_newRequestCount == 0) return;
+            PlayerPrefs.SetString(GetLastViewedKey(), DateTime.UtcNow.ToString("o"));
+            PlayerPrefs.Save();
+            _newRequestCount = 0;
+            OnNewRequestCountChanged?.Invoke(_newRequestCount);
+        }
+
+        public async Task<bool> AcceptAsync(string requestId)
+        {
+            bool success = await FriendClient.AcceptFriendRequestAsync(requestId);
+            if (success) UpdateRequestStatus(requestId, "Accepted");
+            return success;
+        }
+
+        public async Task<bool> RejectAsync(string requestId)
+        {
+            bool success = await FriendClient.RejectFriendRequestAsync(requestId);
+            if (success) UpdateRequestStatus(requestId, "Rejected");
+            return success;
+        }
+
+        public Task<bool> SendAsync(string targetUserId) => FriendClient.SendFriendRequestAsync(targetUserId);
+
+        public Task<bool> RemoveFriendAsync(string targetUserId) => FriendClient.RemoveFriendAsync(targetUserId);
+
+        public void Clear()
+        {
+            _requests.Clear();
+            _newRequestCount = 0;
+            NotifyChanged();
+        }
+
+        private void UpdateRequestStatus(string requestId, string status)
+        {
+            var request = _requests.Find(item => item.RequestId == requestId);
+            if (request == null) return;
+            bool wasPending = IsPending(request);
+            request.RequestStatus = status;
+            if (wasPending && _newRequestCount > 0) _newRequestCount--;
+            NotifyChanged();
+        }
+
+        private void NotifyChanged()
+        {
+            OnRequestsChanged?.Invoke();
+            OnNewRequestCountChanged?.Invoke(_newRequestCount);
+        }
+
+        private static bool IsPending(FriendRequestDto request) =>
+            string.Equals(request.RequestStatus, "Pending", StringComparison.OrdinalIgnoreCase);
+
+        private static bool IsNewerThanLastViewed(FriendRequestDto request, DateTime lastViewed) =>
+            DateTime.TryParse(request.CreateAt, null, DateTimeStyles.RoundtripKind, out DateTime createdAt) && createdAt > lastViewed;
+
+        private static string GetLastViewedKey() => $"FR_LastViewed_{UserSession.UserId ?? "default"}";
+
+        private static DateTime GetLastViewedTime()
+        {
+            return DateTime.TryParse(PlayerPrefs.GetString(GetLastViewedKey(), string.Empty), null,
+                DateTimeStyles.RoundtripKind, out DateTime result)
+                ? result
+                : DateTime.MinValue;
+        }
+    }
+}
