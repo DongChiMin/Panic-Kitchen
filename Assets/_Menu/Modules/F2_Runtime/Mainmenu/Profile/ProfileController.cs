@@ -30,10 +30,12 @@ namespace PanicKitchen.Menu.Runtime
             {
                 view.BTN_Edit.onClick.AddListener(OnEditClicked);
                 view.BTN_SetAvatar.onClick.AddListener(OnEditAvatarClicked);
-                view.BTN_Account.onClick.AddListener(OnAccountClicked);
+                if (view.BTN_Account != null)
+                    view.BTN_Account.onClick.AddListener(OnAccountClicked);
                 if (view.BTN_Back != null) view.BTN_Back.onClick.AddListener(OnBackClicked);
                 if (view.BTN_Action != null) view.BTN_Action.onClick.AddListener(OnActionClicked);
-                if (view.BTN_Invite != null) view.BTN_Invite.onClick.AddListener(OnInviteClicked);
+                if (view.BTN_Invite != null)
+                    view.BTN_Invite.onClick.AddListener(OnInviteClicked);
             }
             _isEditMode = false;
             LoadProfileAsync();
@@ -45,7 +47,7 @@ namespace PanicKitchen.Menu.Runtime
             {
                 view.BTN_Edit.onClick.RemoveListener(OnEditClicked);
                 view.BTN_SetAvatar.onClick.RemoveListener(OnEditAvatarClicked);
-                view.BTN_Account.onClick.RemoveListener(OnAccountClicked);
+                if (view.BTN_Account != null) view.BTN_Account.onClick.RemoveListener(OnAccountClicked);
                 if (view.BTN_Back != null) view.BTN_Back.onClick.RemoveListener(OnBackClicked);
                 if (view.BTN_Action != null) view.BTN_Action.onClick.RemoveListener(OnActionClicked);
                 if (view.BTN_Invite != null) view.BTN_Invite.onClick.RemoveListener(OnInviteClicked);
@@ -83,6 +85,10 @@ namespace PanicKitchen.Menu.Runtime
             
             view.USER_ModeButton.SetActive(isOwnProfile);
             view.OTHER_ModeButton.SetActive(!isOwnProfile);
+            if (view.BTN_Account != null)
+                view.BTN_Account.gameObject.SetActive(!IsFromLobby);
+            if (view.BTN_Invite != null)
+                view.BTN_Invite.gameObject.SetActive(IsFromLobby && !isOwnProfile);
             
             view.VIEW_Mode.SetActive(!_isEditMode);
             view.EDIT_Mode.SetActive(_isEditMode);

@@ -9,7 +9,7 @@ namespace PanicKitchen.Menu.Core
         [Header("Scene Names")]
         [SerializeField] private string mainMenuScene = "MainMenu_Scene";
         [SerializeField] private string lobbyScene    = "Lobby_Scene";
-        [SerializeField] private string gameplayScene = "GamePlay_Scene";
+        [SerializeField] private string gameplayScene = "Gameplay";
 
         [Header("Characters")]
         [Tooltip("Kéo thả các file PlayerData (ScriptableObject) vào đây")]
@@ -32,6 +32,13 @@ namespace PanicKitchen.Menu.Core
 
         public void GoToGameplay()
         {
+            if (PanicKitchen.Menu.Data.LobbyData.Instance != null &&
+                !string.IsNullOrEmpty(PanicKitchen.Menu.Data.LobbyData.Instance.SelectedMap))
+            {
+                DongChiMin.Shared.GameplaySessionData.SetSelectedLevel(
+                    PanicKitchen.Menu.Data.LobbyData.Instance.SelectedMap);
+            }
+
             if (Unity.Netcode.NetworkManager.Singleton != null && Unity.Netcode.NetworkManager.Singleton.IsServer)
             {
                 // Host dùng Netcode SceneManager → tự động kéo tất cả client chuyển scene theo

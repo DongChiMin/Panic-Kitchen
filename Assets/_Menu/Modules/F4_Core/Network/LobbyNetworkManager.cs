@@ -147,6 +147,51 @@ namespace PanicKitchen.Menu.Core
             BroadcastLobbyState();
         }
 
+        public void StartOfflineHost()
+        {
+            if (NetworkManager.Singleton == null) return;
+            SilenceNetworkLogs();
+
+            var transport = NetworkManager.Singleton.GetComponent<UnityTransport>();
+            if (transport != null)
+            {
+                transport.SetConnectionData("127.0.0.1", 7777);
+            }
+
+            if (NetworkManager.Singleton.NetworkConfig != null)
+                NetworkManager.Singleton.NetworkConfig.ConnectionApproval = true;
+            NetworkManager.Singleton.ConnectionApprovalCallback = ApprovalCheck;
+
+            BindEventCallbacks();
+
+            if (!NetworkManager.Singleton.IsListening)
+            {
+                bool started = NetworkManager.Singleton.StartHost();
+                if (!started)
+                {
+                    Debug.LogError("[LobbyNetworkManager] StartOfflineHost failed.");
+                    return;
+                }
+            }
+
+            BindMessageHandlers();
+
+            if (_lobbyPlayers.Find(p => p.ClientId == NetworkManager.Singleton.LocalClientId) == null)
+            {
+                _lobbyPlayers.Add(new PlayerLobbyState
+                {
+                    ClientId       = NetworkManager.Singleton.LocalClientId,
+                    IsReady        = false,
+                    CharacterIndex = DongChiMin.Shared.CharacterSessionData.LocalCharacterIndex,
+                    PlayerName     = !string.IsNullOrEmpty(UserSession.Username) ? UserSession.Username : "Host",
+                    AvatarUrl      = UserSession.AvatarUrl ?? string.Empty
+                });
+            }
+
+            SpawnPlayerForClient(NetworkManager.Singleton.LocalClientId, 0);
+            BroadcastLobbyState();
+        }
+
         public void StartClient(JoinAllocation joinAllocation)
         {
             if (NetworkManager.Singleton == null) return;
@@ -187,6 +232,7 @@ namespace PanicKitchen.Menu.Core
         private const byte MSG_SYNC_PLAYERS_SERVER_TO_CLIENT = 2;
         private const byte MSG_START_GAME                    = 3;
         private const byte MSG_PLAYER_INFO_CLIENT_TO_SERVER  = 4;
+        private const byte MSG_CHARACTER_SELECT_CLIENT_TO_SERVER = 5;
 
         private void BindEventCallbacks()
         {
@@ -204,6 +250,7 @@ namespace PanicKitchen.Menu.Core
             NetworkManager.Singleton.CustomMessagingManager.RegisterNamedMessageHandler(nameof(MSG_SYNC_PLAYERS_SERVER_TO_CLIENT), OnReceiveSyncFromServer);
             NetworkManager.Singleton.CustomMessagingManager.RegisterNamedMessageHandler(nameof(MSG_START_GAME),                    OnReceiveStartGameFromServer);
             NetworkManager.Singleton.CustomMessagingManager.RegisterNamedMessageHandler(nameof(MSG_PLAYER_INFO_CLIENT_TO_SERVER),  OnReceivePlayerInfoFromClient);
+            NetworkManager.Singleton.CustomMessagingManager.RegisterNamedMessageHandler(nameof(MSG_CHARACTER_SELECT_CLIENT_TO_SERVER), OnReceiveCharacterSelectFromClient);
         }
 
         private void UnbindNetworkCallbacks()
@@ -220,6 +267,7 @@ namespace PanicKitchen.Menu.Core
                 NetworkManager.Singleton.CustomMessagingManager.UnregisterNamedMessageHandler(nameof(MSG_SYNC_PLAYERS_SERVER_TO_CLIENT));
                 NetworkManager.Singleton.CustomMessagingManager.UnregisterNamedMessageHandler(nameof(MSG_START_GAME));
                 NetworkManager.Singleton.CustomMessagingManager.UnregisterNamedMessageHandler(nameof(MSG_PLAYER_INFO_CLIENT_TO_SERVER));
+                NetworkManager.Singleton.CustomMessagingManager.UnregisterNamedMessageHandler(nameof(MSG_CHARACTER_SELECT_CLIENT_TO_SERVER));
             }
         }
 
@@ -314,10 +362,37 @@ namespace PanicKitchen.Menu.Core
             }
         }
 
-        public void NotifyStartGame()
+        public void SendCharacterSelect(int characterIndex)
+        {
+            DongChiMin.Shared.CharacterSessionData.LocalCharacterIndex = characterIndex;
+            if (NetworkManager.Singleton == null) return;
+
+            if (NetworkManager.Singleton.IsServer)
+            {
+                var p = _lobbyPlayers.Find(x => x.ClientId == NetworkManager.Singleton.LocalClientId);
+                if (p != null)
+                {
+                    p.CharacterIndex = characterIndex;
+                    DongChiMin.Shared.CharacterSessionData.SetCharacter(p.ClientId, characterIndex);
+                    BroadcastLobbyState();
+                }
+            }
+            else
+            {
+                if (NetworkManager.Singleton.CustomMessagingManager == null || !NetworkManager.Singleton.IsConnectedClient)
+                    return;
+
+                using FastBufferWriter writer = new FastBufferWriter(4, Allocator.Temp);
+                writer.WriteValueSafe(characterIndex);
+                NetworkManager.Singleton.CustomMessagingManager.SendNamedMessage(nameof(MSG_CHARACTER_SELECT_CLIENT_TO_SERVER), NetworkManager.ServerClientId, writer);
+            }
+        }
+
+        public void NotifyStartGame(string selectedLevel)
         {
             if (!NetworkManager.Singleton.IsServer) return;
-            using FastBufferWriter writer = new FastBufferWriter(0, Allocator.Temp);
+            using FastBufferWriter writer = new FastBufferWriter(FixedString64Bytes.UTF8MaxLengthInBytes, Allocator.Temp);
+            writer.WriteValueSafe(new FixedString64Bytes(selectedLevel ?? string.Empty));
             NetworkManager.Singleton.CustomMessagingManager.SendNamedMessageToAll(nameof(MSG_START_GAME), writer);
         }
 
@@ -343,6 +418,20 @@ namespace PanicKitchen.Menu.Core
                 p.PlayerName = nameFixed.ToString();
                 p.AvatarUrl  = avatarFixed.ToString();
                 p.UserId     = userIdFixed.ToString();
+                BroadcastLobbyState();
+            }
+        }
+
+        private void OnReceiveCharacterSelectFromClient(ulong senderId, FastBufferReader messagePayload)
+        {
+            if (!NetworkManager.Singleton.IsServer) return;
+
+            messagePayload.ReadValueSafe(out int characterIndex);
+            var p = _lobbyPlayers.Find(x => x.ClientId == senderId);
+            if (p != null)
+            {
+                p.CharacterIndex = characterIndex;
+                DongChiMin.Shared.CharacterSessionData.SetCharacter(senderId, characterIndex);
                 BroadcastLobbyState();
             }
         }
@@ -392,12 +481,19 @@ namespace PanicKitchen.Menu.Core
                     AvatarUrl      = avatarFixed.ToString(),
                     UserId         = userIdFixed.ToString()
                 });
+                DongChiMin.Shared.CharacterSessionData.SetCharacter(clientId, charIdx);
             }
             OnPlayerListChanged?.Invoke(new List<PlayerLobbyState>(_lobbyPlayers));
         }
 
         private void OnReceiveStartGameFromServer(ulong senderId, FastBufferReader messagePayload)
         {
+            messagePayload.ReadValueSafe(out FixedString64Bytes selectedLevel);
+            DongChiMin.Shared.GameplaySessionData.SetSelectedLevel(selectedLevel.ToString());
+            if (PanicKitchen.Menu.Data.LobbyData.Instance != null)
+            {
+                PanicKitchen.Menu.Data.LobbyData.Instance.SetSelectedMap(selectedLevel.ToString());
+            }
             OnHostStartGame?.Invoke();
         }
 
@@ -424,6 +520,12 @@ namespace PanicKitchen.Menu.Core
             if (playerUi != null)
             {
                 playerUi.gameObject.SetActive(false);
+            }
+
+            // In lobby, hide placeholder capsule renderers so they do not block 3D character models
+            foreach (var r in instance.GetComponentsInChildren<Renderer>(true))
+            {
+                r.enabled = false;
             }
 
             if (instance.TryGetComponent<Rigidbody>(out var rb))
@@ -504,4 +606,3 @@ namespace PanicKitchen.Menu.Core
         }
     }
 }
-

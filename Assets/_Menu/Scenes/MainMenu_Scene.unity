@@ -9986,7 +9986,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!224 &757994820
 RectTransform:
   m_ObjectHideFlags: 0
@@ -10308,8 +10308,14 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   view: {fileID: 826332990}
   lobbyPanelEvent: {fileID: 11400000, guid: 0d66ace8f64a46ac9e62e7e5d757dad3, type: 2}
+  menuPanelEvent: {fileID: 0}
   levelListPanelEvent: {fileID: 11400000, guid: 1b9717a5af1d45f8a5b670ec80e06e45, type: 2}
   invitePanelEvent: {fileID: 11400000, guid: 44fcc5beac5549e3bc1d730382c1c798, type: 2}
+  characterPanelOpenEvent: {fileID: 11400000, guid: ec24e7724285b7f4ea2b123891d45914, type: 2}
+  characterSelectPanelPrefab: {fileID: 100000001, guid: 1a04e7724285b7f4ea2b123891d45920, type: 3}
+  visualManager: {fileID: 0}
+  characterDatabase: {fileID: 0}
+  levelDatabase: []
 --- !u!114 &826332990
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -10331,16 +10337,20 @@ MonoBehaviour:
   btn_Start: {fileID: 952952157}
   btn_OutLobby: {fileID: 673035970}
   btn_SelectLevel: {fileID: 1447477296}
+  btn_SelectCharacter: {fileID: 0}
   btn_FriendList: {fileID: 0}
   txt_LobbyCode: {fileID: 652592232}
   txt_ReadyCount: {fileID: 1908569146}
   txt_LevelName: {fileID: 922157498}
   lv_View: {fileID: 733079495}
   selectText: {fileID: 1895312940}
+  levelThumbnail: {fileID: 0}
+  levelStars: {fileID: 0}
+  levelTime: {fileID: 0}
   spawnPoints:
-  - {fileID: 1108490318}
-  - {fileID: 1550526833}
   - {fileID: 478641080}
+  - {fileID: 1550526833}
+  - {fileID: 1108490318}
   - {fileID: 909225028}
   playerSlots:
   - playerInfo: {fileID: 1180543354}
@@ -10975,7 +10985,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 1}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: -9.999886, y: -10}
+  m_AnchoredPosition: {x: -10, y: -10}
   m_SizeDelta: {x: 30, y: 30}
   m_Pivot: {x: 1, y: 1}
 --- !u!114 &890960408
@@ -11598,11 +11608,11 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 733079496}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 300, y: 0}
-  m_Pivot: {x: 0.5, y: 0.5}
+  m_AnchorMin: {x: 0.5, y: 0}
+  m_AnchorMax: {x: 0.5, y: 0}
+  m_AnchoredPosition: {x: -180, y: -18}
+  m_SizeDelta: {x: 200, y: 45}
+  m_Pivot: {x: 0, y: 1}
 --- !u!114 &922157498
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -13730,13 +13740,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 748ec830c363458f8f6db522496cf278, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  _duration: 0.3
-  _slideDistance: 18
-  _showEase: 9
-  _hideEase: 8
-  _sections: []
-  _sectionDelay: 0.045
-  _sectionFadeDuration: 0.16
 --- !u!225 &1065116622
 CanvasGroup:
   m_ObjectHideFlags: 0
@@ -13854,7 +13857,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!4 &1082686383
 Transform:
   m_ObjectHideFlags: 0
@@ -14917,6 +14920,7 @@ RectTransform:
   - {fileID: 684591071}
   - {fileID: 452836200}
   - {fileID: 890648057}
+  - {fileID: 1750000001}
   m_Father: {fileID: 826332988}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
@@ -16095,7 +16099,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &1330435365
 RectTransform:
   m_ObjectHideFlags: 0
@@ -19701,6 +19705,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   view: {fileID: 1643485322}
   menuPanelEvent: {fileID: 11400000, guid: 48e1bb3120924522bc3d58b99322d21c, type: 2}
+  lobbyPanelEvent: {fileID: 0}
   joinLobbyPanelEvent: {fileID: 11400000, guid: 9fcdd4a6e03849c9afd7bd44aa495a4e, type: 2}
   accountPanelEvent: {fileID: 11400000, guid: eff76757ba9742b1afc5f5ded78eaea3, type: 2}
   profilePanelEvent: {fileID: 11400000, guid: ca0ab2acc0ff4c37a40138d450f859bf, type: 2}
@@ -20362,6 +20367,72 @@ RectTransform:
   m_AnchoredPosition: {x: 260, y: -30}
   m_SizeDelta: {x: -520, y: -100}
   m_Pivot: {x: 0.5, y: 0.5}
+--- !u!1001 &1750000000
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1182988132}
+    m_Modifications:
+    - target: {fileID: 100000001, guid: 1a04e7724285b7f4ea2b123891d45920, type: 3}
+      propertyPath: m_Name
+      value: CharacterSelectPanel
+      objectReference: {fileID: 0}
+    - target: {fileID: 100000001, guid: 1a04e7724285b7f4ea2b123891d45920, type: 3}
+      propertyPath: m_IsActive
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 224000001, guid: 1a04e7724285b7f4ea2b123891d45920, type: 3}
+      propertyPath: m_Pivot.x
+      value: 0.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 224000001, guid: 1a04e7724285b7f4ea2b123891d45920, type: 3}
+      propertyPath: m_Pivot.y
+      value: 0.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 224000001, guid: 1a04e7724285b7f4ea2b123891d45920, type: 3}
+      propertyPath: m_AnchorMax.x
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 224000001, guid: 1a04e7724285b7f4ea2b123891d45920, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 224000001, guid: 1a04e7724285b7f4ea2b123891d45920, type: 3}
+      propertyPath: m_AnchorMin.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 224000001, guid: 1a04e7724285b7f4ea2b123891d45920, type: 3}
+      propertyPath: m_AnchorMin.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 224000001, guid: 1a04e7724285b7f4ea2b123891d45920, type: 3}
+      propertyPath: m_SizeDelta.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 224000001, guid: 1a04e7724285b7f4ea2b123891d45920, type: 3}
+      propertyPath: m_SizeDelta.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 224000001, guid: 1a04e7724285b7f4ea2b123891d45920, type: 3}
+      propertyPath: m_AnchoredPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 224000001, guid: 1a04e7724285b7f4ea2b123891d45920, type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 1a04e7724285b7f4ea2b123891d45920, type: 3}
+--- !u!224 &1750000001 stripped
+RectTransform:
+  m_CorrespondingSourceObject: {fileID: 224000001, guid: 1a04e7724285b7f4ea2b123891d45920, type: 3}
+  m_PrefabInstance: {fileID: 1750000000}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &1751382563
 GameObject:
   m_ObjectHideFlags: 0
@@ -21868,7 +21939,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Select Level
+  m_text: SELECT LEVEL
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -22938,9 +23009,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 83b3645a2cac4bac910510ef041888a4, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  view: {fileID: 2007778623}
-  invitePanelEvent: {fileID: 11400000, guid: 44fcc5beac5549e3bc1d730382c1c798, type: 2}
-  lobbyPanelEvent: {fileID: 11400000, guid: 0d66ace8f64a46ac9e62e7e5d757dad3, type: 2}
 --- !u!114 &2007778623
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -24766,18 +24834,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 899a6e86389b449fb3f6157a877108c3, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  panelEvent: {fileID: 11400000, guid: 0d66ace8f64a46ac9e62e7e5d757dad3, type: 2}
-  view: {fileID: 826332990}
-  menuPanelEvent: {fileID: 11400000, guid: 48e1bb3120924522bc3d58b99322d21c, type: 2}
-  joinLobbyPanelEvent: {fileID: 11400000, guid: 9fcdd4a6e03849c9afd7bd44aa495a4e, type: 2}
-  friendPanelEvent: {fileID: 11400000, guid: 89d037d2d8c9421ab43c03e56456420d, type: 2}
-  levelListPanelEvent: {fileID: 11400000, guid: 1b9717a5af1d45f8a5b670ec80e06e45, type: 2}
-  invitePanelEvent: {fileID: 11400000, guid: 44fcc5beac5549e3bc1d730382c1c798, type: 2}
-  menuPanel: {fileID: 1187812009}
-  joinLobbyPanel: {fileID: 905875565}
-  friendPanel: {fileID: 1777246396}
-  levelListPanel: {fileID: 757994819}
-  invitePanel: {fileID: 1255971994}
 --- !u!114 &910000000000000207
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -24790,8 +24846,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3915f8d08e9641f3becbdb22fdd3816f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  panelEvent: {fileID: 11400000, guid: 1b9717a5af1d45f8a5b670ec80e06e45, type: 2}
-  view: {fileID: 910000000000000401}
 --- !u!114 &910000000000000208
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -24804,8 +24858,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4310f8f1e6fc4bed9e38620813e2047b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  panelEvent: {fileID: 11400000, guid: 44fcc5beac5549e3bc1d730382c1c798, type: 2}
-  view: {fileID: 2007778623}
 --- !u!114 &910000000000000210
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -24843,16 +24895,21 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1330435364}
-  m_Enabled: 0
+  m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: dfa3f4c314d100149bef5576dbf22488, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
   btn_CloseBackground: {fileID: 910000000000000302}
+  btn_Close: {fileID: 0}
+  btn_Back: {fileID: 0}
+  btn_Next: {fileID: 0}
+  btn_Confirm: {fileID: 0}
+  levelButtons: []
   levelListPanelEvent: {fileID: 11400000, guid: 1b9717a5af1d45f8a5b670ec80e06e45, type: 2}
   lobbyPanelEvent: {fileID: 11400000, guid: 0d66ace8f64a46ac9e62e7e5d757dad3, type: 2}
-  levelButtons: []
   lobbyController: {fileID: 0}
+  basePanel: {fileID: 0}
 --- !u!114 &910000000000000302
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -24909,11 +24966,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f1c15aa725e34df29ab1329cd991ab81, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  _onPanelRegister: {fileID: 11400000, guid: 399282d05c2792749a0080f898c2d726, type: 2}
-  _onPanelShow: {fileID: 11400000, guid: 54dcc05f91fc79b4aac8a3a94ae3ec69, type: 2}
-  _onPanelHide: {fileID: 11400000, guid: 08e38603b944e3744bec00c6a096cf4d, type: 2}
-  _contentEffect: {fileID: 757994823}
-  _backgroundCanvas: {fileID: 910000000000000807}
 --- !u!114 &910000000000000701
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -24926,7 +24978,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3b324f860f8740af95439b9a26be7347, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  _duration: 0
 --- !u!225 &910000000000000804
 CanvasGroup:
   m_ObjectHideFlags: 0
@@ -24978,7 +25029,7 @@ MonoBehaviour:
   _onPanelRegister: {fileID: 11400000, guid: 399282d05c2792749a0080f898c2d726, type: 2}
   _onPanelShow: {fileID: 11400000, guid: 54dcc05f91fc79b4aac8a3a94ae3ec69, type: 2}
   _onPanelHide: {fileID: 11400000, guid: 08e38603b944e3744bec00c6a096cf4d, type: 2}
-  _contentEffect: {fileID: 1065116621}
+  _contentEffect: {fileID: 0}
   _backgroundCanvas: {fileID: 0}
   backgroundImage: {fileID: 2099608305}
   exitButton: {fileID: 0}
@@ -24996,6 +25047,10 @@ PrefabInstance:
     - target: {fileID: 905692562280805467, guid: e1b2dd9efa8370943922ed23d463c008, type: 3}
       propertyPath: m_Name
       value: LoginView
+      objectReference: {fileID: 0}
+    - target: {fileID: 905692562280805467, guid: e1b2dd9efa8370943922ed23d463c008, type: 3}
+      propertyPath: m_IsActive
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 3155950470085463784, guid: e1b2dd9efa8370943922ed23d463c008, type: 3}
       propertyPath: m_Pivot.x

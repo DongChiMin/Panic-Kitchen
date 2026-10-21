@@ -15,6 +15,7 @@ namespace PanicKitchen.Network.Gameplay
         [SerializeField] private PlayerSkin _playerSkin;
 
         public NetworkVariable<Color> _playerColor = new NetworkVariable<Color>(Color.white, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        public NetworkVariable<int> _characterIndex = new NetworkVariable<int>(0, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
         public NetworkVariable<bool> _isCarrying = new NetworkVariable<bool>(false, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
 
         private Vector3 currentMoveDirection;
@@ -41,12 +42,19 @@ namespace PanicKitchen.Network.Gameplay
             _playerActionNetwork.SetNetworkId(NetworkObjectId); // Thiết lập NetworkId cho PlayerAction
             _playerActionNetwork.SetIsOwner(IsOwner); // Thiết lập trạng thái IsOwner cho PlayerAction
 
-            //TODO: chạy phần gán skin vào đây
+            // Gán skin và đồng bộ nhân vật
             _playerColor.OnValueChanged += OnSkinChanged;
-            _playerSkin.SetColor(_playerColor.Value);
-            //Chỉ server chạy đoạn lệnh này: gán cho chủ phòng màu đỏ và còn lại màu xanh
+            _playerSkin.SetIndicatorColor(GetPlayerIndicatorColor(OwnerClientId));
+
+            _characterIndex.OnValueChanged += OnCharacterChanged;
+            _playerSkin.SetCharacter(_characterIndex.Value);
+
+            // Chỉ server chạy đoạn lệnh này
             if (IsServer)
             {
+                int savedCharacter = DongChiMin.Shared.CharacterSessionData.GetCharacter(OwnerClientId);
+                _characterIndex.Value = savedCharacter;
+
                 if (IsOwner)
                 {
                     _playerColor.Value = new Color(0.8f, 0.2f, 0.2f); // Red
@@ -55,6 +63,18 @@ namespace PanicKitchen.Network.Gameplay
                 {
                     _playerColor.Value = new Color(0.2f, 0.2f, 0.8f); // Blue
                 }
+            }
+        }
+
+        private static Color GetPlayerIndicatorColor(ulong clientId)
+        {
+            switch (clientId % 4)
+            {
+                case 0: return new Color(0.1f, 0.35f, 1f);
+                case 1: return Color.yellow;
+                case 2: return Color.red;
+                case 3: return new Color(0.15f, 0.8f, 0.2f);
+                default: return Color.white;
             }
         }
 
@@ -69,6 +89,7 @@ namespace PanicKitchen.Network.Gameplay
             }
 
             _playerColor.OnValueChanged -= OnSkinChanged;
+            _characterIndex.OnValueChanged -= OnCharacterChanged;
             _isCarrying.OnValueChanged -= OnCarryStateChange;
         }
 
@@ -366,7 +387,12 @@ namespace PanicKitchen.Network.Gameplay
 
         private void OnSkinChanged(Color previousColor, Color newColor)
         {
-            _playerSkin.SetColor(newColor);
+            // Player identity is represented by the indicator ring.
+        }
+
+        private void OnCharacterChanged(int previousIndex, int newIndex)
+        {
+            _playerSkin.SetCharacter(newIndex);
         }
 
         private void OnCarryStateChange(bool previousValue, bool newValue)

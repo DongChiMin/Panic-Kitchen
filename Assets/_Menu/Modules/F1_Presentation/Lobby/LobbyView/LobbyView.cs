@@ -33,6 +33,7 @@ namespace PanicKitchen.Menu.Presentation
         [SerializeField] private Button btn_Start;
         [SerializeField] private Button btn_OutLobby;
         [SerializeField] private Button btn_SelectLevel;
+        [SerializeField] private Button btn_SelectCharacter;
         [SerializeField] private Button btn_FriendList;
 
         [Header("Info Texts")]
@@ -43,6 +44,9 @@ namespace PanicKitchen.Menu.Presentation
         [Header("Level Selection Components")]
         [SerializeField] private GameObject lv_View;
         [SerializeField] private GameObject selectText;
+        [SerializeField] private Image levelThumbnail;
+        [SerializeField] private TMP_Text levelStars;
+        [SerializeField] private TMP_Text levelTime;
 
         [Header("3D Character Spawn Points")]
         [SerializeField] private Transform[] spawnPoints = new Transform[4];
@@ -56,6 +60,7 @@ namespace PanicKitchen.Menu.Presentation
         public Button Btn_Start => btn_Start;
         public Button Btn_OutLobby => btn_OutLobby;
         public Button Btn_SelectLevel => btn_SelectLevel;
+        public Button Btn_SelectCharacter => btn_SelectCharacter;
         public Button Btn_FriendList => btn_FriendList;
         public GameObject Lv_View => lv_View;
         public GameObject SelectText => selectText;
@@ -102,6 +107,23 @@ namespace PanicKitchen.Menu.Presentation
             {
                 var t = btn_SelectLevel.transform.Find("SelectText");
                 if (t != null) selectText = t.gameObject;
+            }
+
+            if (btn_SelectCharacter == null)
+            {
+                var c = transform.Find("View/ButtonGroup/Btn_SelectCharacter");
+                if (c == null) c = transform.Find("ButtonGroup/Btn_SelectCharacter");
+                if (c == null) c = transform.Find("LevelInfo/Btn_SelectCharacter");
+                if (c != null) btn_SelectCharacter = c.GetComponent<Button>();
+            }
+            if (btn_SelectLevel != null)
+            {
+                // Ensure Select Level button has raycast target on its target graphic so clicks register
+                var img = btn_SelectLevel.GetComponent<Image>();
+                if (img != null)
+                {
+                    img.raycastTarget = true;
+                }
             }
         }
 
@@ -158,12 +180,113 @@ namespace PanicKitchen.Menu.Presentation
         public void SetLevelName(string levelName)
         {
             bool hasLevel = !string.IsNullOrEmpty(levelName);
-            if (lv_View != null) lv_View.SetActive(hasLevel);
-            if (selectText != null) selectText.SetActive(!hasLevel);
-            if (hasLevel && txt_LevelName != null)
+            string displayLevel = hasLevel ? (levelName.StartsWith("Level ") ? levelName : $"Level {levelName}") : "Level 1";
+
+            if (lv_View != null) lv_View.SetActive(true);
+            if (selectText != null) selectText.SetActive(true);
+
+            // Ensure select level button text says strictly "SELECT LEVEL"
+            var btnTmp = selectText != null ? selectText.GetComponentInChildren<TMP_Text>(true) : null;
+            if (btnTmp == null && btn_SelectLevel != null)
             {
-                txt_LevelName.text = levelName.StartsWith("Level ") ? levelName : $"Level {levelName}";
+                foreach (var t in btn_SelectLevel.GetComponentsInChildren<TMP_Text>(true))
+                {
+                    if (t != txt_LevelName)
+                    {
+                        btnTmp = t;
+                        break;
+                    }
+                }
             }
+            if (btnTmp != null && btnTmp != txt_LevelName)
+            {
+                btnTmp.text = "SELECT LEVEL";
+            }
+
+            // Display map level badge/text in the top corner of the thumbnail with visible dark color
+            if (txt_LevelName != null)
+            {
+                txt_LevelName.text = displayLevel;
+                txt_LevelName.color = new Color(0.12f, 0.12f, 0.12f, 1f); // Dark contrast on white thumbnail
+                txt_LevelName.fontStyle = FontStyles.Bold;
+                var rt = txt_LevelName.rectTransform;
+                rt.anchorMin = new Vector2(0.5f, 0f);
+                rt.anchorMax = new Vector2(0.5f, 0f);
+                rt.pivot = new Vector2(0f, 1f);
+                rt.anchoredPosition = new Vector2(-190f, -15f);
+                rt.sizeDelta = new Vector2(200f, 45f);
+                txt_LevelName.alignment = TextAlignmentOptions.TopLeft;
+            }
+        }
+
+        public void SetLevelInfo(PanicKitchen.Item.LevelSO level)
+        {
+            if (level == null)
+            {
+                return;
+            }
+
+            SetLevelName($"Level {Mathf.Max(1, level.unlockOrder)}");
+
+            if (levelThumbnail == null && lv_View != null)
+                levelThumbnail = FindImage(lv_View.transform, "Thumbnail", "LevelThumbnail", "MapThumbnail");
+            if (levelStars == null && lv_View != null)
+                levelStars = FindText(lv_View.transform, "Stars", "LevelStars", "Star");
+            if (levelTime == null && lv_View != null)
+                levelTime = FindText(lv_View.transform, "Time", "LevelTime", "Duration");
+
+            if (lv_View != null)
+            {
+                foreach (var scoreText in FindTexts(lv_View.transform, "PointRequire", "Score", "Requirement"))
+                {
+                    scoreText.gameObject.SetActive(false);
+                }
+            }
+
+            if (levelThumbnail != null && level.thumbnail != null)
+            {
+                levelThumbnail.sprite = level.thumbnail;
+                levelThumbnail.enabled = true;
+            }
+            if (levelStars != null)
+                levelStars.text = "★ ★ ★";
+            if (levelTime != null)
+                levelTime.text = $"{Mathf.RoundToInt(level.levelDuration / 60f):00}:{Mathf.RoundToInt(level.levelDuration % 60f):00}";
+        }
+
+        private static Image FindImage(Transform root, params string[] names)
+        {
+            foreach (var image in root.GetComponentsInChildren<Image>(true))
+                foreach (var name in names)
+                    if (image.name.IndexOf(name, StringComparison.OrdinalIgnoreCase) >= 0)
+                        return image;
+            return null;
+        }
+
+        private static TMP_Text FindText(Transform root, params string[] names)
+        {
+            foreach (var text in root.GetComponentsInChildren<TMP_Text>(true))
+                foreach (var name in names)
+                    if (text.name.IndexOf(name, StringComparison.OrdinalIgnoreCase) >= 0)
+                        return text;
+            return null;
+        }
+
+        private static List<TMP_Text> FindTexts(Transform root, params string[] names)
+        {
+            var result = new List<TMP_Text>();
+            foreach (var text in root.GetComponentsInChildren<TMP_Text>(true))
+            {
+                foreach (var name in names)
+                {
+                    if (text.name.IndexOf(name, StringComparison.OrdinalIgnoreCase) >= 0)
+                    {
+                        result.Add(text);
+                        break;
+                    }
+                }
+            }
+            return result;
         }
 
         public async void UpdateSlot(int index, string userId, string playerName, string avatarUrl, bool isOccupied, bool isReady, bool isHost, bool isLocalPlayer = false)
@@ -257,7 +380,12 @@ namespace PanicKitchen.Menu.Presentation
 
             if (btn_SelectLevel != null)
             {
-                btn_SelectLevel.interactable = isHost;
+                btn_SelectLevel.interactable = true;
+            }
+
+            if (btn_SelectCharacter != null)
+            {
+                btn_SelectCharacter.interactable = true;
             }
         }
     }
