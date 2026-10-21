@@ -1,3 +1,4 @@
+using PanicKitchen.Data;
 using PanicKitchen.Network.Core;
 using UnityEngine;
 
@@ -7,6 +8,7 @@ namespace PanicKitchen.UI
     public class NetworkRoleController : MonoBehaviour
     {
         [SerializeField] private NetworkRolePanel networkRolePanel;
+        [SerializeField] private LevelIntroEvent _onStartLevelIntro;
 
         void Awake()
         {
@@ -19,12 +21,14 @@ namespace PanicKitchen.UI
         {
             NetworkRoleManager.Instance.StartHost(); 
             networkRolePanel.gameObject.SetActive(false);
+            _onStartLevelIntro.Raise();
         }
 
         private void StartClient()
         {
             NetworkRoleManager.Instance.StartClient();
             networkRolePanel.gameObject.SetActive(false);
+            _onStartLevelIntro.Raise();
         }
 
         private void StartServer()
