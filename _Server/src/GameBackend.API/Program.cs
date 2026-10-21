@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
+using System.Security.Claims;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -48,6 +49,7 @@ builder.Services.AddSignalR().AddJsonProtocol(options =>
 });
 builder.Services.AddSingleton<GameBackend.Application.Interfaces.IPresenceTracker, GameBackend.Infrastructure.SignalR.PresenceTracker>();
 builder.Services.AddScoped<GameBackend.Application.Interfaces.ILobbyService, GameBackend.Infrastructure.Services.LobbyService>();
+builder.Services.AddScoped<GameBackend.Application.Interfaces.ILobbyInviteService, GameBackend.Infrastructure.Services.LobbyInviteService>();
 builder.Services.AddHostedService<GameBackend.Infrastructure.Services.LobbyCleanupService>();
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
@@ -75,6 +77,19 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 
         options.Events = new JwtBearerEvents
         {
+            OnTokenValidated = async context =>
+            {
+                var rawUserId = context.Principal?.FindFirstValue(ClaimTypes.NameIdentifier);
+                if (!Guid.TryParse(rawUserId, out var userId))
+                {
+                    context.Fail("Invalid user identity.");
+                    return;
+                }
+
+                var db = context.HttpContext.RequestServices.GetRequiredService<GameDbContext>();
+                if (!await db.Users.AsNoTracking().AnyAsync(user => user.Id == userId && user.IsActive))
+                    context.Fail("Account is deactivated.");
+            },
             OnMessageReceived = context =>
             {
                 var accessToken = context.Request.Query["access_token"];

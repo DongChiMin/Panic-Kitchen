@@ -43,36 +43,15 @@ namespace PanicKitchen.Menu.Data
 
     public static class ProfileClient
     {
-        private static void SetAuthHeader(UnityWebRequest request)
-        {
-            string token = UserSession.AccessToken;
-            if (!string.IsNullOrEmpty(token))
-                request.SetRequestHeader("Authorization", $"Bearer {token}");
-        }
-
         // ─── GET Profile ──────────────────────────────────────────────
         public static async Task<ProfileResponseDto> GetProfileAsync(string userId = null)
         {
             string url = string.IsNullOrEmpty(userId) ? ApiConfig.Profile.Base : $"{ApiConfig.Profile.Base}/{userId}";
-            using var request = UnityWebRequest.Get(url);
-            SetAuthHeader(request);
-
-            var op = request.SendWebRequest();
-            while (!op.isDone) await Task.Yield();
-
-            if (request.result == UnityWebRequest.Result.Success)
+            try
             {
-                string json = request.downloadHandler.text;
-                return JsonUtility.FromJson<ProfileResponseDto>(json);
+                return await ApiHttpClient.SendJsonAsync<ProfileResponseDto>(() => UnityWebRequest.Get(url));
             }
-
-            if (request.responseCode == 401)
-            {
-                bool refreshed = await UserSession.TryRefreshAsync();
-                if (refreshed) return await GetProfileAsync(userId);
-            }
-
-            Debug.LogError($"[ProfileClient] GetProfile Error: {request.error} - {request.downloadHandler.text}");
+            catch (Exception ex) { Debug.LogError($"[ProfileClient] GetProfile failed: {ex.Message}"); }
             return null;
         }
 
@@ -82,20 +61,12 @@ namespace PanicKitchen.Menu.Data
             var reqDto = new UpdateProfileRequestDto { FullName = fullName, Description = description };
             string json = JsonUtility.ToJson(reqDto);
 
-            using var request = new UnityWebRequest(ApiConfig.Profile.Base, "PUT");
-            byte[] bodyRaw = Encoding.UTF8.GetBytes(json);
-            request.uploadHandler = new UploadHandlerRaw(bodyRaw);
-            request.downloadHandler = new DownloadHandlerBuffer();
-            request.SetRequestHeader("Content-Type", "application/json");
-            SetAuthHeader(request);
-
-            var op = request.SendWebRequest();
-            while (!op.isDone) await Task.Yield();
-
-            if (request.result == UnityWebRequest.Result.Success) return true;
-
-            Debug.LogError($"[ProfileClient] UpdateProfile Error: {request.error} - {request.downloadHandler.text}");
-            return false;
+            try
+            {
+                await ApiHttpClient.SendAsync(() => JsonRequest(ApiConfig.Profile.Base, "PUT", json));
+                return true;
+            }
+            catch (Exception ex) { Debug.LogError($"[ProfileClient] UpdateProfile failed: {ex.Message}"); return false; }
         }
 
         // ─── POST /api/profile/avatar — upload ảnh avatar (multipart) ──
@@ -103,22 +74,18 @@ namespace PanicKitchen.Menu.Data
         {
             if (avatarBytes == null || avatarBytes.Length == 0) return null;
 
-            var form = new WWWForm();
-            form.AddBinaryData("avatar", avatarBytes, avatarFileName, "image/jpeg");
-
-            using var request = UnityWebRequest.Post(ApiConfig.Profile.Avatar, form);
-            SetAuthHeader(request);
-
-            var op = request.SendWebRequest();
-            while (!op.isDone) await Task.Yield();
-
-            if (request.result == UnityWebRequest.Result.Success)
+            try
             {
-                var resp = JsonUtility.FromJson<AvatarResponseDto>(request.downloadHandler.text);
+                var json = await ApiHttpClient.SendAsync(() =>
+                {
+                    var form = new WWWForm();
+                    form.AddBinaryData("avatar", avatarBytes, avatarFileName, "image/jpeg");
+                    return UnityWebRequest.Post(ApiConfig.Profile.Avatar, form);
+                });
+                var resp = JsonUtility.FromJson<AvatarResponseDto>(json);
                 return resp?.AvatarUrl ?? string.Empty;
             }
-
-            Debug.LogError($"[ProfileClient] UpdateAvatar Error: {request.error} - {request.downloadHandler.text}");
+            catch (Exception ex) { Debug.LogError($"[ProfileClient] UpdateAvatar failed: {ex.Message}"); }
             return null;
         }
 
@@ -144,20 +111,23 @@ namespace PanicKitchen.Menu.Data
             var reqDto = new ChangePasswordRequestDto { OldPassword = oldPassword, NewPassword = newPassword };
             string json = JsonUtility.ToJson(reqDto);
 
-            using var request = new UnityWebRequest(ApiConfig.Profile.ChangePassword, "POST");
-            byte[] bodyRaw = Encoding.UTF8.GetBytes(json);
-            request.uploadHandler = new UploadHandlerRaw(bodyRaw);
-            request.downloadHandler = new DownloadHandlerBuffer();
+            try
+            {
+                await ApiHttpClient.SendAsync(() => JsonRequest(ApiConfig.Profile.ChangePassword, "POST", json));
+                return true;
+            }
+            catch (Exception ex) { Debug.LogError($"[ProfileClient] ChangePassword failed: {ex.Message}"); return false; }
+        }
+
+        private static UnityWebRequest JsonRequest(string url, string method, string json)
+        {
+            var request = new UnityWebRequest(url, method)
+            {
+                uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(json)),
+                downloadHandler = new DownloadHandlerBuffer()
+            };
             request.SetRequestHeader("Content-Type", "application/json");
-            SetAuthHeader(request);
-
-            var op = request.SendWebRequest();
-            while (!op.isDone) await Task.Yield();
-
-            if (request.result == UnityWebRequest.Result.Success) return true;
-
-            Debug.LogError($"[ProfileClient] ChangePassword Error: {request.error} - {request.downloadHandler.text}");
-            return false;
+            return request;
         }
 
         // ─── Internal DTOs ────────────────────────────────────────────

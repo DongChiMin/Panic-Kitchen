@@ -11,7 +11,6 @@ namespace PanicKitchen.Menu.Runtime
         [Header("View")]
         [SerializeField] private MainMenuView view;
         [SerializeField] private MenuPanelEvent menuPanelEvent;
-        [SerializeField] private MenuPanelEvent lobbyPanelEvent;
         [SerializeField] private MenuPanelEvent joinLobbyPanelEvent;
         [SerializeField] private MenuPanelEvent accountPanelEvent;
         [SerializeField] private MenuPanelEvent profilePanelEvent;
@@ -101,40 +100,16 @@ namespace PanicKitchen.Menu.Runtime
             if (view != null && view.BTN_CreateLobby != null)
                 view.BTN_CreateLobby.interactable = false;
 
-            bool isOnlineSuccess = false;
-            try
+            await LobbyManager.CreateLobbyAsync(4, (success, error) =>
             {
-                isOnlineSuccess = await LobbyManager.CreateLobbyAsync(4, (success, error) =>
-                {
-                    if (!success)
-                    {
-                        Debug.LogWarning($"[MainMenuController] Tạo phòng online thất bại: {error}. Chuyển sang Offline Host.");
-                    }
-                });
-            }
-            catch (System.Exception ex)
-            {
-                Debug.LogWarning($"[MainMenuController] Lỗi kết nối online lobby: {ex.Message}. Chuyển sang Offline Host.");
-            }
+                if (view != null && view.BTN_CreateLobby != null)
+                    view.BTN_CreateLobby.interactable = true;
 
-            if (!isOnlineSuccess)
-            {
-                // Fallback offline host so developer can immediately test character selection and lobby
-                if (LobbyData.Instance != null)
+                if (!success)
                 {
-                    LobbyData.Instance.SetupAsHost("DEV-LOBBY", "session-dev-01", "OFFLINE", 4);
-                    LobbyData.Instance.SetSelectedMap("Level 1");
+                    Debug.LogError($"[MainMenuController] Tạo phòng thất bại: {error}");
                 }
-                if (LobbyNetworkManager.Instance != null)
-                {
-                    LobbyNetworkManager.Instance.StartOfflineHost();
-                }
-            }
-
-            if (view != null && view.BTN_CreateLobby != null)
-                view.BTN_CreateLobby.interactable = true;
-
-            NavigateFromMenu(lobbyPanelEvent);
+            });
         }
 
         private void OnJoinLobbyClicked()

@@ -16,47 +16,24 @@ namespace PanicKitchen.Menu.Data
 
     public static class AccountClient
     {
-        private static void SetAuthHeader(UnityWebRequest request)
-        {
-            string token = UserSession.AccessToken;
-            if (!string.IsNullOrEmpty(token))
-                request.SetRequestHeader("Authorization", $"Bearer {token}");
-        }
-
         public static async Task<AccountResponseDto> GetAccountAsync()
         {
-            using var request = UnityWebRequest.Get(ApiConfig.Account.Base);
-            SetAuthHeader(request);
-
-            var op = request.SendWebRequest();
-            while (!op.isDone) await Task.Yield();
-
-            if (request.result == UnityWebRequest.Result.Success)
-                return JsonUtility.FromJson<AccountResponseDto>(request.downloadHandler.text);
-
-            if (request.responseCode == 401)
+            try
             {
-                bool refreshed = await UserSession.TryRefreshAsync();
-                if (refreshed) return await GetAccountAsync();
+                return await ApiHttpClient.SendJsonAsync<AccountResponseDto>(() => UnityWebRequest.Get(ApiConfig.Account.Base));
             }
-
-            Debug.LogError($"[AccountClient] GetAccount Error: {request.error} - {request.downloadHandler.text}");
+            catch (Exception ex) { Debug.LogError($"[AccountClient] GetAccount failed: {ex.Message}"); }
             return null;
         }
 
         public static async Task<bool> DeleteAccountAsync()
         {
-            using var request = UnityWebRequest.Delete(ApiConfig.Account.Base);
-            SetAuthHeader(request);
-
-            var op = request.SendWebRequest();
-            while (!op.isDone) await Task.Yield();
-
-            if (request.result == UnityWebRequest.Result.Success)
+            try
+            {
+                await ApiHttpClient.SendAsync(() => UnityWebRequest.Delete(ApiConfig.Account.Base));
                 return true;
-
-            Debug.LogError($"[AccountClient] DeleteAccount Error: {request.error} - {request.downloadHandler.text}");
-            return false;
+            }
+            catch (Exception ex) { Debug.LogError($"[AccountClient] DeleteAccount failed: {ex.Message}"); return false; }
         }
     }
 }

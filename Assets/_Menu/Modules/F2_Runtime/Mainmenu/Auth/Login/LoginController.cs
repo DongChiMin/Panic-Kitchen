@@ -33,32 +33,30 @@ namespace PanicKitchen.Menu.Runtime
 
         private async void OnLoginClicked()
         {
-            string email = view.IF_Email != null ? view.IF_Email.text : string.Empty;
-            string password = view.IF_Password != null ? view.IF_Password.text : string.Empty;
+            string email = view.IF_Email.text;
+            string password = view.IF_Password.text;
 
-            if (string.IsNullOrWhiteSpace(email)) email = "chef@kitchen.local";
-            if (string.IsNullOrWhiteSpace(password)) password = "password123";
+            if (string.IsNullOrEmpty(email) || string.IsNullOrEmpty(password))
+            {
+                view.TXT_Error.text = "Please enter email and password.";
+                return;
+            }
 
-            if (view.BTN_Login != null) view.BTN_Login.interactable = false;
-            if (view.TXT_Error != null) view.TXT_Error.text = "Logging in...";
+            view.BTN_Login.interactable = false;
+            view.TXT_Error.text = "Logging in...";
 
             try
             {
                 var response = await AuthClient.LoginAsync(email, password);
-                if (response != null && !string.IsNullOrEmpty(response.AccessToken))
-                {
-                    HandleAuthResponse(response);
-                    return;
-                }
+                HandleAuthResponse(response);
             }
             catch (System.Exception ex)
             {
-                Debug.LogWarning($"[LoginController] Backend login failed: {ex.Message}");
-                if (view.TXT_Error != null) view.TXT_Error.text = ex.Message;
+                view.TXT_Error.text = ex.Message;
             }
             finally
             {
-                if (view.BTN_Login != null) view.BTN_Login.interactable = true;
+                view.BTN_Login.interactable = true;
             }
         }
 

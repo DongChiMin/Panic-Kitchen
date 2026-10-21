@@ -8,23 +8,76 @@ namespace PanicKitchen.Menu.Runtime
     {
         [SerializeField] private MenuPanelEvent panelEvent;
         [SerializeField] private LobbyView view;
-        private LobbyController controller;
+        [SerializeField] private MenuPanelEvent menuPanelEvent;
+        [SerializeField] private MenuPanelEvent joinLobbyPanelEvent;
+        [SerializeField] private MenuPanelEvent friendPanelEvent;
+        [SerializeField] private MenuPanelEvent levelListPanelEvent;
+        [SerializeField] private MenuPanelEvent invitePanelEvent;
+        [SerializeField] private GameObject menuPanel;
+        [SerializeField] private GameObject joinLobbyPanel;
+        [SerializeField] private GameObject friendPanel;
+        [SerializeField] private GameObject levelListPanel;
+        [SerializeField] private GameObject invitePanel;
+        private LobbyController lobbyController;
 
         private void Awake()
         {
+            lobbyController = GetComponent<LobbyController>();
+            if (lobbyController != null) lobbyController.enabled = false;
             if (view == null) view = GetComponent<LobbyView>();
-            controller = GetComponent<LobbyController>();
-            if (controller != null) controller.enabled = false;
         }
 
         private void OnEnable()
         {
-            if (panelEvent != null) panelEvent.Register(HandlePanelCommand);
+            if (panelEvent != null)
+                panelEvent.Register(HandlePanelCommand);
+            LobbyManager.EnteredLobby += HandleLobbyEntered;
+            LobbyManager.ExitedLobby += HandleLobbyExited;
         }
 
         private void OnDisable()
         {
-            if (panelEvent != null) panelEvent.Unregister(HandlePanelCommand);
+            if (panelEvent != null)
+                panelEvent.Unregister(HandlePanelCommand);
+            LobbyManager.EnteredLobby -= HandleLobbyEntered;
+            LobbyManager.ExitedLobby -= HandleLobbyExited;
+        }
+
+        private void HandleLobbyEntered()
+        {
+            void OpenLobby() => panelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Open));
+            void CloseMenu()
+            {
+                if (menuPanel != null && menuPanel.activeSelf)
+                    menuPanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Close, onComplete: OpenLobby));
+                else OpenLobby();
+            }
+            void CloseJoin()
+            {
+                if (joinLobbyPanel != null && joinLobbyPanel.activeSelf)
+                    joinLobbyPanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Close, onComplete: CloseMenu));
+                else CloseMenu();
+            }
+
+            if (friendPanel != null && friendPanel.GetComponent<FriendUIController>()?.IsOpen == true)
+                friendPanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Close, onComplete: CloseJoin));
+            else CloseJoin();
+        }
+
+        private void HandleLobbyExited()
+        {
+            void OpenMenu() => menuPanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Open));
+            void CloseLobby() => panelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Close, onComplete: OpenMenu));
+            void CloseInvite()
+            {
+                if (invitePanel != null && invitePanel.activeSelf)
+                    invitePanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Close, onComplete: CloseLobby));
+                else CloseLobby();
+            }
+
+            if (levelListPanel != null && levelListPanel.activeSelf)
+                levelListPanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Close, onComplete: CloseInvite));
+            else CloseInvite();
         }
 
         private void HandlePanelCommand(MenuPanelCommand command)
@@ -38,13 +91,12 @@ namespace PanicKitchen.Menu.Runtime
 
             if (command.action == MenuPanelAction.Open)
             {
-                view.gameObject.SetActive(true);
                 view.Show();
-                if (controller != null) controller.enabled = true;
+                if (lobbyController != null) lobbyController.enabled = true;
             }
             else
             {
-                if (controller != null) controller.enabled = false;
+                if (lobbyController != null) lobbyController.enabled = false;
                 view.Hide(command.onComplete);
             }
         }

@@ -1,19 +1,8 @@
-using System;
-using UnityEngine;
+using DongChiMin.Shared;
 
 namespace PanicKitchen.Menu.Presentation
 {
-    public class FriendTabView : MonoBehaviour
+    public sealed class FriendTabView : BasePanel
     {
-        public virtual void Show()
-        {
-            gameObject.SetActive(true);
-        }
-
-        public virtual void Hide(Action onComplete = null)
-        {
-            gameObject.SetActive(false);
-            onComplete?.Invoke();
-        }
     }
 }

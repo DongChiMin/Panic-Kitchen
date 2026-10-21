@@ -49,11 +49,26 @@ public class RefreshTokenService : IRefreshTokenService
         if (stored == null || stored.ExpDate < DateTime.UtcNow)
             throw new Exception("Invalid or expired refresh token");
 
-        stored.IsRevoked = true;
-        await _context.SaveChangesAsync();
+        if (!stored.User.IsActive)
+        {
+            stored.IsRevoked = true;
+            await _context.SaveChangesAsync();
+            throw new Exception("Account is deactivated");
+        }
+
+        var now = DateTime.UtcNow;
+        var updated = await _context.RefreshTokens
+            .Where(t => t.Id == stored.Id && !t.IsRevoked && t.ExpDate >= now)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(t => t.IsRevoked, true));
+        if (updated != 1)
+            throw new Exception("Invalid or expired refresh token");
 
         return stored.User;
     }
+
+    public Task RevokeAllForUserAsync(Guid userId) => _context.RefreshTokens
+        .Where(t => t.UserId == userId && !t.IsRevoked)
+        .ExecuteUpdateAsync(setters => setters.SetProperty(t => t.IsRevoked, true));
 
     private static (string token, string hash) GenerateRefreshToken()
     {

@@ -11,6 +11,7 @@ public interface ILobbyService
     Task HeartbeatAsync(Guid hostUserId, string lobbyCode);
     Task SetMapAsync(Guid hostUserId, string lobbyCode, string selectedMap);
     Task StartGameAsync(Guid hostUserId, string lobbyCode);
+    Task SetReadyAsync(Guid userId, string lobbyCode, bool isReady);
     Task<LobbyResponse?> GetLobbyAsync(string lobbyCode);
     Task<LobbyResponse?> GetCurrentLobbyByUserAsync(Guid userId);
 }

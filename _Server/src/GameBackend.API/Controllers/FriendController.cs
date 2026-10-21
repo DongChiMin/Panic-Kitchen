@@ -68,12 +68,12 @@ public class FriendController : ControllerBase
 
             if (presence != null && presence.Status != UserStatus.Offline && activeLobbies.TryGetValue(friendUser.Id, out var lobbyCode))
             {
-                status = "In Lobby";
+                status = "InLobby";
                 currentRoomId = lobbyCode;
             }
             else if (presence != null && presence.Status != UserStatus.Offline)
             {
-                status = presence.Status == UserStatus.InLobby ? "In Lobby" : presence.Status.ToString();
+                status = presence.Status == UserStatus.InLobby ? "InLobby" : presence.Status.ToString();
                 currentRoomId = presence.CurrentRoomId;
             }
 
@@ -88,7 +88,7 @@ public class FriendController : ControllerBase
         }
         
         var statusOrder = new Dictionary<string, int> {
-            { "Playing", 0 }, { "In Lobby", 1 }, { "Online", 2 }, { "Offline", 3 }
+            { "InGame", 0 }, { "InLobby", 1 }, { "Online", 2 }, { "Offline", 3 }
         };
         var orderedResult = result.OrderBy(r => {
             var prop = r.GetType().GetProperty("Status")?.GetValue(r)?.ToString() ?? "Offline";
@@ -135,12 +135,12 @@ public class FriendController : ControllerBase
 
             if (presence != null && presence.Status != UserStatus.Offline && activeLobbies.TryGetValue(u.Id, out var lobbyCode))
             {
-                status = "In Lobby";
+                status = "InLobby";
                 currentRoomId = lobbyCode;
             }
             else if (presence != null && presence.Status != UserStatus.Offline)
             {
-                status = presence.Status == UserStatus.InLobby ? "In Lobby" : presence.Status.ToString();
+                status = presence.Status == UserStatus.InLobby ? "InLobby" : presence.Status.ToString();
                 currentRoomId = presence.CurrentRoomId;
             }
 
@@ -155,7 +155,7 @@ public class FriendController : ControllerBase
         }
 
         var statusOrder = new Dictionary<string, int> {
-            { "Playing", 0 }, { "In Lobby", 1 }, { "Online", 2 }, { "Offline", 3 }
+        { "InGame", 0 }, { "InLobby", 1 }, { "Online", 2 }, { "Offline", 3 }
         };
 
         var orderedResult = result
@@ -191,7 +191,7 @@ public class FriendController : ControllerBase
             UserId = r.SenderId,
             FullName = r.Sender.FullName ?? r.Sender.Email.Split('@')[0],
             AvatarUrl = r.Sender.AvatarUrl,
-            Status = status == UserStatus.InLobby ? "In Lobby" : status.ToString(),
+            Status = status == UserStatus.InLobby ? "InLobby" : status.ToString(),
             RequestStatus = r.Status.ToString(),
             CreateAt = r.CreateAt
             });
@@ -268,7 +268,7 @@ public class FriendController : ControllerBase
                     UserId = userId.Value,
                     FullName = sender.FullName ?? sender.Email.Split('@')[0],
                     AvatarUrl = sender.AvatarUrl,
-                    Status = status == UserStatus.InLobby ? "In Lobby" : status.ToString(),
+                    Status = status == UserStatus.InLobby ? "InLobby" : status.ToString(),
                     RequestStatus = myRequest.Status.ToString(),
                     CreateAt = myRequest.CreateAt
                 });

@@ -1,4 +1,4 @@
-using PanicKitchen.Menu.Core;
+﻿using PanicKitchen.Menu.Core;
 using PanicKitchen.Menu.Presentation;
 using UnityEngine;
 
@@ -12,7 +12,6 @@ namespace PanicKitchen.Menu.Runtime
 
         private void Awake()
         {
-            if (loginView == null) loginView = GetComponent<LoginView>();
             loginController = GetComponent<LoginController>();
             if (loginController != null) loginController.enabled = false;
         }
@@ -20,14 +19,7 @@ namespace PanicKitchen.Menu.Runtime
         private void OnEnable()
         {
             if (panelEvent != null)
-            {
                 panelEvent.Register(HandlePanelCommand);
-                Debug.Log($"[LoginPanelUIController] Registered to panelEvent: {panelEvent.name}. Target view: {(loginView != null ? loginView.name : "NULL")}");
-            }
-            else
-            {
-                Debug.LogError("[LoginPanelUIController] panelEvent is NULL! Cannot receive Open/Close commands.", this);
-            }
         }
 
         private void OnDisable()
@@ -38,7 +30,6 @@ namespace PanicKitchen.Menu.Runtime
 
         private void HandlePanelCommand(MenuPanelCommand command)
         {
-            Debug.Log($"[LoginPanelUIController] Received command: {command.action}");
             if (loginView == null)
             {
                 Debug.LogError("LoginPanelUIController has no LoginView target.", this);
@@ -48,7 +39,6 @@ namespace PanicKitchen.Menu.Runtime
 
             if (command.action == MenuPanelAction.Open)
             {
-                Debug.Log("[LoginPanelUIController] Calling loginView.Show()");
                 loginView.Show();
                 if (loginController != null) loginController.enabled = true;
             }

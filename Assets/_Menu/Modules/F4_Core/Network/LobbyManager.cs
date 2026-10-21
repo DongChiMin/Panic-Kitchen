@@ -24,9 +24,11 @@ namespace PanicKitchen.Menu.Core
         [SerializeField] private float connectTimeoutSeconds = 15f;
 
         private Coroutine _timeoutCoroutine;
+        private Coroutine _heartbeatCoroutine;
         private Action<bool, string> _pendingJoinCallback;
         private bool _isConnecting = false;
         private bool _ugsReady = false;
+        public bool IsConnecting => _isConnecting;
 
         public static LobbyManager EnsureInstance()
         {
@@ -137,6 +139,11 @@ namespace PanicKitchen.Menu.Core
 
         private async Task<bool> InternalCreateLobbyAsync(int maxPlayers, Action<bool, string> onComplete)
         {
+            if (maxPlayers != 4)
+            {
+                onComplete?.Invoke(false, "Lobby luôn có tối đa 4 người chơi.");
+                return false;
+            }
             try
             {
                 await EnsureUgsAsync();
@@ -155,6 +162,8 @@ namespace PanicKitchen.Menu.Core
 
                 if (LobbyNetworkManager.Instance != null)
                     LobbyNetworkManager.Instance.StartHost(allocation);
+
+                StartHostHeartbeat(response.LobbyCode);
 
                 EnteredLobby?.Invoke();
 
@@ -252,6 +261,8 @@ namespace PanicKitchen.Menu.Core
 
         private async Task InternalLeaveLobbyAsync(Action<bool, string> onComplete)
         {
+            LobbyNetworkManager.Instance?.PrepareForShutdown();
+            StopHostHeartbeat();
             string code  = LobbyData.Instance != null ? LobbyData.Instance.LobbyCode : string.Empty;
             bool   isHost = LobbyData.Instance != null && LobbyData.Instance.IsHost;
 
@@ -273,9 +284,40 @@ namespace PanicKitchen.Menu.Core
             if (LobbyData.Instance != null)
                 LobbyData.Instance.Clear();
 
+            try
+            {
+                var hub = MenuRealtimeData.Instance?.HubClient;
+                if (hub != null) await hub.SendUpdateStatusAsync(OnlineStatus.Online);
+            }
+            catch { }
+
             ExitedLobby?.Invoke();
 
             onComplete?.Invoke(true, null);
+        }
+
+        private void StartHostHeartbeat(string lobbyCode)
+        {
+            StopHostHeartbeat();
+            _heartbeatCoroutine = StartCoroutine(HostHeartbeatRoutine(lobbyCode));
+        }
+
+        private void StopHostHeartbeat()
+        {
+            if (_heartbeatCoroutine == null) return;
+            StopCoroutine(_heartbeatCoroutine);
+            _heartbeatCoroutine = null;
+        }
+
+        private IEnumerator HostHeartbeatRoutine(string lobbyCode)
+        {
+            var wait = new WaitForSecondsRealtime(15f);
+            while (LobbyData.Instance != null && LobbyData.Instance.IsHost && LobbyData.Instance.LobbyCode == lobbyCode)
+            {
+                _ = LobbyApiClient.HeartbeatAsync(lobbyCode);
+                yield return wait;
+            }
+            _heartbeatCoroutine = null;
         }
 
         private void BindNetworkCallbacks()

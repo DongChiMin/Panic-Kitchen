@@ -1,4 +1,3 @@
-using System.Collections;
 using System.Collections.Generic;
 using Unity.Netcode;
 using UnityEngine;
@@ -28,6 +27,7 @@ namespace PanicKitchen.Menu.Runtime
         private Coroutine _heartbeatCoroutine;
         private UnityEngine.UI.Button _localPlayerButton;
         private CharacterSelectView _cachedCharacterSelectView;
+        private bool _isTransitioningToGameplay;
 
         private void Awake()
         {
@@ -70,6 +70,7 @@ namespace PanicKitchen.Menu.Runtime
 
         private void OnEnable()
         {
+            _isTransitioningToGameplay = false;
             if (view == null) view = GetComponent<LobbyView>();
 
             if (view != null)
@@ -116,10 +117,12 @@ namespace PanicKitchen.Menu.Runtime
             {
                 if (view != null) LobbyNetworkManager.Instance.SetSpawnPoints(view.SpawnPoints);
                 LobbyNetworkManager.Instance.OnPlayerListChanged += OnPlayerListChanged;
-                LobbyNetworkManager.Instance.OnDisconnected       += OnDisconnectedFromHost;
                 LobbyNetworkManager.Instance.OnHostStartGame      += OnGameStartedByHost;
                 LobbyNetworkManager.Instance.RebindMessageHandlers();
             }
+
+            if (MenuRealtimeData.Instance != null)
+                MenuRealtimeData.Instance.OnLobbyGameStarted += OnLobbyGameStarted;
 
             ResetUI();
 
@@ -133,6 +136,8 @@ namespace PanicKitchen.Menu.Runtime
             {
                 _heartbeatCoroutine = StartCoroutine(HeartbeatRoutine());
             }
+
+            _ = SetLobbyPresenceAsync();
 
             SendLocalPlayerInfo();
         }
@@ -169,15 +174,11 @@ namespace PanicKitchen.Menu.Runtime
             if (LobbyNetworkManager.Instance != null)
             {
                 LobbyNetworkManager.Instance.OnPlayerListChanged -= OnPlayerListChanged;
-                LobbyNetworkManager.Instance.OnDisconnected       -= OnDisconnectedFromHost;
                 LobbyNetworkManager.Instance.OnHostStartGame      -= OnGameStartedByHost;
             }
+            if (MenuRealtimeData.Instance != null)
+                MenuRealtimeData.Instance.OnLobbyGameStarted -= OnLobbyGameStarted;
 
-            if (_heartbeatCoroutine != null)
-            {
-                StopCoroutine(_heartbeatCoroutine);
-                _heartbeatCoroutine = null;
-            }
         }
 
         public void SetSelectedLevel(string levelName)
@@ -269,6 +270,15 @@ namespace PanicKitchen.Menu.Runtime
             LobbyNetworkManager.Instance?.SendPlayerInfo(username, avatarUrl, UserSession.UserId);
         }
 
+        private async System.Threading.Tasks.Task SetLobbyPresenceAsync()
+        {
+            var lobbyCode = LobbyData.Instance != null ? LobbyData.Instance.LobbyCode : string.Empty;
+            var hub = MenuRealtimeData.Instance?.HubClient;
+            if (hub == null || string.IsNullOrEmpty(lobbyCode)) return;
+            try { await hub.SendUpdateStatusAsync(OnlineStatus.InLobby, lobbyCode); }
+            catch (System.Exception exception) { Debug.LogWarning($"[LobbyController] Could not update presence: {exception.Message}"); }
+        }
+
         private void OnPlayerListChanged(List<PlayerLobbyState> players)
         {
             UpdateUIWithPlayers(players);
@@ -340,10 +350,20 @@ namespace PanicKitchen.Menu.Runtime
             view.UpdateButtons(isHost, canStart, _isLocalReady);
         }
 
-        private void OnReadyClicked()
+        private async void OnReadyClicked()
         {
             _isLocalReady = !_isLocalReady;
             LobbyNetworkManager.Instance?.SendReadyState(_isLocalReady);
+            var lobbyCode = LobbyData.Instance != null ? LobbyData.Instance.LobbyCode : string.Empty;
+            try
+            {
+                var hub = MenuRealtimeData.Instance?.HubClient;
+                if (hub != null) await hub.SetLobbyReadyAsync(lobbyCode, _isLocalReady);
+            }
+            catch (System.Exception exception)
+            {
+                Debug.LogWarning($"[LobbyController] Could not sync ready state to server: {exception.Message}");
+            }
             UpdateUIWithPlayers(LobbyNetworkManager.Instance?.LobbyPlayers);
         }
 
@@ -381,19 +401,22 @@ namespace PanicKitchen.Menu.Runtime
             try
             {
                 string code = LobbyData.Instance != null ? LobbyData.Instance.LobbyCode : string.Empty;
-                if (!string.IsNullOrEmpty(code))
-                {
-                    await LobbyApiClient.StartGameAsync(code);
-                }
+                if (string.IsNullOrEmpty(code)) return;
+                await MenuRealtimeData.Instance.HubClient.StartLobbyGameAsync(code);
             }
             catch (System.Exception exception)
             {
-                Debug.LogWarning($"[LobbyController] Không thể cập nhật trạng thái bắt đầu lobby: {exception.Message}");
+                Debug.LogWarning($"[LobbyController] Server rejected game start: {exception.Message}");
+                ServerNotificationData.Instance?.Add(new ServerNotificationDto
+                {
+                    Title = ServerNotificationTitle.FailedToJoinLobby,
+                    Body = exception.Message
+                });
+                return;
             }
-
             DongChiMin.Shared.GameplaySessionData.SetSelectedLevel(_selectedMap);
             LobbyNetworkManager.Instance?.NotifyStartGame(_selectedMap);
-            GameFlowManager.Instance?.GoToGameplay();
+            TransitionToGameplay();
         }
 
         private async void OnLeaveLobbyClicked()
@@ -455,11 +478,6 @@ namespace PanicKitchen.Menu.Runtime
             _ = LobbyManager.LeaveLobbyAsync();
         }
 
-        private void OnGameStartedByHost()
-        {
-            GameFlowManager.Instance?.GoToGameplay();
-        }
-
         private IEnumerator HeartbeatRoutine()
         {
             var wait = new WaitForSeconds(15f);
@@ -473,5 +491,23 @@ namespace PanicKitchen.Menu.Runtime
                 }
             }
         }
+        private void OnGameStartedByHost()
+        {
+            TransitionToGameplay();
+        }
+
+        private void OnLobbyGameStarted(string lobbyCode)
+        {
+            if (LobbyData.Instance == null || LobbyData.Instance.LobbyCode != lobbyCode) return;
+            TransitionToGameplay();
+        }
+
+        private void TransitionToGameplay()
+        {
+            if (_isTransitioningToGameplay) return;
+            _isTransitioningToGameplay = true;
+            GameFlowManager.Instance?.GoToGameplay();
+        }
+
     }
 }

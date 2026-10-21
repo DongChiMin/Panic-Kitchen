@@ -12,10 +12,6 @@ namespace PanicKitchen.Menu.Data
         public string AvatarUrl;
         public int MaxStage;
         public int TotalStars;
-
-        public string Id { get => UserId; set => UserId = value; }
-        public string Name { get => !string.IsNullOrEmpty(FullName) ? FullName : UserId; set => FullName = value; }
-        public int Score { get => TotalStars; set => TotalStars = value; }
     }
 
     [Serializable]

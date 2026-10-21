@@ -15,6 +15,7 @@ public class GameDbContext : DbContext
     public DbSet<UserProgress> UserProgresses { get; set; } = null!;
     public DbSet<GameBackend.Domain.Entities.Lobby> Lobbies { get; set; } = null!;
     public DbSet<GameBackend.Domain.Entities.LobbyMember> LobbyMembers { get; set; } = null!;
+    public DbSet<GameBackend.Domain.Entities.LobbyInvite> LobbyInvites { get; set; } = null!;
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

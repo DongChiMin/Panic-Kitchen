@@ -1,26 +1,71 @@
+using System;
+using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace PanicKitchen.Menu.Presentation
 {
-    public class PlayerFrameItemView : MonoBehaviour
+    public sealed class PlayerFrameItemView : MonoBehaviour
     {
-        [SerializeField] private TMPro.TMP_Text txtPlayerName;
-        [SerializeField] private UnityEngine.UI.Image imgAvatar;
+        [SerializeField] private Button playerButton;
+        [SerializeField] private Image avatarImage;
+        [SerializeField] private TMP_Text playerName;
         [SerializeField] private GameObject activeContainer;
-        [SerializeField] private UnityEngine.UI.Button playerButton;
 
-        public UnityEngine.UI.Button PlayerButton => playerButton != null ? playerButton : GetComponent<UnityEngine.UI.Button>();
+        private Sprite defaultAvatar;
+        private Sprite runtimeAvatar;
+        public string UserId { get; private set; }
+        public string AvatarUrl { get; private set; }
+        public event Action<string> AvatarRequested;
 
-        public void SetPlayer(string userId, string playerName, string avatarUrl, bool isOccupied, bool isLocalPlayer)
+        public Button PlayerButton => playerButton != null ? playerButton : GetComponent<Button>();
+
+        private void Awake()
         {
+            if (playerButton == null)
+                playerButton = transform.Find("Btn_PlayerInfo")?.GetComponent<Button>() ?? GetComponent<Button>();
+            if (avatarImage == null && playerButton != null)
+                avatarImage = playerButton.GetComponent<Image>();
+            if (playerName == null && playerButton != null)
+                playerName = playerButton.GetComponentInChildren<TMP_Text>(true);
+            if (avatarImage != null)
+                defaultAvatar = avatarImage.sprite;
+        }
+
+        public void SetPlayer(string userId, string name, string avatarUrl, bool occupied, bool isLocal)
+        {
+            UserId = userId;
+            AvatarUrl = avatarUrl;
+
             if (activeContainer != null)
-                activeContainer.SetActive(isOccupied);
+                activeContainer.SetActive(occupied);
 
-            if (txtPlayerName != null)
-                txtPlayerName.text = playerName ?? string.Empty;
+            if (playerButton != null)
+            {
+                playerButton.gameObject.SetActive(occupied);
+                playerButton.interactable = isLocal;
+            }
 
-            if (PlayerButton != null)
-                PlayerButton.interactable = isLocalPlayer;
+            if (playerName != null)
+            {
+                playerName.text = name ?? string.Empty;
+                playerName.color = isLocal ? Color.red : Color.black;
+            }
+
+            if (occupied && !string.IsNullOrEmpty(avatarUrl))
+                AvatarRequested?.Invoke(avatarUrl);
+            else
+                SetAvatar(null);
+        }
+
+        public void SetAvatar(Sprite avatar)
+        {
+            if (avatarImage == null) return;
+            if (runtimeAvatar != null && runtimeAvatar != avatar)
+                Destroy(runtimeAvatar);
+            runtimeAvatar = avatar;
+            avatarImage.sprite = avatar != null ? avatar : defaultAvatar;
+            avatarImage.enabled = true;
         }
     }
 }
