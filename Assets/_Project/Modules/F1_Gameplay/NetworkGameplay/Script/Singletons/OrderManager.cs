@@ -68,6 +68,7 @@ namespace PanicKitchen.Network.Gameplay
 
         IEnumerator SpawnOrders(List<DishSO> activeOrders, int maxConcurrentOrders)
         {
+            yield return new WaitForSeconds(1f); // Delay before starting the spawn loop
             while (true)
             {
                 //Nếu chưa đạt max số lượng đơn thì mới spawn

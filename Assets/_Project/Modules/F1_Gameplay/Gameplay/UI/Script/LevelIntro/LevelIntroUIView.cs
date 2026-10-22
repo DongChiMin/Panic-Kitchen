@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using DG.Tweening;
 using DongChiMin.Shared;
 using TMPro;
 using UnityEngine;
@@ -37,6 +39,7 @@ namespace PanicKitchen.UI
         public void ToggleIntroRoot(bool isActive)
         {
             _levelIntroRoot.SetActive(isActive);
+            _textCountdown.gameObject.SetActive(!isActive);
         }
 
         public void ToggleReadyButton(bool isActive)
@@ -111,5 +114,81 @@ namespace PanicKitchen.UI
                 Destroy(child.gameObject);
             _connectedClientIds.Clear();
         }
+
+        #region Countdown
+        [Header("Countdown")]
+        [SerializeField] private float _countdownScale = 1f;
+        [SerializeField] private Ease _countdownEase = Ease.OutBack;
+        [SerializeField] private float _countdownPopDuration = 0.3f;
+        [SerializeField] private float _countdownHoldDuration = 0.4f;
+        [SerializeField] private float _countdownFadeOutDuration = 0.2f;
+
+        private Tween _countdownTween;
+
+        public void ToggleCountdownRoot(bool isActive)
+        {
+            _textCountdown.gameObject.SetActive(isActive);
+            _levelIntroRoot.SetActive(!isActive);
+        }
+
+        public void StartCountdown(List<string> countdownTexts, Action onComplete)
+        {
+            _countdownTween?.Kill();
+
+            Transform countdownTransform = _textCountdown.transform;
+
+            // Nếu list rỗng thì không có gì để diễn, trả callback ngay để luồng gameplay không bị treo.
+            if (countdownTexts == null || countdownTexts.Count == 0)
+            {
+                onComplete?.Invoke();
+                return;
+            }
+
+            // Bắt đầu từ scale 0 để item đầu tiên cũng có hiệu ứng pop.
+            ResetCountdownState();
+
+            Sequence sequence = DOTween.Sequence().SetLink(gameObject);
+
+            for (int i = 0; i < countdownTexts.Count; i++)
+            {
+                string countdownText = countdownTexts[i];
+
+                sequence.AppendCallback(() => _textCountdown.text = countdownText);
+                sequence.Append(countdownTransform.DOScale(_countdownScale, _countdownPopDuration).SetEase(_countdownEase));
+
+                // Item cuối giữ nguyên trên màn hình, không fade out.
+                bool isLast = i == countdownTexts.Count - 1;
+                if (isLast)
+                    break;
+
+                sequence.AppendInterval(_countdownHoldDuration);
+                sequence.Append(countdownTransform.DOScale(0f, _countdownFadeOutDuration).SetEase(Ease.InBack));
+            }
+
+            sequence.OnComplete(() => onComplete?.Invoke());
+
+            // Pause tự động khi pause game / mất focus app, giống các UI effect khác trong project.
+            _countdownTween = sequence.SetUpdate(true);
+        }
+
+        public void StopCountdown()
+        {
+            _countdownTween?.Kill();
+
+            ResetCountdownState();
+        }
+
+        private void ResetCountdownState()
+        {
+            _textCountdown.transform.DOKill();
+            _textCountdown.transform.localScale = Vector3.zero;
+        }
+
+        private void OnDisable()
+        {
+            // Kill tween khi view bị ẩn/hủy để không giữ reference tới object đã disable.
+            _countdownTween?.Kill();
+        }
+        #endregion
     }
 }

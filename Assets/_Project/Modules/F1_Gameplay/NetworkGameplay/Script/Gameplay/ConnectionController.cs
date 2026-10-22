@@ -10,6 +10,7 @@ namespace PanicKitchen.Network.Gameplay
         [SerializeField] private ClientListEvent _onConnectedClientListChanged;
         [SerializeField] private ClientListEvent _onReadyClientListChanged;
         [SerializeField] private ClientEvent _onClientReady;
+        [SerializeField] private LevelIntroEvent _onAllClientReady;
 
         NetworkList<ulong> _clientIds = new NetworkList<ulong>(writePerm: NetworkVariableWritePermission.Server);
         NetworkList<ulong> _readyClientIds = new NetworkList<ulong>(writePerm: NetworkVariableWritePermission.Server);
@@ -79,6 +80,17 @@ namespace PanicKitchen.Network.Gameplay
             ulong senderId = rpcParams.Receive.SenderClientId; // ID thật của người gọi, không thể giả mạo
             if (!_readyClientIds.Contains(senderId))
                 _readyClientIds.Add(senderId);
+
+            if (_readyClientIds.Count == _clientIds.Count)
+            {
+                HandleAllClientReadyClientRpc();
+            }
+        }
+
+        [ClientRpc]
+        private void HandleAllClientReadyClientRpc()
+        {
+            _onAllClientReady.Raise();
         }
     }
 }

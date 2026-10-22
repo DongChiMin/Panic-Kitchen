@@ -714,6 +714,7 @@ MonoBehaviour:
   _onConnectedClientListChanged: {fileID: 11400000, guid: dafd4c0fef8d3f547aa6345a97a1f384, type: 2}
   _onReadyClientListChanged: {fileID: 11400000, guid: 3198357c101f5a144a463b327b10be4c, type: 2}
   _onClientReady: {fileID: 11400000, guid: afc7b41c12d4ba14bae64bd3f7def795, type: 2}
+  _onAllClientReady: {fileID: 11400000, guid: 709f29ac34927b84a993e407a2f45fa2, type: 2}
 --- !u!1 &159065706
 GameObject:
   m_ObjectHideFlags: 0
@@ -9183,6 +9184,22 @@ PrefabInstance:
       propertyPath: m_AnchoredPosition.y
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 986004866396610428, guid: 6ceb92efbb0a8114da97fabbfeb55936, type: 3}
+      propertyPath: m_SizeDelta.x
+      value: 1442.56
+      objectReference: {fileID: 0}
+    - target: {fileID: 986004866396610428, guid: 6ceb92efbb0a8114da97fabbfeb55936, type: 3}
+      propertyPath: m_SizeDelta.y
+      value: 515.3
+      objectReference: {fileID: 0}
+    - target: {fileID: 2630664680635222598, guid: 6ceb92efbb0a8114da97fabbfeb55936, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3011682141772942293, guid: 6ceb92efbb0a8114da97fabbfeb55936, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 4329716366102413746, guid: 6ceb92efbb0a8114da97fabbfeb55936, type: 3}
       propertyPath: m_AnchorMax.y
       value: 0
@@ -9198,6 +9215,10 @@ PrefabInstance:
     - target: {fileID: 4329716366102413746, guid: 6ceb92efbb0a8114da97fabbfeb55936, type: 3}
       propertyPath: m_AnchoredPosition.y
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4589104919935373577, guid: 6ceb92efbb0a8114da97fabbfeb55936, type: 3}
+      propertyPath: m_IsActive
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 5159045068218362038, guid: 6ceb92efbb0a8114da97fabbfeb55936, type: 3}
       propertyPath: m_AnchorMax.y
@@ -9301,6 +9322,30 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7300467097665258792, guid: 6ceb92efbb0a8114da97fabbfeb55936, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8069097140497659182, guid: 6ceb92efbb0a8114da97fabbfeb55936, type: 3}
+      propertyPath: _onAllClientReady
+      value: 
+      objectReference: {fileID: 11400000, guid: 709f29ac34927b84a993e407a2f45fa2, type: 2}
+    - target: {fileID: 8069097140497659182, guid: 6ceb92efbb0a8114da97fabbfeb55936, type: 3}
+      propertyPath: _countdownTexts.Array.size
+      value: 3
+      objectReference: {fileID: 0}
+    - target: {fileID: 8069097140497659182, guid: 6ceb92efbb0a8114da97fabbfeb55936, type: 3}
+      propertyPath: '_countdownTexts.Array.data[0]'
+      value: Ready
+      objectReference: {fileID: 0}
+    - target: {fileID: 8069097140497659182, guid: 6ceb92efbb0a8114da97fabbfeb55936, type: 3}
+      propertyPath: '_countdownTexts.Array.data[1]'
+      value: Set
+      objectReference: {fileID: 0}
+    - target: {fileID: 8069097140497659182, guid: 6ceb92efbb0a8114da97fabbfeb55936, type: 3}
+      propertyPath: '_countdownTexts.Array.data[2]'
+      value: Go!!!
+      objectReference: {fileID: 0}
+    - target: {fileID: 8173907037706355938, guid: 6ceb92efbb0a8114da97fabbfeb55936, type: 3}
+      propertyPath: m_IsActive
       value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
