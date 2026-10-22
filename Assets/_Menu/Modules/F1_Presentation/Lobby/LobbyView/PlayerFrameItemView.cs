@@ -8,6 +8,7 @@ namespace PanicKitchen.Menu.Presentation
     public sealed class PlayerFrameItemView : MonoBehaviour
     {
         [SerializeField] private Button playerButton;
+        [SerializeField] private Button kickButton;
         [SerializeField] private Image avatarImage;
         [SerializeField] private TMP_Text playerName;
 
@@ -18,11 +19,14 @@ namespace PanicKitchen.Menu.Presentation
         public event Action<string> AvatarRequested;
 
         public Button PlayerButton => playerButton;
+        public Button KickButton => kickButton;
 
         private void Awake()
         {
             if (playerButton == null)
                 playerButton = transform.Find("Btn_PlayerInfo")?.GetComponent<Button>();
+            if (kickButton == null)
+                kickButton = transform.Find("Btn_Kick")?.GetComponent<Button>();
             if (avatarImage == null && playerButton != null)
                 avatarImage = playerButton.GetComponent<Image>();
             if (playerName == null && playerButton != null)
@@ -31,7 +35,7 @@ namespace PanicKitchen.Menu.Presentation
                 defaultAvatar = avatarImage.sprite;
         }
 
-        public void SetPlayer(string userId, string name, string avatarUrl, bool occupied, bool isLocal)
+        public void SetPlayer(string userId, string name, string avatarUrl, bool occupied, bool isLocal, bool isLocalHost, bool isSlotHost)
         {
             UserId = userId;
             AvatarUrl = avatarUrl;
@@ -42,6 +46,9 @@ namespace PanicKitchen.Menu.Presentation
                 playerName.text = name;
                 playerName.color = isLocal ? Color.red : Color.black;
             }
+
+            if (kickButton != null)
+                kickButton.gameObject.SetActive(occupied && isLocalHost && !isSlotHost);
 
             if (occupied && !string.IsNullOrEmpty(avatarUrl))
                 AvatarRequested?.Invoke(avatarUrl);

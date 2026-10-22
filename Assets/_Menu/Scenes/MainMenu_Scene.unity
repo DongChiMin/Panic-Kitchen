@@ -14824,7 +14824,7 @@ MonoBehaviour:
   m_TargetGraphic: {fileID: 1757299188}
   m_HandleRect: {fileID: 1757299187}
   m_Direction: 2
-  m_Value: 0
+  m_Value: 1
   m_Size: 1
   m_NumberOfSteps: 0
   m_OnValueChanged:
@@ -14986,6 +14986,7 @@ RectTransform:
   - {fileID: 894413449}
   - {fileID: 193762463}
   - {fileID: 861105456}
+  - {fileID: 1268578914}
   m_Father: {fileID: 1643485320}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
@@ -15705,7 +15706,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1268578914}
   m_Layer: 0
-  m_Name: MenuMode
+  m_Name: ObjectMenu
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -15720,8 +15721,8 @@ Transform:
   m_GameObject: {fileID: 1268578913}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 8.207, y: 4.488, z: -12.414564}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalPosition: {x: -938.35516, y: -527.83386, z: -32.741707}
+  m_LocalScale: {x: 2.6373627, y: 2.6373627, z: 2.6373627}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 739984148}
@@ -15729,7 +15730,7 @@ Transform:
   - {fileID: 1552547456}
   - {fileID: 1625659431}
   - {fileID: 775914402}
-  m_Father: {fileID: 0}
+  m_Father: {fileID: 1187812010}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1268666623
 GameObject:
@@ -25801,6 +25802,14 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 6884336950883355718, guid: d2e6814b0a0531d43ad6e244bfc72ab3, type: 3}
+      propertyPath: m_SizeDelta.x
+      value: 560
+      objectReference: {fileID: 0}
+    - target: {fileID: 7653670952669490354, guid: d2e6814b0a0531d43ad6e244bfc72ab3, type: 3}
+      propertyPath: m_SizeDelta.x
+      value: 500
+      objectReference: {fileID: 0}
     - target: {fileID: 7721739419859932760, guid: d2e6814b0a0531d43ad6e244bfc72ab3, type: 3}
       propertyPath: m_Name
       value: ServerNotificationPanel
@@ -25817,7 +25826,6 @@ SceneRoots:
   - {fileID: 330585546}
   - {fileID: 410087041}
   - {fileID: 840389939}
-  - {fileID: 1268578914}
   - {fileID: 1082686383}
   - {fileID: 513105775}
   - {fileID: 316194241}

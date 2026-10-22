@@ -34,7 +34,8 @@ public static class ApiRoutes
     public static class Game
     {
         public const string Controller = Base + "/game";
-        public const string Result = "result";
+        public const string Result   = "result";
+        public const string Progress = "progress";
     }
 
     public static class Leaderboard
@@ -53,6 +54,7 @@ public static class ApiRoutes
         public const string Controller = Base + "/lobbies";
         public const string Join      = "join";
         public const string Leave     = "{code}/leave";
+        public const string Kick      = "{code}/kick";
         public const string Close     = "{code}/close";
         public const string Heartbeat = "{code}/heartbeat";
         public const string Map       = "{code}/map";

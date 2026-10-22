@@ -64,7 +64,9 @@ public class ProfileController : ControllerBase
             {
                 p.StageId,
                 p.Score,
-                p.UpdateAt
+                p.StarCollected,
+                p.PlayTime,
+                p.PlayedAt
             }),
             Relationship = relationship
         });

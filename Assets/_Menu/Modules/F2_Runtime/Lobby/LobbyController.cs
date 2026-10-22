@@ -170,7 +170,7 @@ namespace PanicKitchen.Menu.Runtime
                     bool isLocal = (p.ClientId == localId);
                     string avatarUrl = !string.IsNullOrEmpty(p.AvatarUrl) ? p.AvatarUrl : (isLocal ? UserSession.AvatarUrl : string.Empty);
 
-                    view.UpdateSlot(i, p.UserId, pName, avatarUrl, true, p.IsReady, isSlotHost, isLocal);
+                    view.UpdateSlot(i, p.UserId, pName, avatarUrl, true, p.IsReady, isSlotHost, isLocal, isHost);
 
                     if (p.IsReady || isSlotHost) readyCount++;
 
@@ -186,7 +186,7 @@ namespace PanicKitchen.Menu.Runtime
                 }
                 else
                 {
-                    view.UpdateSlot(i, string.Empty, string.Empty, string.Empty, false, false, false, false);
+                    view.UpdateSlot(i, string.Empty, string.Empty, string.Empty, false, false, false, false, isHost);
                 }
             }
 
@@ -279,7 +279,6 @@ namespace PanicKitchen.Menu.Runtime
         {
             lobbyPanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Close, onComplete: () => invitePanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Open))));
         }
-
         private void OnGameStartedByHost()
         {
             TransitionToGameplay();
@@ -297,7 +296,7 @@ namespace PanicKitchen.Menu.Runtime
             _isTransitioningToGameplay = true;
             GameFlowManager.Instance?.GoToGameplay();
         }
-
+        
     }
 }
 

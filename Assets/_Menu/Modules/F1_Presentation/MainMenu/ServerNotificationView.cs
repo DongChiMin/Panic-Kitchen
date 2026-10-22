@@ -26,10 +26,10 @@ namespace PanicKitchen.Menu.Presentation
         {
             ServerNotificationTitle.DecliningInvitation => "Declining invitation",
             ServerNotificationTitle.FailedToJoinLobby => "Failed to join lobby",
+            ServerNotificationTitle.KickedFromLobby => "Kicked from lobby",
             ServerNotificationTitle.PresenceUnavailable => "Real-time Connection Lost",
             ServerNotificationTitle.BackendUnreachable => "Unable to Connect to Server",
             ServerNotificationTitle.BackendServerError => "Server Error",
-            ServerNotificationTitle.BackendConnectionRestored => "Connection Restored",
             ServerNotificationTitle.GameHostDisconnected => "Disconnected from Host",
             _ => value.ToString()
         };

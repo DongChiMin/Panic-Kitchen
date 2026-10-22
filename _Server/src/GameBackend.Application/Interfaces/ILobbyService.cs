@@ -7,6 +7,7 @@ public interface ILobbyService
     Task<LobbyResponse> CreateLobbyAsync(Guid hostUserId, CreateLobbyRequest request);
     Task<LobbyResponse> JoinLobbyAsync(Guid userId, string lobbyCode);
     Task LeaveLobbyAsync(Guid userId, string lobbyCode);
+    Task<Guid> KickPlayerAsync(Guid hostUserId, string lobbyCode, string targetUserId);
     Task CloseLobbyAsync(Guid hostUserId, string lobbyCode);
     Task HeartbeatAsync(Guid hostUserId, string lobbyCode);
     Task SetMapAsync(Guid hostUserId, string lobbyCode, string selectedMap);

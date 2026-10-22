@@ -166,14 +166,14 @@ namespace PanicKitchen.Menu.Presentation
             }
         }
 
-        public async void UpdateSlot(int index, string userId, string playerName, string avatarUrl, bool isOccupied, bool isReady, bool isHost, bool isLocalPlayer = false)
+        public async void UpdateSlot(int index, string userId, string playerName, string avatarUrl, bool isOccupied, bool isReady, bool isHost, bool isLocalPlayer = false, bool isLocalHost = false)
         {
             if (playerSlots == null || index < 0 || index >= playerSlots.Length) return;
             var slot = playerSlots[index];
             if (slot == null) return;
 
             if (slot.frame != null)
-                slot.frame.SetPlayer(userId, playerName, avatarUrl, isOccupied, isLocalPlayer);
+                slot.frame.SetPlayer(userId, playerName, avatarUrl, isOccupied, isLocalPlayer, isLocalHost, isHost);
 
             if (slot.playerInfo == null)
             {

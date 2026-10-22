@@ -38,7 +38,8 @@ public class LobbyMemberDto
 public enum ServerNotificationTitle
 {
     DecliningInvitation,
-    FailedToJoinLobby
+    FailedToJoinLobby,
+    KickedFromLobby
 }
 
 public class ServerNotificationDto

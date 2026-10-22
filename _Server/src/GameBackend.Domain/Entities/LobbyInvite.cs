@@ -10,7 +10,7 @@ public class LobbyInvite
     public string LobbyId { get; set; } = string.Empty;
     public LobbyInviteStatus Status { get; set; } = LobbyInviteStatus.Pending;
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
-    public DateTime ExpiresAt { get; set; } = DateTime.UtcNow.AddMinutes(5);
+    public DateTime ExpiresAt { get; set; } = DateTime.UtcNow.AddSeconds(10);
 
     public User Sender { get; set; } = null!;
     public User TargetUser { get; set; } = null!;

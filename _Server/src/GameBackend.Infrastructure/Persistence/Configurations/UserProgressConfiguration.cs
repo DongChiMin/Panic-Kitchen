@@ -9,7 +9,12 @@ public class UserProgressConfiguration : IEntityTypeConfiguration<UserProgress>
     public void Configure(EntityTypeBuilder<UserProgress> builder)
     {
         builder.HasKey(e => e.Id);
-        
+
+        builder.Property(e => e.Score).HasDefaultValue(0);
+        builder.Property(e => e.StarCollected).HasDefaultValue(0);
+        builder.Property(e => e.PlayTime).HasDefaultValue(0);
+        builder.Property(e => e.PlayedAt).HasDefaultValueSql("now()");
+
         builder.HasOne(e => e.User)
                .WithMany(u => u.UserProgresses)
                .HasForeignKey(e => e.UserId)
@@ -19,5 +24,8 @@ public class UserProgressConfiguration : IEntityTypeConfiguration<UserProgress>
                .WithMany(s => s.UserProgresses)
                .HasForeignKey(e => e.StageId)
                .OnDelete(DeleteBehavior.Cascade);
+
+        // Index giúp truy vấn best-record theo (UserId, StageId) nhanh hơn
+        builder.HasIndex(e => new { e.UserId, e.StageId });
     }
 }

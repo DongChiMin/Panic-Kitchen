@@ -10,7 +10,6 @@ namespace PanicKitchen.Menu.Runtime
     public class InviteItemController : MonoBehaviour
     {
         [SerializeField] private InviteItemView view;
-        [Min(0.1f)] public float TimeLife = LobbyInviteData.InviteLifetimeSeconds;
         private Coroutine _timeLifeRoutine;
 
         public InviteItemView View => view;
@@ -112,7 +111,7 @@ namespace PanicKitchen.Menu.Runtime
             while (view != null && view.Data != null)
             {
                 float remaining = LobbyInviteData.Instance.GetRemainingSeconds(view.Data);
-                view.SetTimeLife(remaining / TimeLife);
+                view.SetTimeLife(remaining / LobbyInviteData.InviteLifetimeSeconds);
                 if (remaining <= 0f)
                 {
                     string inviteId = view.Data.InviteId;

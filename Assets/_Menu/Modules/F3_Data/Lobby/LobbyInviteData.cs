@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Threading.Tasks;
 using PanicKitchen.Core;
 using PanicKitchen.Menu.Core;
@@ -9,7 +10,7 @@ namespace PanicKitchen.Menu.Data
 {
     public class LobbyInviteData : Singleton<LobbyInviteData>
     {
-        public const float InviteLifetimeSeconds = 300f;
+        public const float InviteLifetimeSeconds = 10f;
         private readonly List<LobbyInviteDto> _invites = new();
 
         public IReadOnlyList<LobbyInviteDto> Invites => _invites;
@@ -80,7 +81,14 @@ namespace PanicKitchen.Menu.Data
             }
             else
             {
-                invite.ExpireAtRealtime = Time.realtimeSinceStartup + Mathf.Max(0f, timeLife);
+                float remaining = Mathf.Max(0f, timeLife);
+                if (DateTime.TryParse(invite.CreatedAt, CultureInfo.InvariantCulture,
+                        DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var createdAt))
+                {
+                    remaining = Mathf.Max(0f, remaining - (float)(DateTime.UtcNow - createdAt).TotalSeconds);
+                }
+
+                invite.ExpireAtRealtime = Time.realtimeSinceStartup + remaining;
                 _invites.Insert(0, invite);
             }
             OnInvitesChanged?.Invoke();
