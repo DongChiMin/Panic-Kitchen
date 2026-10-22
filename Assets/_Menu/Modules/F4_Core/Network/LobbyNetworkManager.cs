@@ -6,6 +6,8 @@ using Unity.Netcode.Transports.UTP;
 using Unity.Networking.Transport.Relay;
 using Unity.Services.Relay.Models;
 using UnityEngine;
+using UnityEngine.SceneManagement;
+using PanicKitchen.Player;
 using PanicKitchen.Menu.Data;
 namespace PanicKitchen.Menu.Core
 {
@@ -86,6 +88,7 @@ namespace PanicKitchen.Menu.Core
             _instance = this;
             transform.SetParent(null);
             DontDestroyOnLoad(gameObject);
+            SceneManager.sceneLoaded += HandleSceneLoaded;
             SilenceNetworkLogs();
         }
 
@@ -103,6 +106,7 @@ namespace PanicKitchen.Menu.Core
 
         private void OnDestroy()
         {
+            SceneManager.sceneLoaded -= HandleSceneLoaded;
             if (_instance == this) _instance = null;
             UnbindNetworkCallbacks();
             if (NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening)
@@ -111,9 +115,60 @@ namespace PanicKitchen.Menu.Core
             }
         }
 
-        public void StartHost(Allocation allocation)
+        private void HandleSceneLoaded(Scene scene, LoadSceneMode mode)
         {
-            if (NetworkManager.Singleton == null) return;
+            if (!string.Equals(scene.name, "Gameplay", StringComparison.OrdinalIgnoreCase)) return;
+
+            // The same network player is used in lobby and gameplay. Lobby intentionally
+            // hides its renderer and freezes physics; restore both when the gameplay scene loads.
+            PlayerSkin[] skins = FindObjectsByType<PlayerSkin>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            for (int i = 0; i < skins.Length; i++)
+            {
+                PlayerSkin skin = skins[i];
+                if (skin == null) continue;
+
+                GameObject player = skin.gameObject;
+                player.SetActive(true);
+                NetworkObject networkObject = player.GetComponent<NetworkObject>();
+                ulong clientId = networkObject != null ? networkObject.OwnerClientId : 0;
+                skin.SetCharacter(DongChiMin.Shared.CharacterSessionData.GetCharacter(clientId));
+                skin.SetVisible(true);
+
+                if (player.TryGetComponent<Rigidbody>(out Rigidbody body))
+                {
+                    body.isKinematic = false;
+                    body.useGravity = true;
+                }
+
+                if (player.TryGetComponent<PlayerMover>(out PlayerMover mover))
+                {
+                    mover.enabled = true;
+                }
+
+                if (NetworkManager.Singleton != null && NetworkManager.Singleton.IsServer)
+                {
+                    int slot = Mathf.Max(0, _lobbyPlayers.FindIndex(p => p.ClientId == clientId));
+                    player.transform.SetPositionAndRotation(
+                        new Vector3((slot - 1.5f) * 1.5f, 1f, 0f),
+                        Quaternion.identity);
+                }
+            }
+        }
+
+        public bool StartHost(Allocation allocation)
+        {
+            if (NetworkManager.Singleton == null)
+            {
+                Debug.LogError("[LobbyNetworkManager] Cannot start host because NetworkManager is missing.");
+                return false;
+            }
+
+            if (NetworkManager.Singleton.IsListening)
+            {
+                Debug.LogWarning("[LobbyNetworkManager] Cannot start host because NetworkManager is already listening.");
+                return false;
+            }
+
             _intentionalShutdown = false;
             ServerNotificationData.Instance?.ResetHostDisconnect();
             SilenceNetworkLogs();
@@ -130,7 +185,7 @@ namespace PanicKitchen.Menu.Core
             if (!started)
             {
                 Debug.LogError("[LobbyNetworkManager] StartHost via Relay failed.");
-                return;
+                return false;
             }
             BindMessageHandlers();
 
@@ -148,6 +203,7 @@ namespace PanicKitchen.Menu.Core
 
             SpawnPlayerForClient(NetworkManager.Singleton.LocalClientId, 0);
             BroadcastLobbyState();
+            return true;
         }
 
         public void StartOfflineHost()

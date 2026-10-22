@@ -1,4 +1,4 @@
-﻿using DongChiMin.Shared;
+using DongChiMin.Shared;
 using UnityEngine;
 
 namespace PanicKitchen.Menu.Core
@@ -16,6 +16,9 @@ namespace PanicKitchen.Menu.Core
         public string targetUserId;
         public MenuEnum origin;
         [System.NonSerialized] public System.Action onComplete;
+
+        public MenuPanelAction Action => action;
+        public System.Action OnComplete => onComplete;
 
         public MenuPanelCommand(MenuPanelAction action, string targetUserId = null, MenuEnum origin = MenuEnum.Main,
             System.Action onComplete = null)

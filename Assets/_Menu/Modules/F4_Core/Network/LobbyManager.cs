@@ -27,6 +27,7 @@ namespace PanicKitchen.Menu.Core
         private Coroutine _heartbeatCoroutine;
         private Action<bool, string> _pendingJoinCallback;
         private bool _isConnecting = false;
+        private bool _isCreating = false;
         private bool _ugsReady = false;
         public bool IsConnecting => _isConnecting;
 
@@ -144,13 +145,33 @@ namespace PanicKitchen.Menu.Core
                 onComplete?.Invoke(false, "Lobby luôn có tối đa 4 người chơi.");
                 return false;
             }
+
+            if (_isCreating || (NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening))
+            {
+                const string error = "Đang tạo lobby hoặc bạn đã ở trong một lobby khác.";
+                Debug.LogWarning($"[LobbyManager] Create lobby blocked: {error}");
+                onComplete?.Invoke(false, error);
+                return false;
+            }
+
+            if (string.IsNullOrWhiteSpace(UserSession.AccessToken))
+            {
+                const string error = "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại trước khi tạo lobby.";
+                Debug.LogWarning($"[LobbyManager] Create lobby blocked: {error}");
+                onComplete?.Invoke(false, error);
+                return false;
+            }
+
+            _isCreating = true;
             try
             {
+                Debug.Log("[LobbyManager] Initializing Unity Services before creating Relay allocation.");
                 await EnsureUgsAsync();
 
                 Allocation allocation = await RelayService.Instance.CreateAllocationAsync(maxPlayers - 1);
                 string relayJoinCode  = await RelayService.Instance.GetJoinCodeAsync(allocation.AllocationId);
 
+                Debug.Log("[LobbyManager] Relay allocation created. Registering lobby with backend.");
                 var response = await LobbyApiClient.CreateLobbyAsync(relayJoinCode, maxPlayers);
                 if (response == null || string.IsNullOrEmpty(response.LobbyCode))
                 {
@@ -158,10 +179,23 @@ namespace PanicKitchen.Menu.Core
                     return false;
                 }
 
-                LobbyData.Instance.SetupAsHost(response.LobbyCode, response.SessionId, relayJoinCode, response.MaxPlayers);
+                LobbyData.EnsureInstance().SetupAsHost(response.LobbyCode, response.SessionId, relayJoinCode, response.MaxPlayers);
 
-                if (LobbyNetworkManager.Instance != null)
-                    LobbyNetworkManager.Instance.StartHost(allocation);
+                if (LobbyNetworkManager.Instance == null || !LobbyNetworkManager.Instance.StartHost(allocation))
+                {
+                    try
+                    {
+                        await LobbyApiClient.CloseLobbyAsync(response.LobbyCode);
+                    }
+                    catch (Exception cleanupException)
+                    {
+                        Debug.LogWarning($"[LobbyManager] Failed to clean up lobby after host startup failure: {cleanupException.Message}");
+                    }
+
+                    LobbyData.Instance?.Clear();
+                    onComplete?.Invoke(false, "Không thể khởi động host vì kết nối mạng đang chạy.");
+                    return false;
+                }
 
                 StartHostHeartbeat(response.LobbyCode);
 
@@ -172,13 +206,19 @@ namespace PanicKitchen.Menu.Core
             }
             catch (LobbyApiException ex)
             {
+                Debug.LogWarning($"[LobbyManager] CreateLobby API error: {ex.Message}");
                 onComplete?.Invoke(false, ex.Message);
                 return false;
             }
             catch (Exception ex)
             {
+                Debug.LogException(ex);
                 onComplete?.Invoke(false, $"Lỗi tạo phòng: {ex.Message}");
                 return false;
+            }
+            finally
+            {
+                _isCreating = false;
             }
         }
 
@@ -217,7 +257,7 @@ namespace PanicKitchen.Menu.Core
 
                 JoinAllocation joinAlloc = await RelayService.Instance.JoinAllocationAsync(response.RelayJoinCode);
 
-                LobbyData.Instance.SetupAsClient(response.LobbyCode, response.SessionId, response.RelayJoinCode, response.MaxPlayers);
+                LobbyData.EnsureInstance().SetupAsClient(response.LobbyCode, response.SessionId, response.RelayJoinCode, response.MaxPlayers);
 
                 BindNetworkCallbacks();
                 StartTimeoutCheck();
@@ -252,6 +292,7 @@ namespace PanicKitchen.Menu.Core
             }
             catch (Exception ex)
             {
+                Debug.LogException(ex);
                 CancelTimeoutCheck();
                 UnbindNetworkCallbacks();
                 FinishJoin(false, $"Lỗi tham gia phòng: {ex.Message}");

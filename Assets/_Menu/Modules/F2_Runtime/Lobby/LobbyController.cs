@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using Unity.Netcode;
 using UnityEngine;
@@ -20,7 +21,7 @@ namespace PanicKitchen.Menu.Runtime
         [SerializeField] private GameObject characterSelectPanelPrefab;
         [SerializeField] private LobbyCharacterVisualManager visualManager;
         [SerializeField] private CharacterDatabaseSO characterDatabase;
-        [SerializeField] private PanicKitchen.Item.LevelSO[] levelDatabase;
+        [SerializeField] private LevelDatabaseSO levelDatabase;
 
         private string _selectedMap = "Level 1";
         private bool _isLocalReady = false;
@@ -29,10 +30,14 @@ namespace PanicKitchen.Menu.Runtime
         private CharacterSelectView _cachedCharacterSelectView;
         private bool _isTransitioningToGameplay;
 
+        public string SelectedLevelName => _selectedMap;
+
         private void Awake()
         {
             if (view == null) view = GetComponent<LobbyView>();
             if (visualManager == null) visualManager = GetComponent<LobbyCharacterVisualManager>();
+            if (visualManager == null)
+                visualManager = FindAnyObjectByType<LobbyCharacterVisualManager>(FindObjectsInactive.Include);
             if (visualManager == null) visualManager = gameObject.AddComponent<LobbyCharacterVisualManager>();
             visualManager.SetCharacterDatabase(characterDatabase);
             EnsureCharacterSelectionDependencies();
@@ -82,13 +87,11 @@ namespace PanicKitchen.Menu.Runtime
                 if (view.Lv_View != null)
                 {
                     var lvBtn = view.Lv_View.GetComponent<Button>();
-                    if (lvBtn == null) lvBtn = view.Lv_View.AddComponent<Button>();
-                    foreach (var g in view.Lv_View.GetComponentsInChildren<Graphic>(true))
+                    if (lvBtn != null)
                     {
-                        g.raycastTarget = true;
+                        lvBtn.onClick.RemoveListener(OnOpenSelectLevelClicked);
+                        lvBtn.onClick.AddListener(OnOpenSelectLevelClicked);
                     }
-                    lvBtn.onClick.RemoveListener(OnOpenSelectLevelClicked);
-                    lvBtn.onClick.AddListener(OnOpenSelectLevelClicked);
                 }
                 if (view.Btn_FriendList != null) { view.Btn_FriendList.onClick.RemoveListener(OnOpenInviteClicked); view.Btn_FriendList.onClick.AddListener(OnOpenInviteClicked); }
                 if (view.Btn_SelectCharacter != null) { view.Btn_SelectCharacter.onClick.RemoveListener(OnOpenCharacterSelectClicked); view.Btn_SelectCharacter.onClick.AddListener(OnOpenCharacterSelectClicked); }
@@ -179,6 +182,12 @@ namespace PanicKitchen.Menu.Runtime
             if (MenuRealtimeData.Instance != null)
                 MenuRealtimeData.Instance.OnLobbyGameStarted -= OnLobbyGameStarted;
 
+            if (_heartbeatCoroutine != null)
+            {
+                StopCoroutine(_heartbeatCoroutine);
+                _heartbeatCoroutine = null;
+            }
+
         }
 
         public void SetSelectedLevel(string levelName)
@@ -224,43 +233,16 @@ namespace PanicKitchen.Menu.Runtime
         public PanicKitchen.Item.LevelSO FindLevel(string levelName)
         {
             EnsureLevelDatabase();
-            if (levelDatabase == null)
-            {
-                return null;
-            }
-
-            foreach (var level in levelDatabase)
-            {
-                if (level != null &&
-                    (level.levelName == levelName ||
-                     level.name == levelName ||
-                     $"Level {Mathf.Max(1, level.unlockOrder)}" == levelName))
-                {
-                    return level;
-                }
-            }
-            return null;
+            return levelDatabase != null ? levelDatabase.FindLevel(levelName) : null;
         }
 
         private void EnsureLevelDatabase()
         {
-            if (levelDatabase != null && levelDatabase.Length > 0)
-            {
-                return;
-            }
+            if (levelDatabase != null) return;
 #if UNITY_EDITOR
-            var level = UnityEditor.AssetDatabase.LoadAssetAtPath<PanicKitchen.Item.LevelSO>(
-                "Assets/_Project/Modules/F3_ItemData/Data/Level/Level_1.asset");
-            if (level != null)
-            {
-                levelDatabase = new[] { level };
-            }
+            levelDatabase = UnityEditor.AssetDatabase.LoadAssetAtPath<LevelDatabaseSO>(
+                "Assets/_Menu/Modules/F3_Data/Level/LevelDatabase.asset");
 #endif
-
-            if (levelDatabase == null || levelDatabase.Length == 0)
-            {
-                levelDatabase = Resources.LoadAll<PanicKitchen.Item.LevelSO>("Levels");
-            }
         }
 
         private void SendLocalPlayerInfo()
@@ -321,7 +303,7 @@ namespace PanicKitchen.Menu.Runtime
                         _isLocalReady = p.IsReady;
 
                         // Hook local player button to open character select (once)
-                        var frame = view.PlayerSlots[i].frame;
+                        var frame = view.PlayerSlots[i] != null ? view.PlayerSlots[i].frame : null;
                         if (frame != null && frame.PlayerButton != null && _localPlayerButton != frame.PlayerButton)
                         {
                             if (_localPlayerButton != null)
@@ -426,29 +408,7 @@ namespace PanicKitchen.Menu.Runtime
 
         private void OnOpenSelectLevelClicked()
         {
-            if (levelListPanelEvent != null)
-            {
-                levelListPanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Open));
-            }
-
-            var levelList = FindAnyObjectByType<LevelListController>(FindObjectsInactive.Include);
-            if (levelList != null)
-            {
-                levelList.gameObject.SetActive(true);
-                levelList.transform.SetAsLastSibling();
-
-                var panel = levelList.transform.Find("Panel");
-                if (panel != null) panel.gameObject.SetActive(true);
-
-                var bg = levelList.transform.Find("background");
-                if (bg != null) bg.gameObject.SetActive(true);
-
-                var bp = levelList.GetComponent<BasePanel>();
-                if (bp != null)
-                {
-                    bp.Show();
-                }
-            }
+            levelListPanelEvent?.Raise(new MenuPanelCommand(MenuPanelAction.Open));
         }
 
         private void OnOpenInviteClicked()

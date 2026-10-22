@@ -7,10 +7,31 @@ namespace PanicKitchen.Player
         [SerializeField] private Renderer _renderer;
         [Tooltip("Các model visual con của Player (ví dụ: [0] Chef_Visual, [1] Elf_Visual)")]
         [SerializeField] private GameObject[] _characterVisuals;
+        [SerializeField] private Material[] _characterMaterials;
         [SerializeField] private float _characterDisplayHeight = 2.2f;
 
         private GameObject _indicator;
         private GameObject _activeVisual;
+        private Animator _activeAnimator;
+
+        private static readonly int SpeedHash = Animator.StringToHash("Speed");
+        private static readonly int IsCarryingHash = Animator.StringToHash("IsCarrying");
+        private static readonly int IsInteractingHash = Animator.StringToHash("IsInteracting");
+        private static readonly int IdleStateHash = Animator.StringToHash("Idle");
+        private static readonly int RunningStateHash = Animator.StringToHash("Running");
+        private static readonly int CarryingIdleStateHash = Animator.StringToHash("Carrying Idle");
+        private static readonly int CarryingRunStateHash = Animator.StringToHash("Carrying Run");
+        private static readonly int InteractionStateHash = Animator.StringToHash("Interaction / Chopping");
+        private float _movementSpeed;
+        private bool _isCarrying;
+        private bool _isInteracting;
+        private int _currentAnimationState;
+
+        private void Awake()
+        {
+            // Keep the player visible while waiting for the first network value.
+            SetCharacter(0);
+        }
 
         public void SetColor(Color color)
         {
@@ -34,8 +55,22 @@ namespace PanicKitchen.Player
                     if (i == index)
                     {
                         _activeVisual = _characterVisuals[i];
+                        Material characterMaterial = _characterMaterials != null && index < _characterMaterials.Length
+                            ? _characterMaterials[index]
+                            : null;
+                        PrepareVisual(_activeVisual, characterMaterial);
+                        _activeAnimator = _activeVisual.GetComponentInChildren<Animator>(true);
+                        if (_activeAnimator != null)
+                        {
+                            _activeAnimator.enabled = true;
+                            _activeAnimator.Rebind();
+                            _activeAnimator.Update(0f);
+                            _currentAnimationState = 0;
+                        }
                         _characterVisuals[i].transform.localPosition = Vector3.zero;
                         SetWorldHeight(_characterVisuals[i].transform, _characterDisplayHeight);
+                        AlignVisualFeet(_characterVisuals[i]);
+                        ApplyAnimationState();
                     }
                 }
 
@@ -45,7 +80,109 @@ namespace PanicKitchen.Player
             if (_renderer != null && _characterVisuals[index] != null)
             {
                 _renderer.enabled = false;
-                AlignVisualFeet(_characterVisuals[index]);
+            }
+        }
+
+        public void SetVisible(bool visible)
+        {
+            if (_characterVisuals != null)
+            {
+                foreach (GameObject visual in _characterVisuals)
+                {
+                    if (visual != null)
+                    {
+                        visual.SetActive(visible && visual == _activeVisual);
+                    }
+                }
+            }
+
+            if (_renderer != null)
+            {
+                _renderer.enabled = false;
+            }
+
+            if (_indicator != null)
+            {
+                _indicator.SetActive(visible);
+            }
+
+            if (visible && _activeAnimator != null)
+            {
+                _activeAnimator.enabled = true;
+                _activeAnimator.Rebind();
+                _activeAnimator.Update(0f);
+                _currentAnimationState = 0;
+                ApplyAnimationState();
+            }
+        }
+
+        private static void PrepareVisual(GameObject visual, Material characterMaterial)
+        {
+            visual.SetActive(true);
+            foreach (Transform child in visual.GetComponentsInChildren<Transform>(true))
+            {
+                child.gameObject.layer = 0;
+            }
+
+            foreach (Renderer visualRenderer in visual.GetComponentsInChildren<Renderer>(true))
+            {
+                visualRenderer.gameObject.SetActive(true);
+                visualRenderer.enabled = true;
+                if (characterMaterial != null)
+                {
+                    visualRenderer.sharedMaterial = characterMaterial;
+                }
+                if (visualRenderer is SkinnedMeshRenderer skinnedRenderer)
+                {
+                    skinnedRenderer.updateWhenOffscreen = true;
+                    skinnedRenderer.localBounds = new Bounds(Vector3.zero, Vector3.one * 10f);
+                }
+            }
+        }
+
+        public void SetMovementSpeed(float normalizedSpeed)
+        {
+            _movementSpeed = Mathf.Clamp01(normalizedSpeed);
+            ApplyAnimationState();
+        }
+
+        public void SetCarrying(bool isCarrying)
+        {
+            _isCarrying = isCarrying;
+            ApplyAnimationState();
+        }
+
+        public void SetInteracting(bool isInteracting)
+        {
+            _isInteracting = isInteracting;
+            ApplyAnimationState();
+        }
+
+        private void ApplyAnimationState()
+        {
+            if (_activeAnimator == null) return;
+            _activeAnimator.SetFloat(SpeedHash, _movementSpeed, 0.1f, Time.deltaTime);
+            _activeAnimator.SetBool(IsCarryingHash, _isCarrying);
+            _activeAnimator.SetBool(IsInteractingHash, _isInteracting);
+
+            int targetState;
+            if (_isInteracting)
+            {
+                targetState = InteractionStateHash;
+            }
+            else if (_isCarrying)
+            {
+                targetState = _movementSpeed > 0.1f ? CarryingRunStateHash : CarryingIdleStateHash;
+            }
+            else
+            {
+                targetState = _movementSpeed > 0.1f ? RunningStateHash : IdleStateHash;
+            }
+
+            if (_currentAnimationState != targetState && _activeAnimator.HasState(0, targetState))
+            {
+                _activeAnimator.CrossFadeInFixedTime(targetState, 0.1f, 0);
+                _currentAnimationState = targetState;
             }
         }
 

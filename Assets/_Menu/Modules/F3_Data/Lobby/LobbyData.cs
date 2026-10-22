@@ -13,9 +13,20 @@ namespace PanicKitchen.Menu.Data
 
     public sealed class LobbyData : Singleton<LobbyData>
     {
+        public new static LobbyData Instance
+        {
+            get
+            {
+                var inst = Singleton<LobbyData>.Instance;
+                if (inst != null) return inst;
+                return EnsureInstance();
+            }
+        }
+
         public static LobbyData EnsureInstance()
         {
-            if (Instance != null) return Instance;
+            var inst = Singleton<LobbyData>.Instance;
+            if (inst != null) return inst;
 
             var go = new GameObject("LobbyData");
             return go.AddComponent<LobbyData>();

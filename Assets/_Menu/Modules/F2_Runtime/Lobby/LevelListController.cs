@@ -1,431 +1,176 @@
-using System.Collections.Generic;
-using UnityEngine;
-using UnityEngine.UI;
-using TMPro;
-using DongChiMin.Shared;
+using PanicKitchen.Item;
 using PanicKitchen.Menu.Core;
 using PanicKitchen.Menu.Data;
+using PanicKitchen.Menu.Presentation;
+using UnityEngine;
 
 namespace PanicKitchen.Menu.Runtime
 {
-    public class LevelListController : MonoBehaviour
+    public sealed class LevelListController : MonoBehaviour
     {
-        [Header("UI Controls")]
-        [SerializeField] private Button btn_CloseBackground;
-        [SerializeField] private Button btn_Close;
-        [SerializeField] private Button btn_Back;
-        [SerializeField] private Button btn_Next;
-        [SerializeField] private Button btn_Confirm;
-        [SerializeField] private Button[] levelButtons;
-
-        [Header("Events & Controllers")]
-        [SerializeField] private MenuPanelEvent levelListPanelEvent;
-        [SerializeField] private MenuPanelEvent lobbyPanelEvent;
+        [Header("MVC References")]
+        [SerializeField] private LevelListView view;
+        [SerializeField] private LevelDatabaseSO levelDatabase;
         [SerializeField] private LobbyController lobbyController;
-        [SerializeField] private BasePanel basePanel;
 
-        private string _pendingSelectedLevel = string.Empty;
-        private const int CardsPerPage = 8;
+        [Header("Events")]
+        [SerializeField] private MenuPanelEvent levelListPanelEvent;
+
+        private int _chapterIndex;
+        private LevelSO _pendingLevel;
 
         private void Awake()
         {
-            if (basePanel == null)
-            {
-                basePanel = GetComponent<BasePanel>();
-            }
-
-            if (lobbyController == null)
-            {
-                lobbyController = FindAnyObjectByType<LobbyController>(FindObjectsInactive.Include);
-            }
-
-            if (btn_Close == null)
-            {
-                var closeT = transform.Find("Panel/Btn_Close");
-                if (closeT == null) closeT = transform.Find("Panel/Close");
-                if (closeT != null) btn_Close = closeT.GetComponent<Button>();
-            }
-
-            if (btn_Confirm == null)
-            {
-                btn_Confirm = FindButton("Btn_Confirm", "Confirm");
-            }
-
-            if (btn_Back == null)
-            {
-                btn_Back = FindButton("Btn_Back", "Back");
-            }
-
-            if (btn_Next == null)
-            {
-                btn_Next = FindButton("Btn_Next", "Next");
-            }
-
-            if (levelButtons == null || levelButtons.Length == 0)
-            {
-                var buttons = new List<Button>();
-                foreach (var b in GetComponentsInChildren<Button>(true))
-                {
-                    if (IsLevelCardButton(b))
-                    {
-                        buttons.Add(b);
-                    }
-                }
-
-                buttons.Sort((left, right) =>
-                    left.transform.GetSiblingIndex().CompareTo(right.transform.GetSiblingIndex()));
-                levelButtons = buttons.ToArray();
-            }
+            if (view == null) view = GetComponent<LevelListView>();
         }
 
         private void OnEnable()
         {
-            if (levelListPanelEvent != null)
-            {
-                levelListPanelEvent.Register(HandlePanelCommand);
-            }
-
-            if (btn_CloseBackground != null)
-            {
-                btn_CloseBackground.onClick.RemoveListener(OnCloseClicked);
-                btn_CloseBackground.onClick.AddListener(OnCloseClicked);
-            }
-
-            if (btn_Close != null)
-            {
-                btn_Close.onClick.RemoveListener(OnCloseClicked);
-                btn_Close.onClick.AddListener(OnCloseClicked);
-            }
-
-            if (btn_Confirm != null)
-            {
-                btn_Confirm.onClick.RemoveListener(OnConfirmClicked);
-                btn_Confirm.onClick.AddListener(OnConfirmClicked);
-            }
-
-            if (btn_Back != null)
-            {
-                btn_Back.onClick.RemoveListener(OnBackClicked);
-                btn_Back.onClick.AddListener(OnBackClicked);
-            }
-
-            if (btn_Next != null)
-            {
-                btn_Next.onClick.RemoveListener(OnNextClicked);
-                btn_Next.onClick.AddListener(OnNextClicked);
-            }
-
-            UpdateNavigationButtons();
-
-            if (levelButtons != null)
-            {
-                for (int i = 0; i < levelButtons.Length; i++)
-                {
-                    int index = i + 1;
-                    var btn = levelButtons[i];
-                    if (btn != null && btn != btn_CloseBackground && btn != btn_Close)
-                    {
-                        string levelName = $"Level {index}";
-
-                        btn.onClick.RemoveAllListeners();
-                        btn.onClick.AddListener(() => OnLevelClicked(levelName));
-                        ApplyLevelData(btn, levelName, index);
-                    }
-                }
-            }
-        }
-
-        private void ApplyLevelData(Button button, string levelName, int index)
-        {
-            var level = lobbyController != null ? lobbyController.FindLevel(levelName) : null;
-            if (level == null && lobbyController != null)
-            {
-                level = lobbyController.FindLevel($"Level {index}");
-            }
-            if (level == null)
-            {
-                return;
-            }
-
-            var thumbnail = FindImage(button.transform, "IMG_Level", "Thumbnail", "LevelThumbnail", "Map");
-            if (thumbnail != null && level.thumbnail != null)
-            {
-                thumbnail.sprite = level.thumbnail;
-                thumbnail.enabled = true;
-            }
-
-            var label = FindText(button.transform, "Label_Lv", "LevelLabel", "LevelName");
-            if (label != null)
-            {
-                label.text = $"LEVEL: {level.unlockOrder:00}";
-            }
-
-            var requiredScores = FindTexts(button.transform, "PointRequire", "Score", "Requirement");
-            int[] scores = { level.oneStarScore, level.twoStarScore, level.threeStarScore };
-            for (int i = 0; i < requiredScores.Count && i < scores.Length; i++)
-            {
-                requiredScores[i].text = scores[i].ToString();
-            }
-        }
-
-        private static List<TMP_Text> FindTexts(Transform root, params string[] names)
-        {
-            var result = new List<TMP_Text>();
-            foreach (var text in root.GetComponentsInChildren<TMP_Text>(true))
-            {
-                foreach (var name in names)
-                {
-                    if (text.name.IndexOf(name, System.StringComparison.OrdinalIgnoreCase) >= 0)
-                    {
-                        result.Add(text);
-                        break;
-                    }
-                }
-            }
-            return result;
-        }
-
-        private static TMP_Text FindText(Transform root, params string[] names)
-        {
-            foreach (var text in root.GetComponentsInChildren<TMP_Text>(true))
-            {
-                foreach (var name in names)
-                {
-                    if (text.name.IndexOf(name, System.StringComparison.OrdinalIgnoreCase) >= 0)
-                    {
-                        return text;
-                    }
-                }
-            }
-            return null;
-        }
-
-        private static Image FindImage(Transform root, params string[] names)
-        {
-            foreach (var image in root.GetComponentsInChildren<Image>(true))
-            {
-                foreach (var name in names)
-                {
-                    if (image.name.IndexOf(name, System.StringComparison.OrdinalIgnoreCase) >= 0)
-                    {
-                        return image;
-                    }
-                }
-            }
-            return null;
+            levelListPanelEvent?.Register(HandlePanelCommand);
+            AddListeners();
         }
 
         private void OnDisable()
         {
-            if (levelListPanelEvent != null)
-            {
-                levelListPanelEvent.Unregister(HandlePanelCommand);
-            }
-
-            if (btn_CloseBackground != null)
-            {
-                btn_CloseBackground.onClick.RemoveListener(OnCloseClicked);
-            }
-
-            if (btn_Close != null)
-            {
-                btn_Close.onClick.RemoveListener(OnCloseClicked);
-            }
-
-            if (btn_Confirm != null)
-            {
-                btn_Confirm.onClick.RemoveListener(OnConfirmClicked);
-            }
-
-            if (btn_Back != null)
-            {
-                btn_Back.onClick.RemoveListener(OnBackClicked);
-            }
-
-            if (btn_Next != null)
-            {
-                btn_Next.onClick.RemoveListener(OnNextClicked);
-            }
-
-            if (levelButtons != null)
-            {
-                foreach (var btn in levelButtons)
-                {
-                    if (btn != null)
-                    {
-                        btn.onClick.RemoveAllListeners();
-                    }
-                }
-            }
+            levelListPanelEvent?.Unregister(HandlePanelCommand);
+            RemoveListeners();
         }
 
-        private void HandlePanelCommand(MenuPanelCommand cmd)
+        private void AddListeners()
         {
-            if (cmd.Action == MenuPanelAction.Open)
-            {
-                gameObject.SetActive(true);
-                transform.SetAsLastSibling();
-
-                var panel = transform.Find("Panel");
-                if (panel != null) panel.gameObject.SetActive(true);
-
-                var bg = transform.Find("background");
-                if (bg != null) bg.gameObject.SetActive(true);
-
-                if (basePanel == null) basePanel = GetComponent<BasePanel>();
-                if (basePanel != null)
-                {
-                    basePanel.Show();
-                }
-                else
-                {
-                    var content = transform.Find("Content");
-                    if (content != null) content.gameObject.SetActive(true);
-                }
-            }
-            else if (cmd.Action == MenuPanelAction.Close)
-            {
-                if (basePanel == null) basePanel = GetComponent<BasePanel>();
-                if (basePanel != null)
-                {
-                    basePanel.Hide(cmd.OnComplete);
-                }
-                else
-                {
-                    gameObject.SetActive(false);
-                    cmd.OnComplete?.Invoke();
-                }
-            }
+            if (view == null) return;
+            view.CloseButton?.onClick.AddListener(Close);
+            view.PreviousChapterButton?.onClick.AddListener(PreviousChapter);
+            view.NextChapterButton?.onClick.AddListener(NextChapter);
+            view.ConfirmButton?.onClick.AddListener(ConfirmSelection);
         }
 
-        private void OnLevelClicked(string levelName)
+        private void RemoveListeners()
         {
-            _pendingSelectedLevel = levelName;
-
-            // Direct selection if confirm button is not present
-            if (btn_Confirm == null)
-            {
-                ApplySelectedLevel(levelName);
-            }
+            if (view == null) return;
+            view.CloseButton?.onClick.RemoveListener(Close);
+            view.PreviousChapterButton?.onClick.RemoveListener(PreviousChapter);
+            view.NextChapterButton?.onClick.RemoveListener(NextChapter);
+            view.ConfirmButton?.onClick.RemoveListener(ConfirmSelection);
         }
 
-        private void OnBackClicked()
+        private void HandlePanelCommand(MenuPanelCommand command)
         {
-            // All configured cards are shown together, so there is no previous page.
-            UpdateNavigationButtons();
+            if (command.action == MenuPanelAction.Open) Open();
+            else if (command.action == MenuPanelAction.Close) view.Hide(command.onComplete);
         }
 
-        private void OnNextClicked()
+        public void Open()
         {
-            // All configured cards are shown together, so there is no next page.
-            UpdateNavigationButtons();
+            if (view == null || levelDatabase == null) return;
+
+            gameObject.SetActive(true);
+            transform.SetAsLastSibling();
+            _chapterIndex = FindSelectedChapter();
+            _pendingLevel = lobbyController != null ? lobbyController.FindLevel(lobbyController.SelectedLevelName) : null;
+            Refresh();
+            view.Show();
         }
 
-        private void UpdateNavigationButtons()
+        private int FindSelectedChapter()
         {
-            bool hasMultiplePages = levelButtons != null && levelButtons.Length > CardsPerPage;
-            if (btn_Back != null)
-            {
-                btn_Back.interactable = hasMultiplePages;
-            }
+            if (lobbyController == null || string.IsNullOrEmpty(lobbyController.SelectedLevelName)) return 0;
+            LevelSO selected = levelDatabase.FindLevel(lobbyController.SelectedLevelName);
 
-            if (btn_Next != null)
+            for (int chapterIndex = 0; chapterIndex < levelDatabase.ChapterCount; chapterIndex++)
             {
-                btn_Next.interactable = hasMultiplePages;
-            }
-        }
-
-        private Button FindButton(params string[] names)
-        {
-            foreach (var button in GetComponentsInChildren<Button>(true))
-            {
-                foreach (var name in names)
+                LevelChapter chapter = levelDatabase.GetChapter(chapterIndex);
+                if (chapter == null) continue;
+                foreach (LevelSO level in chapter.Levels)
                 {
-                    if (button.name.Equals(name, System.StringComparison.OrdinalIgnoreCase))
-                    {
-                        return button;
-                    }
+                    if (level == selected) return chapterIndex;
                 }
             }
+            return 0;
+        }
 
+        private void Refresh()
+        {
+            LevelChapter chapter = levelDatabase.GetChapter(_chapterIndex);
+            view.SetChapter(chapter != null ? chapter.ChapterName : "NO CHAPTER", _chapterIndex, levelDatabase.ChapterCount);
+
+            LevelCardView[] cards = view.LevelCards;
+            for (int i = 0; i < cards.Length; i++)
+            {
+                if (cards[i] == null) continue;
+                LevelSO level = chapter != null && i < chapter.Levels.Count ? chapter.Levels[i] : null;
+                if (level == null)
+                {
+                    cards[i].Clear();
+                    continue;
+                }
+
+                LevelSO capturedLevel = level;
+                cards[i].Bind(level, true, level == _pendingLevel, () => SelectLevel(capturedLevel));
+            }
+
+            view.SetSelectedLevel(_pendingLevel);
+        }
+
+        private void SelectLevel(LevelSO level)
+        {
+            _pendingLevel = level;
+            Refresh();
+        }
+
+        private void PreviousChapter()
+        {
+            if (_chapterIndex <= 0) return;
+            _chapterIndex--;
+            _pendingLevel = FirstLevelInCurrentChapter();
+            Refresh();
+        }
+
+        private void NextChapter()
+        {
+            if (_chapterIndex + 1 >= levelDatabase.ChapterCount) return;
+            _chapterIndex++;
+            _pendingLevel = FirstLevelInCurrentChapter();
+            Refresh();
+        }
+
+        private LevelSO FirstLevelInCurrentChapter()
+        {
+            LevelChapter chapter = levelDatabase.GetChapter(_chapterIndex);
+            if (chapter == null) return null;
+            foreach (LevelSO level in chapter.Levels)
+            {
+                if (level != null) return level;
+            }
             return null;
         }
 
-        private static bool IsLevelCardButton(Button button)
+        private async void ConfirmSelection()
         {
-            if (button == null)
-            {
-                return false;
-            }
+            if (_pendingLevel == null || lobbyController == null) return;
 
-            Transform current = button.transform;
-            while (current != null)
-            {
-                if (current.name == "Lv_Item" ||
-                    current.name.StartsWith("Lv_Item (", System.StringComparison.Ordinal))
-                {
-                    return true;
-                }
+            string levelName = $"Level {Mathf.Max(1, _pendingLevel.unlockOrder)}";
+            lobbyController.SetSelectedLevel(levelName);
 
-                current = current.parent;
-            }
-
-            return false;
-        }
-
-        private void OnConfirmClicked()
-        {
-            if (!string.IsNullOrEmpty(_pendingSelectedLevel))
-            {
-                ApplySelectedLevel(_pendingSelectedLevel);
-            }
-            else
-            {
-                OnCloseClicked();
-            }
-        }
-
-        private async void ApplySelectedLevel(string levelName)
-        {
-            if (lobbyController == null)
-            {
-                lobbyController = FindAnyObjectByType<LobbyController>(FindObjectsInactive.Include);
-            }
-
-            if (lobbyController != null)
-            {
-                lobbyController.SetSelectedLevel(levelName);
-            }
-
-            string code = LobbyData.Instance != null ? LobbyData.Instance.LobbyCode : string.Empty;
-            if (!string.IsNullOrEmpty(code))
+            string lobbyCode = LobbyData.Instance != null ? LobbyData.Instance.LobbyCode : string.Empty;
+            if (!string.IsNullOrEmpty(lobbyCode))
             {
                 try
                 {
-                    await LobbyApiClient.SetMapAsync(code, levelName);
+                    await LobbyApiClient.SetMapAsync(lobbyCode, levelName);
                 }
-                catch { }
+                catch (System.Exception exception)
+                {
+                    Debug.LogWarning($"[LevelListController] Could not sync selected level: {exception.Message}");
+                }
             }
 
-            OnCloseClicked();
+            Close();
         }
 
-        public void OnCloseClicked()
+        private void Close()
         {
-            if (basePanel == null) basePanel = GetComponent<BasePanel>();
-            if (basePanel != null)
-            {
-                basePanel.Hide();
-            }
-            else
-            {
-                gameObject.SetActive(false);
-            }
-
-            if (levelListPanelEvent != null)
-            {
-                levelListPanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Close));
-            }
+            view?.Hide();
         }
     }
 }

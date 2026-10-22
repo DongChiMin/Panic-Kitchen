@@ -20,9 +20,9 @@ namespace PanicKitchen.Menu.Runtime
             if (view == null) view = GetComponent<PlayView>();
             if (view != null)
             {
-                if (view.CreateLobbyBtn != null) view.CreateLobbyBtn.onClick.AddListener(OnCreateLobbyClicked);
-                if (view.JoinLobbyBtn != null) view.JoinLobbyBtn.onClick.AddListener(OnJoinLobbyClicked);
-                if (view.BackBtn != null) view.BackBtn.onClick.AddListener(OnBackClicked);
+                if (view.CreateLobbyBtn != null) { view.CreateLobbyBtn.onClick.RemoveListener(OnCreateLobbyClicked); view.CreateLobbyBtn.onClick.AddListener(OnCreateLobbyClicked); }
+                if (view.JoinLobbyBtn != null) { view.JoinLobbyBtn.onClick.RemoveListener(OnJoinLobbyClicked); view.JoinLobbyBtn.onClick.AddListener(OnJoinLobbyClicked); }
+                if (view.BackBtn != null) { view.BackBtn.onClick.RemoveListener(OnBackClicked); view.BackBtn.onClick.AddListener(OnBackClicked); }
             }
         }
 

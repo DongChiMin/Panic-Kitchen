@@ -1,3 +1,4 @@
+using Unity.Netcode;
 using UnityEngine;
 using PanicKitchen.Menu.Core;
 using PanicKitchen.Menu.Data;
@@ -44,6 +45,8 @@ namespace PanicKitchen.Menu.Runtime
         {
             if (_view != null)
             {
+                _view.SetConfirmVisible(false);
+
                 if (_view.PrevBtn != null)
                 {
                     _view.PrevBtn.onClick.AddListener(OnPreviousClicked);
@@ -52,11 +55,6 @@ namespace PanicKitchen.Menu.Runtime
                 if (_view.NextBtn != null)
                 {
                     _view.NextBtn.onClick.AddListener(OnNextClicked);
-                }
-
-                if (_view.ConfirmBtn != null)
-                {
-                    _view.ConfirmBtn.onClick.AddListener(OnConfirmClicked);
                 }
 
                 if (_view.CloseBtn != null)
@@ -94,7 +92,7 @@ namespace PanicKitchen.Menu.Runtime
                     _visualManager = FindAnyObjectByType<LobbyCharacterVisualManager>(FindObjectsInactive.Include);
                 }
             }
-            _visualManager?.ShowCharacterAtSlot(0, _currentIndex);
+            _visualManager?.ShowCharacterAtSlot(GetLocalPlayerSlot(), _currentIndex);
         }
 
         private void OnDisable()
@@ -109,11 +107,6 @@ namespace PanicKitchen.Menu.Runtime
                 if (_view.NextBtn != null)
                 {
                     _view.NextBtn.onClick.RemoveListener(OnNextClicked);
-                }
-
-                if (_view.ConfirmBtn != null)
-                {
-                    _view.ConfirmBtn.onClick.RemoveListener(OnConfirmClicked);
                 }
 
                 if (_view.CloseBtn != null)
@@ -147,9 +140,9 @@ namespace PanicKitchen.Menu.Runtime
 
             _currentIndex = _characterDatabase.ClampIndex(index);
             UpdateDisplay();
-            _characterSelectRequestedEvent?.Raise(_currentIndex);
 
             DongChiMin.Shared.CharacterSessionData.LocalCharacterIndex = _currentIndex;
+            _characterSelectRequestedEvent?.Raise(_currentIndex);
             LobbyNetworkManager.Instance?.SendCharacterSelect(_currentIndex);
 
             if (_visualManager == null)
@@ -160,7 +153,7 @@ namespace PanicKitchen.Menu.Runtime
                     _visualManager = FindAnyObjectByType<LobbyCharacterVisualManager>(FindObjectsInactive.Include);
                 }
             }
-            _visualManager?.ShowCharacterAtSlot(0, _currentIndex);
+            _visualManager?.ShowCharacterAtSlot(GetLocalPlayerSlot(), _currentIndex);
         }
 
         private void OnPreviousClicked()
@@ -173,12 +166,6 @@ namespace PanicKitchen.Menu.Runtime
             SelectCharacter(_currentIndex + 1);
         }
 
-        private void OnConfirmClicked()
-        {
-            _characterSelectRequestedEvent?.Raise(_currentIndex);
-            HandleClosePanel();
-        }
-
         private void OnCloseClicked()
         {
             HandleClosePanel();
@@ -189,6 +176,7 @@ namespace PanicKitchen.Menu.Runtime
             if (_characterDatabase != null)
             {
                 _currentIndex = _characterDatabase.ClampIndex(newIndex);
+                DongChiMin.Shared.CharacterSessionData.LocalCharacterIndex = _currentIndex;
                 UpdateDisplay();
             }
         }
@@ -221,6 +209,20 @@ namespace PanicKitchen.Menu.Runtime
             {
                 _view.Hide();
             }
+        }
+
+        private static int GetLocalPlayerSlot()
+        {
+            if (NetworkManager.Singleton == null || LobbyNetworkManager.Instance == null) return 0;
+
+            ulong localClientId = NetworkManager.Singleton.LocalClientId;
+            var players = LobbyNetworkManager.Instance.LobbyPlayers;
+            if (players == null) return 0;
+            for (int i = 0; i < players.Count; i++)
+            {
+                if (players[i].ClientId == localClientId) return i;
+            }
+            return 0;
         }
     }
 }

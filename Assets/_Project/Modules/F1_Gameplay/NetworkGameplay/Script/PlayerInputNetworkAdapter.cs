@@ -2,6 +2,7 @@ using PanicKitchen.Core;
 using PanicKitchen.Player;
 using Unity.Netcode;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace PanicKitchen.Network.Gameplay
 {
@@ -17,6 +18,8 @@ namespace PanicKitchen.Network.Gameplay
         public NetworkVariable<Color> _playerColor = new NetworkVariable<Color>(Color.white, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
         public NetworkVariable<int> _characterIndex = new NetworkVariable<int>(0, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
         public NetworkVariable<bool> _isCarrying = new NetworkVariable<bool>(false, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        private readonly NetworkVariable<float> _movementSpeed = new NetworkVariable<float>(0f, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        private readonly NetworkVariable<bool> _isInteracting = new NetworkVariable<bool>(false, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
 
         private Vector3 currentMoveDirection;
         private IInteractable _currentInteractable;
@@ -38,6 +41,8 @@ namespace PanicKitchen.Network.Gameplay
             }
 
             _isCarrying.OnValueChanged += OnCarryStateChange;
+            _movementSpeed.OnValueChanged += OnMovementSpeedChanged;
+            _isInteracting.OnValueChanged += OnInteractingChanged;
 
             _playerActionNetwork.SetNetworkId(NetworkObjectId); // Thiết lập NetworkId cho PlayerAction
             _playerActionNetwork.SetIsOwner(IsOwner); // Thiết lập trạng thái IsOwner cho PlayerAction
@@ -48,6 +53,18 @@ namespace PanicKitchen.Network.Gameplay
 
             _characterIndex.OnValueChanged += OnCharacterChanged;
             _playerSkin.SetCharacter(_characterIndex.Value);
+            _playerSkin.SetCarrying(_isCarrying.Value);
+            _playerSkin.SetMovementSpeed(_movementSpeed.Value);
+            _playerSkin.SetInteracting(_isInteracting.Value);
+
+            // Lobby uses LobbyCharacterVisualManager as its single character preview.
+            // Keep the network gameplay skin hidden until the gameplay scene is active.
+            bool isGameplayScene = string.Equals(
+                SceneManager.GetActiveScene().name,
+                "Gameplay",
+                System.StringComparison.OrdinalIgnoreCase);
+            _playerSkin.SetVisible(isGameplayScene);
+            playerMover.enabled = isGameplayScene;
 
             // Chỉ server chạy đoạn lệnh này
             if (IsServer)
@@ -91,6 +108,8 @@ namespace PanicKitchen.Network.Gameplay
             _playerColor.OnValueChanged -= OnSkinChanged;
             _characterIndex.OnValueChanged -= OnCharacterChanged;
             _isCarrying.OnValueChanged -= OnCarryStateChange;
+            _movementSpeed.OnValueChanged -= OnMovementSpeedChanged;
+            _isInteracting.OnValueChanged -= OnInteractingChanged;
         }
 
         private void Update()
@@ -102,12 +121,22 @@ namespace PanicKitchen.Network.Gameplay
                 Vector3 moveDir = new Vector3(moveInput.x, 0f, moveInput.y).normalized;
 
                 SubmitMovementServerRpc(moveDir);
+                // Update the owning player's animation immediately; the NetworkVariable
+                // continues to synchronize the same state to other clients.
+                _playerSkin.SetMovementSpeed(moveInput.magnitude);
             }
 
             // 2. Phía Server: Gọi PlayerMover thực thi di chuyển
             if (IsServer)
             {
                 playerMover.SetMoveDirection(currentMoveDirection);
+                _movementSpeed.Value = Mathf.Clamp01(currentMoveDirection.magnitude);
+
+                if (_currentInteractable != null && !_currentInteractable.IsInteracting)
+                {
+                    _currentInteractable = null;
+                    _isInteracting.Value = false;
+                }
             }
         }
 
@@ -150,6 +179,7 @@ namespace PanicKitchen.Network.Gameplay
             {
                 interactable.Server_StartInteract();
                 _currentInteractable = interactable;
+                _isInteracting.Value = interactable.IsInteracting;
             }
         }
 
@@ -382,6 +412,7 @@ namespace PanicKitchen.Network.Gameplay
             {
                 _currentInteractable.Server_StopInteract();
                 _currentInteractable = null;
+                _isInteracting.Value = false;
             }
         }
 
@@ -398,6 +429,17 @@ namespace PanicKitchen.Network.Gameplay
         private void OnCarryStateChange(bool previousValue, bool newValue)
         {
             _playerActionNetwork.SetCarryingState(newValue);
+            _playerSkin.SetCarrying(newValue);
+        }
+
+        private void OnMovementSpeedChanged(float previousValue, float newValue)
+        {
+            _playerSkin.SetMovementSpeed(newValue);
+        }
+
+        private void OnInteractingChanged(bool previousValue, bool newValue)
+        {
+            _playerSkin.SetInteracting(newValue);
         }
     }
 }

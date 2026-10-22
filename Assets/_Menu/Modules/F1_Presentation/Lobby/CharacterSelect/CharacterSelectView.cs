@@ -24,6 +24,11 @@ namespace PanicKitchen.Menu.Presentation
         public TextMeshProUGUI CharacterNameText => _characterNameText;
         public Image CharacterIcon => _characterIcon;
 
+        public void SetConfirmVisible(bool visible)
+        {
+            if (_confirmBtn != null) _confirmBtn.gameObject.SetActive(visible);
+        }
+
         public void SetCharacterInfo(string characterName, Sprite icon = null)
         {
             if (_characterNameText != null)
@@ -55,14 +60,7 @@ namespace PanicKitchen.Menu.Presentation
                 cg.interactable = true;
                 cg.blocksRaycasts = true;
             }
-            try
-            {
-                base.Show();
-            }
-            catch
-            {
-                // Fallback nếu thiếu UIPanelEvent hoặc contentEffect
-            }
+            base.Show();
         }
 
         public override void Hide(System.Action onComplete = null)
@@ -74,19 +72,11 @@ namespace PanicKitchen.Menu.Presentation
                 cg.interactable = false;
                 cg.blocksRaycasts = false;
             }
-            try
-            {
-                base.Hide(() =>
-                {
-                    gameObject.SetActive(false);
-                    onComplete?.Invoke();
-                });
-            }
-            catch
+            base.Hide(() =>
             {
                 gameObject.SetActive(false);
                 onComplete?.Invoke();
-            }
+            });
         }
     }
 }

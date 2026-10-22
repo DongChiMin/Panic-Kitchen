@@ -25,15 +25,15 @@ namespace PanicKitchen.Menu.Runtime
         {
             if (view != null)
             {
-                if (view.BTN_CreateLobby != null) view.BTN_CreateLobby.onClick.AddListener(OnCreateLobbyClicked);
-                if (view.BTN_JoinLobby != null) view.BTN_JoinLobby.onClick.AddListener(OnJoinLobbyClicked);
-                if (view.BTN_Account != null) view.BTN_Account.onClick.AddListener(OnAccountClicked);
-                if (view.BTN_Setting != null) view.BTN_Setting.onClick.AddListener(OnSettingClicked);
-                if (view.BTN_FriendList != null) view.BTN_FriendList.onClick.AddListener(OnFriendListClicked);
-                if (view.BTN_Exit != null) view.BTN_Exit.onClick.AddListener(OnExitClicked);
-                if (view.BTN_Profile != null) view.BTN_Profile.onClick.AddListener(OnProfileClicked);
-                if (view.BTN_Logout != null) view.BTN_Logout.onClick.AddListener(OnLogoutClicked);
-                if (view.BTN_LeaderBoard != null) view.BTN_LeaderBoard.onClick.AddListener(OnLeaderBoardClicked);
+                if (view.BTN_CreateLobby != null) { view.BTN_CreateLobby.onClick.RemoveListener(OnCreateLobbyClicked); view.BTN_CreateLobby.onClick.AddListener(OnCreateLobbyClicked); }
+                if (view.BTN_JoinLobby != null) { view.BTN_JoinLobby.onClick.RemoveListener(OnJoinLobbyClicked); view.BTN_JoinLobby.onClick.AddListener(OnJoinLobbyClicked); }
+                if (view.BTN_Account != null) { view.BTN_Account.onClick.RemoveListener(OnAccountClicked); view.BTN_Account.onClick.AddListener(OnAccountClicked); }
+                if (view.BTN_Setting != null) { view.BTN_Setting.onClick.RemoveListener(OnSettingClicked); view.BTN_Setting.onClick.AddListener(OnSettingClicked); }
+                if (view.BTN_FriendList != null) { view.BTN_FriendList.onClick.RemoveListener(OnFriendListClicked); view.BTN_FriendList.onClick.AddListener(OnFriendListClicked); }
+                if (view.BTN_Exit != null) { view.BTN_Exit.onClick.RemoveListener(OnExitClicked); view.BTN_Exit.onClick.AddListener(OnExitClicked); }
+                if (view.BTN_Profile != null) { view.BTN_Profile.onClick.RemoveListener(OnProfileClicked); view.BTN_Profile.onClick.AddListener(OnProfileClicked); }
+                if (view.BTN_Logout != null) { view.BTN_Logout.onClick.RemoveListener(OnLogoutClicked); view.BTN_Logout.onClick.AddListener(OnLogoutClicked); }
+                if (view.BTN_LeaderBoard != null) { view.BTN_LeaderBoard.onClick.RemoveListener(OnLeaderBoardClicked); view.BTN_LeaderBoard.onClick.AddListener(OnLeaderBoardClicked); }
             }
 
             PopulateProfileData();
@@ -180,4 +180,3 @@ namespace PanicKitchen.Menu.Runtime
         }
     }
 }
-

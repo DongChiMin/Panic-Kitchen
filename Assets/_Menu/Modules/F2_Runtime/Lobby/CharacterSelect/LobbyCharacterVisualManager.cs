@@ -14,7 +14,7 @@ namespace PanicKitchen.Menu.Runtime
         [Header("Spawn Points")]
         [SerializeField] private Transform[] _spawnPoints = new Transform[4];
         [SerializeField] private bool _displayCharactersInFrontOfCamera = false;
-        [SerializeField] private float _characterDisplayHeight = 2.2f;
+        [SerializeField] private float _characterDisplayHeight = 3.2f;
 
         [Header("View Link (Optional)")]
         [SerializeField] private LobbyView _lobbyView;
@@ -28,6 +28,7 @@ namespace PanicKitchen.Menu.Runtime
         private readonly Dictionary<int, Dictionary<int, GameObject>> _slotVisualCache = new Dictionary<int, Dictionary<int, GameObject>>();
         private readonly Dictionary<int, int> _activeCharacterPerSlot = new Dictionary<int, int>();
         private readonly Dictionary<int, GameObject> _slotIndicators = new Dictionary<int, GameObject>();
+        private static Material _indicatorMaterial;
 
         public void SetCharacterDatabase(CharacterDatabaseSO characterDatabase)
         {
@@ -143,7 +144,20 @@ namespace PanicKitchen.Menu.Runtime
             {
                 characterIndex = _characterDatabase.ClampIndex(characterIndex);
             }
-            ShowCharacterAtSlot(0, characterIndex);
+            ShowCharacterAtSlot(GetLocalPlayerSlot(), characterIndex);
+        }
+
+        private static int GetLocalPlayerSlot()
+        {
+            var networkManager = Unity.Netcode.NetworkManager.Singleton;
+            var players = LobbyNetworkManager.Instance != null ? LobbyNetworkManager.Instance.LobbyPlayers : null;
+            if (networkManager == null || players == null) return 0;
+
+            for (int i = 0; i < players.Count; i++)
+            {
+                if (players[i].ClientId == networkManager.LocalClientId) return i;
+            }
+            return 0;
         }
 
         private void HandlePlayerListChanged(List<PlayerLobbyState> players)
@@ -389,8 +403,8 @@ namespace PanicKitchen.Menu.Runtime
                 line.loop = true;
                 line.useWorldSpace = false;
                 line.positionCount = 32;
-                line.widthMultiplier = 0.035f;
-                line.material = new Material(Shader.Find("Sprites/Default"));
+                line.widthMultiplier = 0.05f;
+                line.sharedMaterial = GetIndicatorMaterial();
             }
 
             indicatorObject.transform.SetParent(spawnPoint, false);
@@ -401,7 +415,7 @@ namespace PanicKitchen.Menu.Runtime
             var ring = indicatorObject.GetComponent<LineRenderer>();
             ring.enabled = true;
             ring.positionCount = 32;
-            ring.widthMultiplier = 0.025f;
+            ring.widthMultiplier = 0.05f;
             for (int i = 0; i < ring.positionCount; i++)
             {
                 float angle = i * Mathf.PI * 2f / ring.positionCount;
@@ -411,6 +425,18 @@ namespace PanicKitchen.Menu.Runtime
 
             ring.startColor = GetPlayerIndicatorColor(slotIndex);
             ring.endColor = GetPlayerIndicatorColor(slotIndex);
+        }
+
+        private static Material GetIndicatorMaterial()
+        {
+            if (_indicatorMaterial == null)
+            {
+                _indicatorMaterial = new Material(Shader.Find("Sprites/Default"))
+                {
+                    name = "Lobby Player Indicator (Runtime)"
+                };
+            }
+            return _indicatorMaterial;
         }
 
         private Color GetPlayerIndicatorColor(int slotIndex)
@@ -508,8 +534,24 @@ namespace PanicKitchen.Menu.Runtime
             }
 
             var playersParent = GameObject.Find("Players");
+            if (playersParent == null)
+            {
+                var allTransforms = FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+                foreach (var candidate in allTransforms)
+                {
+                    if (candidate != null && candidate.name == "Players")
+                    {
+                        playersParent = candidate.gameObject;
+                        break;
+                    }
+                }
+            }
+
             if (playersParent != null)
             {
+                // Spawn points live below this object. Activating an individual point is not
+                // enough when its parent is disabled in the scene.
+                playersParent.SetActive(true);
                 var namedPoints = new Transform[4];
                 namedPoints[0] = playersParent.transform.Find("Player");
                 namedPoints[1] = playersParent.transform.Find("Player (1)");
