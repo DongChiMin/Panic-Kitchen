@@ -21,8 +21,8 @@ namespace PanicKitchen.Gameplay.UI
         void OnDisable()
         {
             _settingUIView.ResumeButton.onClick.RemoveListener(HandleResumeButtonClicked);
-            _settingPanelCloseEvent.Unregister(HandleOpenPanel);
-            _settingPanelOpenEvent.Unregister(HandleClosePanel);
+            _settingPanelCloseEvent.Unregister(HandleClosePanel);
+            _settingPanelOpenEvent.Unregister(HandleOpenPanel);
         }
 
         //Chỉ gửi request chứ không trực tiếp tắt

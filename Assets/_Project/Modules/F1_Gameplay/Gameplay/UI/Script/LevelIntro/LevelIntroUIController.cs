@@ -16,6 +16,8 @@ namespace PanicKitchen.UI
         [SerializeField] private LevelIntroEvent _onStartLevelIntro;
         [SerializeField] private LevelIntroEvent _onAllClientReady;
         [SerializeField] private GamePauseEvent _gameResumeEvent;
+        [Tooltip("Bắn ra khi countdown chạy xong. Đồng hồ level chỉ bắt đầu đếm từ lúc này.")]
+        [SerializeField] private LevelTimerEvent _onStartLevelTimer;
 
         [Header("References")]
         [SerializeField] private LevelIntroUIView _view;
@@ -70,6 +72,9 @@ namespace PanicKitchen.UI
             _view.StartCountdown(_countdownTexts, () =>
             {
                 _view.Hide();
+
+                // Countdown đã chạy xong -> giờ mới bắt đầu tính giờ cho level.
+                _onStartLevelTimer.Raise();
                 _gameResumeEvent.Raise();
             });
         }

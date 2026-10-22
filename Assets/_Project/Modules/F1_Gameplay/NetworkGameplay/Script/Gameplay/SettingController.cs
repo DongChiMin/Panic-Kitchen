@@ -37,25 +37,27 @@ namespace PanicKitchen.Network.Gameplay
         [ServerRpc (RequireOwnership = false)]
         private void RequestOpenServerRpc()
         {
-            _gamePauseEvent.Raise();
             _isSettingPanelOpen.Value = true;
         }
 
         [ServerRpc (RequireOwnership = false)]
         private void RequestCloseServerRpc()
         {
-            _gameResumeEvent.Raise();
             _isSettingPanelOpen.Value = false;
         }
 
         private void HandleIsSettingPanelOpenChanged(bool previousValue, bool newValue)
         {
+            // NetworkVariable đã replicate tới mọi máy, nên pause/resume phải bắn ở đây
+            // để cả server lẫn client cùng dừng. Trước đây Raise nằm trong ServerRpc nên client không bao giờ nhận được.
             if (newValue)
             {
+                _gamePauseEvent.Raise();
                 _settingPanelOpenEvent.Raise();
             }
             else
             {
+                _gameResumeEvent.Raise();
                 _settingPanelCloseEvent.Raise();
             }
         }
