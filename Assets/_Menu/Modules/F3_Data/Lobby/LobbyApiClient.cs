@@ -59,7 +59,10 @@ namespace PanicKitchen.Menu.Data
             var request = new UnityWebRequest(url, method) { downloadHandler = new DownloadHandlerBuffer() };
             if (body != null)
             {
-                request.uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(JsonUtility.ToJson(body)));
+                string json = body is string value
+                    ? $"\"{value.Replace("\\", "\\\\").Replace("\"", "\\\"")}\""
+                    : JsonUtility.ToJson(body);
+                request.uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(json));
                 request.SetRequestHeader("Content-Type", "application/json");
             }
             return request;
@@ -105,6 +108,8 @@ namespace PanicKitchen.Menu.Data
         public static Task SetMapAsync(string lobbyCode, string selectedMap) =>
             SendAsync(() => JsonRequest($"{ApiConfig.Lobby.Base}/{lobbyCode}/map", "PUT", new SetMapRequestDto { SelectedMap = selectedMap }));
 
+        public static Task KickPlayerAsync(string lobbyCode, string targetUserId) =>
+            SendAsync(() => JsonRequest($"{ApiConfig.Lobby.Base}/{lobbyCode}/kick", "POST", targetUserId));
         public static async Task<LobbyResponseDto> GetCurrentLobbyAsync()
         {
             try { return await GetLobbyOrNullAsync(ApiConfig.Lobby.Current); }

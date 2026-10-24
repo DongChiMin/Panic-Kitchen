@@ -22,6 +22,7 @@ namespace PanicKitchen.Network.Gameplay
 
         void Awake()
         {
+            _levelSO = GameplayLevelSelection.Resolve(_levelSO);
             _plateBeDirty = _levelSO.PlateBeDirty;
         }
 

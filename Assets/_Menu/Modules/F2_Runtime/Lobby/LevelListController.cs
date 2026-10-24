@@ -147,11 +147,10 @@ namespace PanicKitchen.Menu.Runtime
 
         private async void ConfirmSelection()
         {
-            if (_pendingLevel == null || lobbyController == null) return;
+            if (_pendingLevel == null || lobbyController == null || lobbyController.IsStartingGame ||
+                LobbyData.Instance == null || !LobbyData.Instance.IsHost) return;
 
             string levelName = $"Level {Mathf.Max(1, _pendingLevel.unlockOrder)}";
-            lobbyController.SetSelectedLevel(levelName);
-
             string lobbyCode = LobbyData.Instance != null ? LobbyData.Instance.LobbyCode : string.Empty;
             if (!string.IsNullOrEmpty(lobbyCode))
             {
@@ -162,9 +161,11 @@ namespace PanicKitchen.Menu.Runtime
                 catch (System.Exception exception)
                 {
                     Debug.LogWarning($"[LevelListController] Could not sync selected level: {exception.Message}");
+                    return;
                 }
             }
 
+            lobbyController.SetSelectedLevel(levelName);
             Close();
         }
 

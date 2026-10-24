@@ -22,6 +22,8 @@ namespace PanicKitchen.Menu.Runtime
         {
             if (view != null && view.PlayerButton != null)
                 view.PlayerButton.onClick.AddListener(OpenProfile);
+            if (view != null && view.KickButton != null)
+                view.KickButton.onClick.AddListener(KickRequest);
             if (view != null)
             {
                 view.AvatarRequested += LoadAvatar;
@@ -35,6 +37,8 @@ namespace PanicKitchen.Menu.Runtime
             avatarRequest++;
             if (view != null && view.PlayerButton != null)
                 view.PlayerButton.onClick.RemoveListener(OpenProfile);
+            if (view != null && view.KickButton != null)
+                view.KickButton.onClick.RemoveListener(KickRequest);
             if (view != null)
                 view.AvatarRequested -= LoadAvatar;
         }
@@ -57,6 +61,30 @@ namespace PanicKitchen.Menu.Runtime
         {
             if (view == null || string.IsNullOrEmpty(view.UserId) || profilePanelEvent == null) return;
             profilePanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Open, targetUserId: view.UserId));
+        }
+
+        private async void KickRequest()
+        {
+            if (view == null || string.IsNullOrEmpty(view.UserId)) return;
+            if (LobbyData.Instance == null || !LobbyData.Instance.IsHost) return;
+
+            string lobbyCode = LobbyData.Instance.LobbyCode;
+            if (string.IsNullOrEmpty(lobbyCode) || view.UserId == UserSession.UserId) return;
+
+            if (view.KickButton != null) view.KickButton.interactable = false;
+            try
+            {
+                await LobbyApiClient.KickPlayerAsync(lobbyCode, view.UserId);
+            }
+            catch (LobbyApiException ex)
+            {
+                Debug.LogWarning($"[PlayerFrameItemController] Kick failed: {ex.Message}");
+            }
+            finally
+            {
+                if (view != null && view.KickButton != null)
+                    view.KickButton.interactable = true;
+            }
         }
     }
 }

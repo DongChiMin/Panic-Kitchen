@@ -96,7 +96,6 @@ namespace PanicKitchen.Menu.Data
                             await DisconnectAsync();
                             return;
                         }
-                        Debug.Log("[PresenceHubClient] Connected to SignalR presence hub.");
                         Dispatch(() => OnConnectionRestored?.Invoke());
                         await LoadPendingInvitesAfterConnectAsync();
                         return;

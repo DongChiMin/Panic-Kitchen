@@ -35,11 +35,6 @@ namespace PanicKitchen.Menu.Runtime
                 return;
             }
 
-            foreach (var p in players)
-            {
-                DongChiMin.Shared.CharacterSessionData.SetCharacter(p.ClientId, p.CharacterIndex);
-            }
-
             ulong localId = NetworkManager.Singleton.LocalClientId;
             var localPlayer = players.Find(p => p.ClientId == localId);
             if (localPlayer != null && _characterSelectChangedEvent != null)

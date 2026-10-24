@@ -8,6 +8,7 @@ namespace PanicKitchen.Menu.Presentation
     public sealed class PlayerFrameItemView : MonoBehaviour
     {
         [SerializeField] private Button playerButton;
+        [SerializeField] private Button kickButton;
         [SerializeField] private Image avatarImage;
         [SerializeField] private TMP_Text playerName;
         [SerializeField] private GameObject activeContainer;
@@ -18,12 +19,15 @@ namespace PanicKitchen.Menu.Presentation
         public string AvatarUrl { get; private set; }
         public event Action<string> AvatarRequested;
 
-        public Button PlayerButton => playerButton != null ? playerButton : GetComponent<Button>();
+        public Button PlayerButton => playerButton;
+        public Button KickButton => kickButton;
 
         private void Awake()
         {
             if (playerButton == null)
-                playerButton = transform.Find("Btn_PlayerInfo")?.GetComponent<Button>() ?? GetComponent<Button>();
+                playerButton = transform.Find("Btn_PlayerInfo")?.GetComponent<Button>();
+            if (kickButton == null)
+                kickButton = transform.Find("Btn_Kick")?.GetComponent<Button>();
             if (avatarImage == null && playerButton != null)
                 avatarImage = playerButton.GetComponent<Image>();
             if (playerName == null && playerButton != null)
@@ -32,7 +36,7 @@ namespace PanicKitchen.Menu.Presentation
                 defaultAvatar = avatarImage.sprite;
         }
 
-        public void SetPlayer(string userId, string name, string avatarUrl, bool occupied, bool isLocal)
+        public void SetPlayer(string userId, string name, string avatarUrl, bool occupied, bool isLocal, bool isLocalHost, bool isSlotHost)
         {
             UserId = userId;
             AvatarUrl = avatarUrl;
@@ -43,12 +47,15 @@ namespace PanicKitchen.Menu.Presentation
             if (playerButton != null)
             {
                 playerButton.gameObject.SetActive(occupied);
-                playerButton.interactable = isLocal;
+                playerButton.interactable = occupied;
             }
+
+            if (kickButton != null)
+                kickButton.gameObject.SetActive(occupied && isLocalHost && !isSlotHost);
 
             if (playerName != null)
             {
-                playerName.text = name ?? string.Empty;
+                playerName.text = name;
                 playerName.color = isLocal ? Color.red : Color.black;
             }
 

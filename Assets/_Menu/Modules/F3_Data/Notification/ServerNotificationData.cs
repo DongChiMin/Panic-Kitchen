@@ -7,14 +7,14 @@ namespace PanicKitchen.Menu.Data
 {
     public enum ServerNotificationTitle
     {
-        // Values 0 and 1 are sent by the backend. Keep them stable on the wire.
+        // Keep the first three values aligned with the server enum.
         DecliningInvitation = 0,
         FailedToJoinLobby = 1,
-        PresenceUnavailable = 2,
-        BackendUnreachable = 3,
-        BackendServerError = 4,
-        BackendConnectionRestored = 5,
-        GameHostDisconnected = 6
+        KickedFromLobby = 2,
+        PresenceUnavailable = 3,
+        BackendUnreachable = 4,
+        BackendServerError = 5,
+        GameHostDisconnected = 7
     }
 
     [Serializable]
@@ -34,6 +34,7 @@ namespace PanicKitchen.Menu.Data
 
     public class ServerNotificationData : Singleton<ServerNotificationData>
     {
+        private static bool _isQuitting;
         private readonly Queue<ServerNotificationDto> _pending = new();
         private bool _restUnavailable;
         private bool _restServerError;
@@ -41,9 +42,15 @@ namespace PanicKitchen.Menu.Data
         private bool _backendIssueNotified;
         private bool _hostDisconnectNotified;
         public event Action<ServerNotificationDto> OnNotificationReceived;
+        public event Action OnConnectionRecovered;
         public bool HasRestFailure => _restUnavailable;
         public bool HasPresenceFailure => _presenceUnavailable;
         public bool HasConnectionFailure => _restUnavailable || _presenceUnavailable;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStaticState() => _isQuitting = false;
+
+        private void OnApplicationQuit() => _isQuitting = true;
 
         protected override void Awake()
         {
@@ -58,10 +65,10 @@ namespace PanicKitchen.Menu.Data
 
         public static ServerNotificationData EnsureInstance()
         {
+            if (_isQuitting || !Application.isPlaying) return null;
             if (Singleton<ServerNotificationData>.Instance != null) return Singleton<ServerNotificationData>.Instance;
             var existing = FindAnyObjectByType<ServerNotificationData>(FindObjectsInactive.Include);
             if (existing != null) return existing;
-            if (!Application.isPlaying) return null;
             return new GameObject(nameof(ServerNotificationData)).AddComponent<ServerNotificationData>();
         }
 
@@ -128,11 +135,21 @@ namespace PanicKitchen.Menu.Data
         {
             if (!_backendIssueNotified || _restUnavailable || _presenceUnavailable) return;
             _backendIssueNotified = false;
-            Add(new ServerNotificationDto
+            RemoveQueuedConnectionFailures();
+            OnConnectionRecovered?.Invoke();
+        }
+
+        private void RemoveQueuedConnectionFailures()
+        {
+            var count = _pending.Count;
+            for (var i = 0; i < count; i++)
             {
-                Title = ServerNotificationTitle.BackendConnectionRestored,
-                Body = "Connected to Server"
-            });
+                var notification = _pending.Dequeue();
+                if (notification.Title != ServerNotificationTitle.PresenceUnavailable &&
+                    notification.Title != ServerNotificationTitle.BackendUnreachable &&
+                    notification.Title != ServerNotificationTitle.BackendServerError)
+                    _pending.Enqueue(notification);
+            }
         }
 
         public void ReportHostDisconnected()
@@ -160,8 +177,7 @@ namespace PanicKitchen.Menu.Data
                 var notification = _pending.Dequeue();
                 if (notification.Title != ServerNotificationTitle.PresenceUnavailable &&
                     notification.Title != ServerNotificationTitle.BackendUnreachable &&
-                    notification.Title != ServerNotificationTitle.BackendServerError &&
-                    notification.Title != ServerNotificationTitle.BackendConnectionRestored)
+                    notification.Title != ServerNotificationTitle.BackendServerError)
                     _pending.Enqueue(notification);
             }
         }

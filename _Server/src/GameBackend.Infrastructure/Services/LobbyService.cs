@@ -123,6 +123,27 @@ public class LobbyService : ILobbyService
         }
     }
 
+    public async Task<Guid> KickPlayerAsync(Guid hostUserId, string lobbyCode, string targetUserId)
+    {
+        if (!Guid.TryParse(targetUserId, out var targetId))
+            throw new InvalidOperationException("Invalid target user ID.");
+
+        var lobby = await _db.Lobbies
+            .Include(l => l.Members)
+            .FirstOrDefaultAsync(l => l.Id == lobbyCode && l.HostUserId == hostUserId);
+
+        if (lobby == null)
+            throw new InvalidOperationException("Không có quyền hoặc phòng không tồn tại.");
+
+        var member = lobby.Members.FirstOrDefault(m => m.UserId == targetId);
+        if (member == null) return targetId;
+
+        _db.LobbyMembers.Remove(member);
+        await _db.SaveChangesAsync();
+
+        return targetId;
+    }
+
     public async Task CloseLobbyAsync(Guid hostUserId, string lobbyCode)
     {
         var lobby = await _db.Lobbies

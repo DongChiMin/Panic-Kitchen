@@ -17,6 +17,7 @@ namespace PanicKitchen.Network.Gameplay
 
         public void RegisterPot(PotNetworkAdapter pot)
         {
+            _levelData = GameplayLevelSelection.Resolve(_levelData);
             _pots.Add(pot);
             pot.Init(_levelData);
         }

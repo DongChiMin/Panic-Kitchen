@@ -125,15 +125,17 @@ docker compose up -d --build
 ---
 
 ### 3.2. Cập nhật Database (EF Core Migrations)
+> **Lưu ý:** Build (kể cả `docker compose up -d --build api`) chỉ biên dịch code và tạo/cập nhật image API; lệnh này không áp dụng EF Core migration và không thay đổi schema PostgreSQL. Mỗi khi có migration mới chưa được áp dụng, chạy `dotnet ef database update` một lần từ thư mục `_Server/`. Lệnh chỉ tác động đến database trong connection string của project API. Kiểm tra `ConnectionStrings:DefaultConnection` trong `src/GameBackend.API/appsettings.json` trước khi chạy để chắc chắn đang cập nhật đúng database.
+
 Sau khi container PostgreSQL đã chạy, chạy lệnh migration để khởi tạo các bảng trong Database:
 
 * **Nếu máy có cài sẵn `dotnet ef`**:
   ```bash
-  dotnet ef database update -p src/GameBackend.Infrastructure -s src/GameBackend.API
+  dotnet ef database update --project src/GameBackend.Infrastructure/GameBackend.Infrastructure.csproj --startup-project src/GameBackend.API/GameBackend.API.csproj
   ```
 * **Hoặc thực thi trực tiếp bên trong Container API**:
   ```bash
-  docker compose exec api dotnet ef database update
+  dotnet ef database update --project src/GameBackend.Infrastructure/GameBackend.Infrastructure.csproj --startup-project src/GameBackend.API/GameBackend.API.csproj
   ```
 
 ---

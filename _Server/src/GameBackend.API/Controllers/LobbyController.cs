@@ -1,8 +1,10 @@
 using GameBackend.API.Constants;
+using GameBackend.API.Hubs;
 using GameBackend.Application.DTOs.Lobby;
 using GameBackend.Application.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.SignalR;
 using System.Security.Claims;
 
 namespace GameBackend.API.Controllers;
@@ -12,11 +14,13 @@ namespace GameBackend.API.Controllers;
 [Authorize]
 public class LobbyController : ControllerBase
 {
-
     private readonly ILobbyService _lobbyService;
-    public LobbyController(ILobbyService lobbyService)
+    private readonly IHubContext<PresenceHub> _hub;
+
+    public LobbyController(ILobbyService lobbyService, IHubContext<PresenceHub> hub)
     {
         _lobbyService = lobbyService;
+        _hub = hub;
     }
 
     private Guid? GetUserId()
@@ -67,6 +71,28 @@ public class LobbyController : ControllerBase
 
         await _lobbyService.LeaveLobbyAsync(userId.Value, code);
         return Ok();
+    }
+
+    [HttpPost(ApiRoutes.Lobby.Kick)]
+    public async Task<IActionResult> Kick([FromRoute] string code, [FromBody] string targetUserId)
+    {
+        var requestUserId = GetUserId();
+        if (requestUserId == null) return Unauthorized();
+
+        try
+        {
+            var kickedId = await _lobbyService.KickPlayerAsync(requestUserId.Value, code, targetUserId);
+            await _hub.Clients.User(kickedId.ToString()).SendAsync("ReceiveServerNotification", new ServerNotificationDto
+            {
+                Title = ServerNotificationTitle.KickedFromLobby,
+                Body  = "You have been kicked from the lobby."
+            });
+            return Ok();
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new { Message = ex.Message });
+        }
     }
 
     [HttpPost(ApiRoutes.Lobby.Close)]
@@ -122,7 +148,4 @@ public class LobbyController : ControllerBase
         var result = await _lobbyService.GetCurrentLobbyByUserAsync(userId.Value);
         return result == null ? NotFound() : Ok(result);
     }
-
-
 }
-

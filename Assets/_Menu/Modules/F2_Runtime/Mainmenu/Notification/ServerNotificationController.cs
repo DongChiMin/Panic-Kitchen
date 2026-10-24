@@ -17,6 +17,8 @@ namespace PanicKitchen.Menu.Runtime
         private bool _closing;
         private bool _retrying;
         private bool _handlingHostLoss;
+        private bool _handlingKick;
+        private ServerNotificationData _notificationData;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStaticState() => _instance = null;
@@ -63,7 +65,12 @@ namespace PanicKitchen.Menu.Runtime
                 view.CloseButton?.onClick.AddListener(Close);
                 view.OkButton?.onClick.AddListener(Close);
             }
-            ServerNotificationData.Instance.OnNotificationReceived += HandleNotification;
+            _notificationData = ServerNotificationData.Instance;
+            if (_notificationData != null)
+            {
+                _notificationData.OnNotificationReceived += HandleNotification;
+                _notificationData.OnConnectionRecovered += HandleConnectionRecovered;
+            }
             LobbyNetworkManager.Instance.OnDisconnected += HandleHostDisconnected;
         }
 
@@ -81,8 +88,12 @@ namespace PanicKitchen.Menu.Runtime
                 view.CloseButton?.onClick.RemoveListener(Close);
                 view.OkButton?.onClick.RemoveListener(Close);
             }
-            if (ServerNotificationData.Instance != null)
-                ServerNotificationData.Instance.OnNotificationReceived -= HandleNotification;
+            if (_notificationData != null)
+            {
+                _notificationData.OnNotificationReceived -= HandleNotification;
+                _notificationData.OnConnectionRecovered -= HandleConnectionRecovered;
+            }
+            _notificationData = null;
             if (LobbyNetworkManager.Instance != null)
                 LobbyNetworkManager.Instance.OnDisconnected -= HandleHostDisconnected;
         }
@@ -121,18 +132,45 @@ namespace PanicKitchen.Menu.Runtime
 
         private void HandleNotification(ServerNotificationDto notification)
         {
-            if (notification.Title == ServerNotificationTitle.BackendConnectionRestored &&
-                _current != null && IsConnectionError(_current.Title))
+            if (notification.Title == ServerNotificationTitle.KickedFromLobby && !_handlingKick)
             {
-                DismissCurrent();
-                return;
+                _handlingKick = true;
+                _ = ReturnFromKickedLobbyAsync();
             }
+
             if (_current != null || _closing) return;
             ShowNext();
         }
 
+        private void HandleConnectionRecovered()
+        {
+            if (_current != null && IsConnectionError(_current.Title)) DismissCurrent();
+        }
+
+        private async System.Threading.Tasks.Task ReturnFromKickedLobbyAsync()
+        {
+            try
+            {
+                // LeaveLobbyAsync shuts down Netcode, clears LobbyData, and restores presence.
+                await LobbyManager.LeaveLobbyAsync();
+            }
+            catch (System.Exception exception)
+            {
+                Debug.LogWarning($"[ServerNotificationController] Could not leave kicked lobby: {exception.Message}");
+                LobbyNetworkManager.Instance?.Shutdown();
+                LobbyData.Instance?.Clear();
+            }
+            finally
+            {
+                if (Application.isPlaying && SceneManager.GetActiveScene().name != "MainMenu_Scene")
+                    SceneManager.LoadScene("MainMenu_Scene");
+                _handlingKick = false;
+            }
+        }
+
         public void ShowNext()
         {
+            if (_instance != this || !isActiveAndEnabled) return;
             if (_current != null || _closing || !ServerNotificationData.Instance.TryDequeue(out var notification)) return;
             _current = notification;
             view?.Bind(_current);

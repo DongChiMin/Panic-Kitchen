@@ -9,7 +9,7 @@ namespace GameBackend.Infrastructure.Services;
 
 public sealed class LobbyInviteService : ILobbyInviteService
 {
-    private static readonly TimeSpan InviteLifetime = TimeSpan.FromMinutes(5);
+    private static readonly TimeSpan InviteLifetime = TimeSpan.FromSeconds(10);
     private readonly GameDbContext _db;
     private readonly IPresenceTracker _presence;
 

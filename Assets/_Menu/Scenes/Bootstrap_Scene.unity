@@ -339,7 +339,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   dontDestroyOnLoad: 0
   mainMenuScene: MainMenu_Scene
-  lobbyScene: Lobby_Scene
   gameplayScene: Gameplay
   availableCharacters: []
 --- !u!1 &507159892
@@ -728,7 +727,8 @@ MonoBehaviour:
     NetworkTransport: {fileID: 1904010115}
     PlayerPrefab: {fileID: 8880929024753081398, guid: 0dc9572c02d0f7e4c98c8e99a3d27da7, type: 3}
     Prefabs:
-      NetworkPrefabsLists: []
+      NetworkPrefabsLists:
+      - {fileID: 11400000, guid: 6b5d7a81d9e8bcf4f90a971cac11f106, type: 2}
     TickRate: 30
     ClientConnectionBufferTimeout: 10
     ConnectionApproval: 1

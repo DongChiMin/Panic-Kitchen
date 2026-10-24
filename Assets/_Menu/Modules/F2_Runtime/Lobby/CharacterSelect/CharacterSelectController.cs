@@ -133,6 +133,9 @@ namespace PanicKitchen.Menu.Runtime
 
         public void SelectCharacter(int index)
         {
+            if (LobbyNetworkManager.Instance?.IsPreparingGame == true) return;
+            var lobbyController = FindAnyObjectByType<LobbyController>(FindObjectsInactive.Include);
+            if (lobbyController != null && lobbyController.IsStartingGame) return;
             if (_characterDatabase == null || _characterDatabase.CharacterCount == 0)
             {
                 return;

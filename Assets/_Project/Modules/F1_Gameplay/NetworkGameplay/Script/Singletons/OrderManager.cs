@@ -55,6 +55,7 @@ namespace PanicKitchen.Network.Gameplay
                 Instance = this;
             }
 
+            _levelData = GameplayLevelSelection.Resolve(_levelData);
             _activeOrders = _levelData.availableRecipes;
             _maxConcurrentOrders = _levelData.MaxConcurrentOrders;
             _completedOrders = new List<DishSO>();

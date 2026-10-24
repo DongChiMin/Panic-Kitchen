@@ -24,6 +24,13 @@ namespace PanicKitchen.Network.Gameplay
         private Vector3 currentMoveDirection;
         private IInteractable _currentInteractable;
 
+        public int CharacterIndex => _characterIndex.Value;
+
+        public void SetCharacterIndex(int characterIndex)
+        {
+            if (IsServer && IsSpawned) _characterIndex.Value = characterIndex;
+        }
+
         public override void OnNetworkSpawn()
         {
             base.OnNetworkSpawn();
@@ -69,8 +76,9 @@ namespace PanicKitchen.Network.Gameplay
             // Chỉ server chạy đoạn lệnh này
             if (IsServer)
             {
-                int savedCharacter = DongChiMin.Shared.CharacterSessionData.GetCharacter(OwnerClientId);
-                _characterIndex.Value = savedCharacter;
+                var snapshot = DongChiMin.Shared.GameplaySessionData.Snapshot;
+                if (snapshot != null && snapshot.TryGetPlayer(OwnerClientId, out var sessionPlayer))
+                    _characterIndex.Value = sessionPlayer.CharacterIndex;
 
                 if (IsOwner)
                 {
@@ -424,6 +432,8 @@ namespace PanicKitchen.Network.Gameplay
         private void OnCharacterChanged(int previousIndex, int newIndex)
         {
             _playerSkin.SetCharacter(newIndex);
+            if (!string.Equals(SceneManager.GetActiveScene().name, "Gameplay", System.StringComparison.OrdinalIgnoreCase))
+                _playerSkin.SetVisible(false);
         }
 
         private void OnCarryStateChange(bool previousValue, bool newValue)
