@@ -45,39 +45,60 @@ namespace PanicKitchen.Menu.Runtime
 
         private void HandleLobbyEntered()
         {
-            void OpenLobby() => panelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Open));
-            void CloseMenu()
+            void OpenLobby()
             {
-                if (menuPanel != null && menuPanel.activeSelf)
-                    menuPanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Close, onComplete: OpenLobby));
-                else OpenLobby();
-            }
-            void CloseJoin()
-            {
-                if (joinLobbyPanel != null && joinLobbyPanel.activeSelf)
-                    joinLobbyPanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Close, onComplete: CloseMenu));
-                else CloseMenu();
+                panelEvent?.Raise(new MenuPanelCommand(MenuPanelAction.Open));
             }
 
-            if (friendPanel != null && friendPanel.GetComponent<FriendUIController>()?.IsOpen == true)
+            void CloseMenu()
+            {
+                if (menuPanel != null && menuPanel.activeSelf && menuPanelEvent != null)
+                    menuPanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Close, onComplete: OpenLobby));
+                else
+                    OpenLobby();
+            }
+
+            void CloseJoin()
+            {
+                if (joinLobbyPanel != null && joinLobbyPanel.activeSelf && joinLobbyPanelEvent != null)
+                    joinLobbyPanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Close, onComplete: CloseMenu));
+                else
+                    CloseMenu();
+            }
+
+            if (friendPanel != null && friendPanel.GetComponent<FriendUIController>()?.IsOpen == true && friendPanelEvent != null)
                 friendPanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Close, onComplete: CloseJoin));
-            else CloseJoin();
+            else
+                CloseJoin();
         }
 
         private void HandleLobbyExited()
         {
-            void OpenMenu() => menuPanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Open));
-            void CloseLobby() => panelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Close, onComplete: OpenMenu));
-            void CloseInvite()
+            void OpenMenu()
             {
-                if (invitePanel != null && invitePanel.activeSelf)
-                    invitePanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Close, onComplete: CloseLobby));
-                else CloseLobby();
+                menuPanelEvent?.Raise(new MenuPanelCommand(MenuPanelAction.Open));
             }
 
-            if (levelListPanel != null && levelListPanel.activeSelf)
+            void CloseLobby()
+            {
+                if (panelEvent != null)
+                    panelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Close, onComplete: OpenMenu));
+                else
+                    OpenMenu();
+            }
+
+            void CloseInvite()
+            {
+                if (invitePanel != null && invitePanel.activeSelf && invitePanelEvent != null)
+                    invitePanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Close, onComplete: CloseLobby));
+                else
+                    CloseLobby();
+            }
+
+            if (levelListPanel != null && levelListPanel.activeSelf && levelListPanelEvent != null)
                 levelListPanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Close, onComplete: CloseInvite));
-            else CloseInvite();
+            else
+                CloseInvite();
         }
 
         private void HandlePanelCommand(MenuPanelCommand command)

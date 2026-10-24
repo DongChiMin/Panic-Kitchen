@@ -10,5 +10,8 @@ namespace PanicKitchen.Menu.Data
 
         [Tooltip("Model 3D của nhân vật")]
         public GameObject ModelPrefab;
+
+        [Tooltip("Material của nhân vật")]
+        public Material CharacterMaterial;
     }
 }

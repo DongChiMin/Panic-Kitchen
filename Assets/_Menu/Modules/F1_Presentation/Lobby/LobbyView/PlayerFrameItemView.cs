@@ -11,6 +11,7 @@ namespace PanicKitchen.Menu.Presentation
         [SerializeField] private Button kickButton;
         [SerializeField] private Image avatarImage;
         [SerializeField] private TMP_Text playerName;
+        [SerializeField] private GameObject activeContainer;
 
         private Sprite defaultAvatar;
         private Sprite runtimeAvatar;
@@ -19,11 +20,13 @@ namespace PanicKitchen.Menu.Presentation
         public event Action<string> AvatarRequested;
 
         public Button PlayerButton => playerButton;
+        public Button PlayerButton => playerButton;
         public Button KickButton => kickButton;
 
         private void Awake()
         {
             if (playerButton == null)
+                playerButton = transform.Find("Btn_PlayerInfo")?.GetComponent<Button>();
                 playerButton = transform.Find("Btn_PlayerInfo")?.GetComponent<Button>();
             if (kickButton == null)
                 kickButton = transform.Find("Btn_Kick")?.GetComponent<Button>();
@@ -35,20 +38,25 @@ namespace PanicKitchen.Menu.Presentation
                 defaultAvatar = avatarImage.sprite;
         }
 
-        public void SetPlayer(string userId, string name, string avatarUrl, bool occupied, bool isLocal, bool isLocalHost, bool isSlotHost)
+        public void SetPlayer(string userId, string name, string avatarUrl, bool occupied, bool isLocal)
         {
             UserId = userId;
             AvatarUrl = avatarUrl;
+
+            if (activeContainer != null)
+                activeContainer.SetActive(occupied);
+
             if (playerButton != null)
+            {
                 playerButton.gameObject.SetActive(occupied);
+                playerButton.interactable = isLocal;
+            }
+
             if (playerName != null)
             {
                 playerName.text = name;
                 playerName.color = isLocal ? Color.red : Color.black;
             }
-
-            if (kickButton != null)
-                kickButton.gameObject.SetActive(occupied && isLocalHost && !isSlotHost);
 
             if (occupied && !string.IsNullOrEmpty(avatarUrl))
                 AvatarRequested?.Invoke(avatarUrl);

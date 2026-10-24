@@ -1,0 +1,603 @@
+using System.Collections.Generic;
+using UnityEngine;
+using PanicKitchen.Menu.Core;
+using PanicKitchen.Menu.Data;
+using PanicKitchen.Menu.Presentation;
+
+namespace PanicKitchen.Menu.Runtime
+{
+    public class LobbyCharacterVisualManager : MonoBehaviour
+    {
+        [Header("Data")]
+        [SerializeField] private CharacterDatabaseSO _characterDatabase;
+
+        [Header("Spawn Points")]
+        [SerializeField] private Transform[] _spawnPoints = new Transform[4];
+        [SerializeField] private bool _displayCharactersInFrontOfCamera = false;
+        [SerializeField] private float _characterDisplayHeight = 3.2f;
+
+        [Header("View Link (Optional)")]
+        [SerializeField] private LobbyView _lobbyView;
+
+        [Header("Events (Optional)")]
+        [SerializeField] private CharacterSelectEvent _characterSelectRequestedEvent;
+        [SerializeField] private CharacterSelectEvent _characterSelectChangedEvent;
+
+        // Cache 3D visual models for each slot to avoid runtime Instantiate/Destroy
+        // Key: slotIndex, Value: dictionary mapping characterIndex -> GameObject instance
+        private readonly Dictionary<int, Dictionary<int, GameObject>> _slotVisualCache = new Dictionary<int, Dictionary<int, GameObject>>();
+        private readonly Dictionary<int, int> _activeCharacterPerSlot = new Dictionary<int, int>();
+        private readonly Dictionary<int, GameObject> _slotIndicators = new Dictionary<int, GameObject>();
+        private static Material _indicatorMaterial;
+
+        public void SetCharacterDatabase(CharacterDatabaseSO characterDatabase)
+        {
+            if (characterDatabase != null)
+            {
+                _characterDatabase = characterDatabase;
+            }
+        }
+
+        private void EnsureDependencies()
+        {
+            if (_characterDatabase == null)
+            {
+#if UNITY_EDITOR
+                _characterDatabase = UnityEditor.AssetDatabase.LoadAssetAtPath<CharacterDatabaseSO>(
+                    "Assets/_Shared/Characters/Data/CharacterDatabase.asset");
+#endif
+            }
+
+            if (_characterSelectRequestedEvent == null)
+            {
+#if UNITY_EDITOR
+                _characterSelectRequestedEvent = UnityEditor.AssetDatabase.LoadAssetAtPath<CharacterSelectEvent>(
+                    "Assets/_Shared/Characters/Data/CharacterSelectRequested.asset");
+#endif
+            }
+
+            if (_characterSelectChangedEvent == null)
+            {
+#if UNITY_EDITOR
+                _characterSelectChangedEvent = UnityEditor.AssetDatabase.LoadAssetAtPath<CharacterSelectEvent>(
+                    "Assets/_Shared/Characters/Data/CharacterSelectChanged.asset");
+#endif
+            }
+        }
+
+        private void Awake()
+        {
+            EnsureDependencies();
+            EnsureSpawnPoints();
+            HideAllPlaceholderCapsules();
+        }
+
+        public void SetLobbyView(LobbyView lobbyView)
+        {
+            _lobbyView = lobbyView;
+            if (_lobbyView != null && (_spawnPoints == null || _spawnPoints.Length == 0 || _spawnPoints[0] == null))
+            {
+                _spawnPoints = _lobbyView.SpawnPoints;
+            }
+            HideAllPlaceholderCapsules();
+        }
+
+        public void SetSpawnPoints(Transform[] spawnPoints)
+        {
+            if (spawnPoints != null && spawnPoints.Length > 0)
+            {
+                _spawnPoints = spawnPoints;
+            }
+            HideAllPlaceholderCapsules();
+        }
+
+        private void OnEnable()
+        {
+            if (_characterSelectRequestedEvent != null)
+            {
+                _characterSelectRequestedEvent.Register(HandleLocalCharacterSelected);
+            }
+
+            if (_characterSelectChangedEvent != null)
+            {
+                _characterSelectChangedEvent.Register(HandleLocalCharacterSelected);
+            }
+
+            if (LobbyNetworkManager.Instance != null)
+            {
+                LobbyNetworkManager.Instance.OnPlayerListChanged += HandlePlayerListChanged;
+            }
+
+            EnsureSpawnPoints();
+            HideAllPlaceholderCapsules();
+            UpdateVisualsFromList(LobbyNetworkManager.Instance != null ? LobbyNetworkManager.Instance.LobbyPlayers : null);
+        }
+
+        private void Start()
+        {
+            EnsureSpawnPoints();
+            HideAllPlaceholderCapsules();
+            UpdateVisualsFromList(LobbyNetworkManager.Instance != null ? LobbyNetworkManager.Instance.LobbyPlayers : null);
+        }
+
+        private void OnDisable()
+        {
+            if (_characterSelectRequestedEvent != null)
+            {
+                _characterSelectRequestedEvent.Unregister(HandleLocalCharacterSelected);
+            }
+
+            if (_characterSelectChangedEvent != null)
+            {
+                _characterSelectChangedEvent.Unregister(HandleLocalCharacterSelected);
+            }
+
+            if (LobbyNetworkManager.Instance != null)
+            {
+                LobbyNetworkManager.Instance.OnPlayerListChanged -= HandlePlayerListChanged;
+            }
+        }
+
+        private void HandleLocalCharacterSelected(int characterIndex)
+        {
+            if (_characterDatabase != null)
+            {
+                characterIndex = _characterDatabase.ClampIndex(characterIndex);
+            }
+            ShowCharacterAtSlot(GetLocalPlayerSlot(), characterIndex);
+        }
+
+        private static int GetLocalPlayerSlot()
+        {
+            var networkManager = Unity.Netcode.NetworkManager.Singleton;
+            var players = LobbyNetworkManager.Instance != null ? LobbyNetworkManager.Instance.LobbyPlayers : null;
+            if (networkManager == null || players == null) return 0;
+
+            for (int i = 0; i < players.Count; i++)
+            {
+                if (players[i].ClientId == networkManager.LocalClientId) return i;
+            }
+            return 0;
+        }
+
+        private void HandlePlayerListChanged(List<PlayerLobbyState> players)
+        {
+            UpdateVisualsFromList(players);
+        }
+
+        public void UpdateVisualsFromList(IReadOnlyList<PlayerLobbyState> players)
+        {
+            if (_characterDatabase == null || _characterDatabase.CharacterCount == 0)
+            {
+                Debug.LogError("[LobbyCharacterVisualManager] CharacterDatabase is missing or empty; cannot show lobby character models.");
+                return;
+            }
+
+            EnsureSpawnPoints();
+            HideAllPlaceholderCapsules();
+
+            for (int slotIndex = 0; slotIndex < 4; slotIndex++)
+            {
+                if (players != null && slotIndex < players.Count)
+                {
+                    var player = players[slotIndex];
+                    int charIndex = _characterDatabase.ClampIndex(player.CharacterIndex);
+                    ShowCharacterAtSlot(slotIndex, charIndex);
+                }
+                else if (slotIndex == 0)
+                {
+                    // Slot 0 is always the local player
+                    int localCharIndex = _characterDatabase.ClampIndex(DongChiMin.Shared.CharacterSessionData.LocalCharacterIndex);
+                    ShowCharacterAtSlot(0, localCharIndex);
+                }
+                else
+                {
+                    HideSlotVisual(slotIndex);
+                }
+            }
+        }
+
+        public void ShowCharacterAtSlot(int slotIndex, int characterIndex)
+        {
+            EnsureDependencies();
+            EnsureSpawnPoints();
+            HideAllPlaceholderCapsules();
+
+            if (_spawnPoints == null || slotIndex < 0 || slotIndex >= _spawnPoints.Length)
+            {
+                Debug.LogError($"[LobbyCharacterVisualManager] Missing spawn point for slot {slotIndex}. Configured points: {_spawnPoints?.Length ?? 0}.");
+                return;
+            }
+
+            Transform spawnPoint = _spawnPoints[slotIndex];
+            if (spawnPoint == null)
+            {
+                Debug.LogError($"[LobbyCharacterVisualManager] Spawn point at slot {slotIndex} is null.");
+                return;
+            }
+
+            Vector3 spawnLocalPosition = spawnPoint.localPosition;
+            spawnPoint.localPosition = new Vector3(spawnLocalPosition.x, 0f, spawnLocalPosition.z);
+            spawnPoint.gameObject.SetActive(true);
+
+            // Hide capsule placeholder renderer on the spawn point so it does not overlap the character
+            foreach (var r in spawnPoint.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                if (!IsSpawnedVisual(r.gameObject))
+                {
+                    string n = r.gameObject.name;
+                    if (n == "Player" || (n.StartsWith("Player (") && n.EndsWith(")")))
+                    {
+                        r.enabled = false;
+                    }
+                }
+            }
+
+            if (!_slotVisualCache.TryGetValue(slotIndex, out var characterCache))
+            {
+                characterCache = new Dictionary<int, GameObject>();
+                _slotVisualCache[slotIndex] = characterCache;
+            }
+
+            // Hide previous active character for this slot
+            if (_activeCharacterPerSlot.TryGetValue(slotIndex, out int currentActiveIndex) && currentActiveIndex != characterIndex)
+            {
+                if (characterCache.TryGetValue(currentActiveIndex, out var prevObj) && prevObj != null)
+                {
+                    prevObj.SetActive(false);
+                }
+            }
+
+            // Get or instantiate target character visual
+            var characterData = _characterDatabase != null ? _characterDatabase.GetCharacter(characterIndex) : null;
+            if (characterData == null || characterData.ModelPrefab == null)
+            {
+                Debug.LogError($"[LobbyCharacterVisualManager] Character data/model is missing for index {characterIndex}.");
+                return;
+            }
+
+            if (!characterCache.TryGetValue(characterIndex, out var targetObj) || targetObj == null)
+            {
+                targetObj = Instantiate(characterData.ModelPrefab, spawnPoint);
+                characterCache[characterIndex] = targetObj;
+            }
+
+            if (targetObj != null)
+            {
+                var cam = Camera.main;
+                if (_displayCharactersInFrontOfCamera && cam != null)
+                {
+                    targetObj.transform.SetParent(null, true);
+                    Vector3 forward = cam.transform.forward;
+                    forward.y = 0f;
+                    if (forward.sqrMagnitude < 0.001f)
+                    {
+                        forward = Vector3.forward;
+                    }
+
+                    targetObj.transform.position = cam.transform.position + forward.normalized * 4f;
+                }
+                else
+                {
+                    targetObj.transform.SetParent(spawnPoint, false);
+                    targetObj.transform.localPosition = Vector3.zero;
+                }
+
+                targetObj.transform.localRotation = Quaternion.identity;
+                SetWorldHeight(targetObj.transform, _characterDisplayHeight);
+
+                // Face the camera in the kitchen
+                if (cam != null)
+                {
+                    Vector3 lookDir = cam.transform.position - targetObj.transform.position;
+                    lookDir.y = 0f;
+                    if (lookDir.sqrMagnitude > 0.001f)
+                    {
+                        targetObj.transform.rotation = Quaternion.LookRotation(lookDir.normalized);
+                    }
+                }
+                else
+                {
+                    targetObj.transform.localRotation = Quaternion.identity;
+                }
+
+                targetObj.SetActive(true);
+
+                // Set layer to Default (0) on targetObj and children
+                int defaultLayer = LayerMask.NameToLayer("Default");
+                if (defaultLayer >= 0)
+                {
+                    foreach (var t in targetObj.GetComponentsInChildren<Transform>(true))
+                    {
+                        t.gameObject.layer = defaultLayer;
+                    }
+                }
+
+                // Ensure all visual renderers are visible and assigned the correct material
+                Material targetMat = characterData.CharacterMaterial;
+                var renderers = targetObj.GetComponentsInChildren<Renderer>(true);
+                if (renderers.Length == 0)
+                {
+                    Debug.LogError($"[LobbyCharacterVisualManager] Model prefab '{characterData.ModelPrefab.name}' has no Renderer components.");
+                }
+                foreach (var r in renderers)
+                {
+                    r.gameObject.SetActive(true);
+                    r.enabled = true;
+                    if (r is SkinnedMeshRenderer smr)
+                    {
+                        smr.updateWhenOffscreen = true;
+                        smr.localBounds = new Bounds(Vector3.zero, Vector3.one * 10f);
+                    }
+                    if (targetMat != null)
+                    {
+                        r.sharedMaterial = targetMat;
+                    }
+                }
+
+                CreateOrUpdateIndicator(spawnPoint, slotIndex, renderers);
+
+                // Ensure animator is active
+                var animator = targetObj.GetComponentInChildren<Animator>(true);
+                if (animator != null)
+                {
+                    animator.enabled = true;
+                }
+
+                AlignFeetToSpawnPoint(targetObj, spawnPoint, renderers);
+                _activeCharacterPerSlot[slotIndex] = characterIndex;
+                Debug.Log($"[LobbyCharacterVisualManager] Showing {characterData.CharacterName} at slot {slotIndex}, world position {targetObj.transform.position}, renderers: {renderers.Length}.");
+            }
+        }
+
+        private void AlignFeetToSpawnPoint(GameObject targetObj, Transform spawnPoint, Renderer[] renderers)
+        {
+            if (renderers == null || renderers.Length == 0)
+            {
+                return;
+            }
+
+            Bounds bounds = renderers[0].bounds;
+            for (int i = 1; i < renderers.Length; i++)
+            {
+                bounds.Encapsulate(renderers[i].bounds);
+            }
+
+            float correction = spawnPoint.position.y - bounds.min.y;
+            Vector3 position = targetObj.transform.position;
+            targetObj.transform.position = new Vector3(
+                spawnPoint.position.x,
+                position.y + correction,
+                spawnPoint.position.z);
+        }
+
+        private void SetWorldHeight(Transform target, float worldHeight)
+        {
+            var renderers = target.GetComponentsInChildren<Renderer>(true);
+            if (renderers.Length == 0)
+            {
+                return;
+            }
+
+            Bounds bounds = renderers[0].bounds;
+            for (int i = 1; i < renderers.Length; i++)
+            {
+                bounds.Encapsulate(renderers[i].bounds);
+            }
+
+            if (bounds.size.y > 0.001f)
+            {
+                float factor = worldHeight / bounds.size.y;
+                target.localScale *= factor;
+            }
+        }
+
+        private void CreateOrUpdateIndicator(Transform spawnPoint, int slotIndex, Renderer[] characterRenderers)
+        {
+            if (!_slotIndicators.TryGetValue(slotIndex, out var indicatorObject) || indicatorObject == null)
+            {
+                indicatorObject = new GameObject();
+                indicatorObject.name = "PlayerIndicatorRing";
+                _slotIndicators[slotIndex] = indicatorObject;
+                var line = indicatorObject.AddComponent<LineRenderer>();
+                line.loop = true;
+                line.useWorldSpace = false;
+                line.positionCount = 32;
+                line.widthMultiplier = 0.05f;
+                line.sharedMaterial = GetIndicatorMaterial();
+            }
+
+            indicatorObject.transform.SetParent(spawnPoint, false);
+            indicatorObject.transform.localPosition = new Vector3(0f, 0.03f, 0f);
+            indicatorObject.transform.localRotation = Quaternion.identity;
+            const float radius = 0.42f;
+
+            var ring = indicatorObject.GetComponent<LineRenderer>();
+            ring.enabled = true;
+            ring.positionCount = 32;
+            ring.widthMultiplier = 0.05f;
+            for (int i = 0; i < ring.positionCount; i++)
+            {
+                float angle = i * Mathf.PI * 2f / ring.positionCount;
+                ring.SetPosition(i, new Vector3(Mathf.Cos(angle) * radius, 0.02f, Mathf.Sin(angle) * radius));
+            }
+            indicatorObject.SetActive(true);
+
+            ring.startColor = GetPlayerIndicatorColor(slotIndex);
+            ring.endColor = GetPlayerIndicatorColor(slotIndex);
+        }
+
+        private static Material GetIndicatorMaterial()
+        {
+            if (_indicatorMaterial == null)
+            {
+                _indicatorMaterial = new Material(Shader.Find("Sprites/Default"))
+                {
+                    name = "Lobby Player Indicator (Runtime)"
+                };
+            }
+            return _indicatorMaterial;
+        }
+
+        private Color GetPlayerIndicatorColor(int slotIndex)
+        {
+            switch (slotIndex)
+            {
+                case 0: return new Color(0.1f, 0.35f, 1f);
+                case 1: return Color.yellow;
+                case 2: return Color.red;
+                case 3: return new Color(0.15f, 0.8f, 0.2f);
+                default: return Color.white;
+            }
+        }
+
+        public void HideSlotVisual(int slotIndex)
+        {
+            if (_slotVisualCache.TryGetValue(slotIndex, out var characterCache))
+            {
+                foreach (var kvp in characterCache)
+                {
+                    if (kvp.Value != null)
+                    {
+                        kvp.Value.SetActive(false);
+                    }
+                }
+            }
+            if (_slotIndicators.TryGetValue(slotIndex, out var indicator) && indicator != null)
+            {
+                indicator.SetActive(false);
+            }
+            _activeCharacterPerSlot.Remove(slotIndex);
+        }
+
+        public void HideAllPlaceholderCapsules()
+        {
+            if (_spawnPoints != null)
+            {
+                for (int i = 0; i < _spawnPoints.Length; i++)
+                {
+                    if (_spawnPoints[i] != null)
+                    {
+                        foreach (var r in _spawnPoints[i].GetComponentsInChildren<Renderer>(true))
+                        {
+                            if (!IsSpawnedVisual(r.gameObject))
+                            {
+                                r.enabled = false;
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Find all capsule placeholder MeshRenderers on Player (X) spawn points and disable them.
+            // NEVER disable renderers on character skins (Player_SkinChef, Player_SkinElf) or SkinnedMeshRenderers!
+            var allMeshRenderers = FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None);
+            foreach (var mr in allMeshRenderers)
+            {
+                if (mr != null && !IsSpawnedVisual(mr.gameObject))
+                {
+                    string n = mr.gameObject.name;
+                    // Only target the placeholder capsule game objects ("Player", "Player (1)", "Player (2)", "Player (3)")
+                    if (n == "Player" || (n.StartsWith("Player (") && n.EndsWith(")")))
+                    {
+                        mr.enabled = false;
+                    }
+                }
+            }
+        }
+
+        private bool IsSpawnedVisual(GameObject obj)
+        {
+            if (obj == null) return false;
+            foreach (var cache in _slotVisualCache.Values)
+            {
+                foreach (var v in cache.Values)
+                {
+                    if (v != null && (obj == v || obj.transform.IsChildOf(v.transform)))
+                    {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        private void EnsureSpawnPoints()
+        {
+            if (_lobbyView == null)
+            {
+                _lobbyView = GetComponent<LobbyView>();
+                if (_lobbyView == null)
+                {
+                    _lobbyView = FindAnyObjectByType<LobbyView>(FindObjectsInactive.Include);
+                }
+            }
+
+            var playersParent = GameObject.Find("Players");
+            if (playersParent == null)
+            {
+                var allTransforms = FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+                foreach (var candidate in allTransforms)
+                {
+                    if (candidate != null && candidate.name == "Players")
+                    {
+                        playersParent = candidate.gameObject;
+                        break;
+                    }
+                }
+            }
+
+            if (playersParent != null)
+            {
+                // Spawn points live below this object. Activating an individual point is not
+                // enough when its parent is disabled in the scene.
+                playersParent.SetActive(true);
+                var namedPoints = new Transform[4];
+                namedPoints[0] = playersParent.transform.Find("Player");
+                namedPoints[1] = playersParent.transform.Find("Player (1)");
+                namedPoints[2] = playersParent.transform.Find("Player (2)");
+                namedPoints[3] = playersParent.transform.Find("Player (3)");
+
+                int namedCount = 0;
+                for (int i = 0; i < namedPoints.Length; i++)
+                {
+                    if (namedPoints[i] != null)
+                    {
+                        namedCount++;
+                    }
+                }
+
+                if (namedCount == namedPoints.Length)
+                {
+                    _spawnPoints = namedPoints;
+                    return;
+                }
+            }
+
+            if (_lobbyView != null && _lobbyView.SpawnPoints != null && _lobbyView.SpawnPoints.Length >= 4)
+            {
+                _spawnPoints = new Transform[4];
+                for (int i = 0; i < _spawnPoints.Length; i++)
+                {
+                    _spawnPoints[i] = _lobbyView.SpawnPoints[i];
+                }
+                return;
+            }
+
+            if (_spawnPoints != null && _spawnPoints.Length > 0 && _spawnPoints[0] != null)
+            {
+                return;
+            }
+
+            if (playersParent != null)
+            {
+                int count = Mathf.Min(4, playersParent.transform.childCount);
+                _spawnPoints = new Transform[count];
+                for (int i = 0; i < count; i++)
+                {
+                    _spawnPoints[i] = playersParent.transform.GetChild(i);
+                }
+            }
+        }
+    }
+}

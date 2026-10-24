@@ -10,6 +10,13 @@ namespace PanicKitchen.Item
         public float levelDuration = 180f;
         public bool PlateBeDirty = false;
 
+        [Header("Lobby Display")]
+        public Sprite thumbnail;
+        public int oneStarScore = 100;
+        public int twoStarScore = 100;
+        public int threeStarScore = 100;
+        public int unlockOrder = 1;
+
         [Header("Danh sách công thức ĐƯỢC PHÉP làm trong Level này")]
         public List<DishSO> availableRecipes;
 

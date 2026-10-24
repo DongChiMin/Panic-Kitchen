@@ -85,7 +85,7 @@ namespace PanicKitchen.Menu.Data
             var json = await SendAsync(() => JsonRequest(ApiConfig.Lobby.Base, "POST", new CreateLobbyRequestDto
             {
                 RelayJoinCode = relayJoinCode,
-                MaxPlayers = 4
+                MaxPlayers = maxPlayers
             }));
             return JsonUtility.FromJson<LobbyResponseDto>(json);
         }

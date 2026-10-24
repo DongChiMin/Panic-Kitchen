@@ -34,7 +34,10 @@ namespace PanicKitchen.Menu.Runtime
 
         private void OnEnable()
         {
-            LobbyInviteData.Instance.OnInvitesChanged += HandleInvitesUpdated;
+            if (LobbyInviteData.Instance != null)
+            {
+                LobbyInviteData.Instance.OnInvitesChanged += HandleInvitesUpdated;
+            }
 
             RefreshInvites();
         }

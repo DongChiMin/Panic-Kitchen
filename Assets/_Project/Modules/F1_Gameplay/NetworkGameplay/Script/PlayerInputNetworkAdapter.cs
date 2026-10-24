@@ -2,6 +2,7 @@ using PanicKitchen.Core;
 using PanicKitchen.Player;
 using Unity.Netcode;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace PanicKitchen.Network.Gameplay
 {
@@ -15,7 +16,10 @@ namespace PanicKitchen.Network.Gameplay
         [SerializeField] private PlayerSkin _playerSkin;
 
         public NetworkVariable<Color> _playerColor = new NetworkVariable<Color>(Color.white, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        public NetworkVariable<int> _characterIndex = new NetworkVariable<int>(0, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
         public NetworkVariable<bool> _isCarrying = new NetworkVariable<bool>(false, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        private readonly NetworkVariable<float> _movementSpeed = new NetworkVariable<float>(0f, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        private readonly NetworkVariable<bool> _isInteracting = new NetworkVariable<bool>(false, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
 
         private Vector3 currentMoveDirection;
         private IInteractable _currentInteractable;
@@ -37,16 +41,37 @@ namespace PanicKitchen.Network.Gameplay
             }
 
             _isCarrying.OnValueChanged += OnCarryStateChange;
+            _movementSpeed.OnValueChanged += OnMovementSpeedChanged;
+            _isInteracting.OnValueChanged += OnInteractingChanged;
 
             _playerActionNetwork.SetNetworkId(NetworkObjectId); // Thiết lập NetworkId cho PlayerAction
             _playerActionNetwork.SetIsOwner(IsOwner); // Thiết lập trạng thái IsOwner cho PlayerAction
 
-            //TODO: chạy phần gán skin vào đây
+            // Gán skin và đồng bộ nhân vật
             _playerColor.OnValueChanged += OnSkinChanged;
-            _playerSkin.SetColor(_playerColor.Value);
-            //Chỉ server chạy đoạn lệnh này: gán cho chủ phòng màu đỏ và còn lại màu xanh
+            _playerSkin.SetIndicatorColor(GetPlayerIndicatorColor(OwnerClientId));
+
+            _characterIndex.OnValueChanged += OnCharacterChanged;
+            _playerSkin.SetCharacter(_characterIndex.Value);
+            _playerSkin.SetCarrying(_isCarrying.Value);
+            _playerSkin.SetMovementSpeed(_movementSpeed.Value);
+            _playerSkin.SetInteracting(_isInteracting.Value);
+
+            // Lobby uses LobbyCharacterVisualManager as its single character preview.
+            // Keep the network gameplay skin hidden until the gameplay scene is active.
+            bool isGameplayScene = string.Equals(
+                SceneManager.GetActiveScene().name,
+                "Gameplay",
+                System.StringComparison.OrdinalIgnoreCase);
+            _playerSkin.SetVisible(isGameplayScene);
+            playerMover.enabled = isGameplayScene;
+
+            // Chỉ server chạy đoạn lệnh này
             if (IsServer)
             {
+                int savedCharacter = DongChiMin.Shared.CharacterSessionData.GetCharacter(OwnerClientId);
+                _characterIndex.Value = savedCharacter;
+
                 if (IsOwner)
                 {
                     _playerColor.Value = new Color(0.8f, 0.2f, 0.2f); // Red
@@ -55,6 +80,18 @@ namespace PanicKitchen.Network.Gameplay
                 {
                     _playerColor.Value = new Color(0.2f, 0.2f, 0.8f); // Blue
                 }
+            }
+        }
+
+        private static Color GetPlayerIndicatorColor(ulong clientId)
+        {
+            switch (clientId % 4)
+            {
+                case 0: return new Color(0.1f, 0.35f, 1f);
+                case 1: return Color.yellow;
+                case 2: return Color.red;
+                case 3: return new Color(0.15f, 0.8f, 0.2f);
+                default: return Color.white;
             }
         }
 
@@ -69,7 +106,10 @@ namespace PanicKitchen.Network.Gameplay
             }
 
             _playerColor.OnValueChanged -= OnSkinChanged;
+            _characterIndex.OnValueChanged -= OnCharacterChanged;
             _isCarrying.OnValueChanged -= OnCarryStateChange;
+            _movementSpeed.OnValueChanged -= OnMovementSpeedChanged;
+            _isInteracting.OnValueChanged -= OnInteractingChanged;
         }
 
         private void Update()
@@ -81,12 +121,22 @@ namespace PanicKitchen.Network.Gameplay
                 Vector3 moveDir = new Vector3(moveInput.x, 0f, moveInput.y).normalized;
 
                 SubmitMovementServerRpc(moveDir);
+                // Update the owning player's animation immediately; the NetworkVariable
+                // continues to synchronize the same state to other clients.
+                _playerSkin.SetMovementSpeed(moveInput.magnitude);
             }
 
             // 2. Phía Server: Gọi PlayerMover thực thi di chuyển
             if (IsServer)
             {
                 playerMover.SetMoveDirection(currentMoveDirection);
+                _movementSpeed.Value = Mathf.Clamp01(currentMoveDirection.magnitude);
+
+                if (_currentInteractable != null && !_currentInteractable.IsInteracting)
+                {
+                    _currentInteractable = null;
+                    _isInteracting.Value = false;
+                }
             }
         }
 
@@ -129,6 +179,7 @@ namespace PanicKitchen.Network.Gameplay
             {
                 interactable.Server_StartInteract();
                 _currentInteractable = interactable;
+                _isInteracting.Value = interactable.IsInteracting;
             }
         }
 
@@ -361,17 +412,34 @@ namespace PanicKitchen.Network.Gameplay
             {
                 _currentInteractable.Server_StopInteract();
                 _currentInteractable = null;
+                _isInteracting.Value = false;
             }
         }
 
         private void OnSkinChanged(Color previousColor, Color newColor)
         {
-            _playerSkin.SetColor(newColor);
+            // Player identity is represented by the indicator ring.
+        }
+
+        private void OnCharacterChanged(int previousIndex, int newIndex)
+        {
+            _playerSkin.SetCharacter(newIndex);
         }
 
         private void OnCarryStateChange(bool previousValue, bool newValue)
         {
             _playerActionNetwork.SetCarryingState(newValue);
+            _playerSkin.SetCarrying(newValue);
+        }
+
+        private void OnMovementSpeedChanged(float previousValue, float newValue)
+        {
+            _playerSkin.SetMovementSpeed(newValue);
+        }
+
+        private void OnInteractingChanged(bool previousValue, bool newValue)
+        {
+            _playerSkin.SetInteracting(newValue);
         }
     }
 }

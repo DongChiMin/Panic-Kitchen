@@ -108,6 +108,20 @@ builder.Services.AddAuthorization();
 
 var app = builder.Build();
 
+using (var scope = app.Services.CreateScope())
+{
+    try
+    {
+        var db = scope.ServiceProvider.GetRequiredService<GameDbContext>();
+        db.Database.Migrate();
+        Console.WriteLine("[Database] Migration applied successfully.");
+    }
+    catch (Exception ex)
+    {
+        Console.WriteLine($"[Database] Migration error: {ex.Message}");
+    }
+}
+
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger(c => { c.SerializeAsV2 = true; });

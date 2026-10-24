@@ -19,6 +19,14 @@ namespace DongChiMin.Shared
         [SerializeField] private BaseUIEffect _contentEffect;
         [SerializeField] protected CanvasGroup _backgroundCanvas;
 
+        protected virtual void Awake()
+        {
+            if (_contentEffect == null)
+            {
+                _contentEffect = GetComponentInChildren<BaseUIEffect>(true);
+            }
+        }
+
         protected virtual void OnEnable()
         {
             // Panels are serialized active so their event listeners can register.
@@ -31,7 +39,7 @@ namespace DongChiMin.Shared
 
         public virtual void Show()
         {
-            _onPanelShow.Raise(this);
+            _onPanelShow?.Raise(this);
 
             if (_backgroundCanvas != null)
             {
@@ -46,11 +54,22 @@ namespace DongChiMin.Shared
                 _contentEffect.gameObject.SetActive(true);
                 _contentEffect.Show();
             }
+            else
+            {
+                for (int i = 0; i < transform.childCount; i++)
+                {
+                    var child = transform.GetChild(i);
+                    if (child.name == "View" || child.name.Contains("Panel"))
+                    {
+                        child.gameObject.SetActive(true);
+                    }
+                }
+            }
         }
 
         public virtual void Hide(System.Action onComplete = null)
         {
-            _onPanelHide.Raise(this);
+            _onPanelHide?.Raise(this);
 
             if (_contentEffect == null)
             {
@@ -85,7 +104,7 @@ namespace DongChiMin.Shared
 
         protected virtual void Start()
         {
-            _onPanelRegister.Raise(this);
+            _onPanelRegister?.Raise(this);
         }
     }
 }

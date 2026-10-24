@@ -5,10 +5,263 @@ namespace PanicKitchen.Player
     public class PlayerSkin : MonoBehaviour
     {
         [SerializeField] private Renderer _renderer;
+        [Tooltip("Các model visual con của Player (ví dụ: [0] Chef_Visual, [1] Elf_Visual)")]
+        [SerializeField] private GameObject[] _characterVisuals;
+        [SerializeField] private Material[] _characterMaterials;
+        [SerializeField] private float _characterDisplayHeight = 2.2f;
+
+        private GameObject _indicator;
+        private GameObject _activeVisual;
+        private Animator _activeAnimator;
+
+        private static readonly int SpeedHash = Animator.StringToHash("Speed");
+        private static readonly int IsCarryingHash = Animator.StringToHash("IsCarrying");
+        private static readonly int IsInteractingHash = Animator.StringToHash("IsInteracting");
+        private static readonly int IdleStateHash = Animator.StringToHash("Idle");
+        private static readonly int RunningStateHash = Animator.StringToHash("Running");
+        private static readonly int CarryingIdleStateHash = Animator.StringToHash("Carrying Idle");
+        private static readonly int CarryingRunStateHash = Animator.StringToHash("Carrying Run");
+        private static readonly int InteractionStateHash = Animator.StringToHash("Interaction / Chopping");
+        private float _movementSpeed;
+        private bool _isCarrying;
+        private bool _isInteracting;
+        private int _currentAnimationState;
+
+        private void Awake()
+        {
+            // Keep the player visible while waiting for the first network value.
+            SetCharacter(0);
+        }
 
         public void SetColor(Color color)
         {
-            _renderer.material.color = color;
+            // Player identity is shown by the indicator ring, not by tinting the character.
+        }
+
+        public void SetCharacter(int characterIndex)
+        {
+            if (_characterVisuals == null || _characterVisuals.Length == 0)
+            {
+                return;
+            }
+
+            int index = ((characterIndex % _characterVisuals.Length) + _characterVisuals.Length) % _characterVisuals.Length;
+
+            for (int i = 0; i < _characterVisuals.Length; i++)
+            {
+                if (_characterVisuals[i] != null)
+                {
+                    _characterVisuals[i].SetActive(i == index);
+                    if (i == index)
+                    {
+                        _activeVisual = _characterVisuals[i];
+                        Material characterMaterial = _characterMaterials != null && index < _characterMaterials.Length
+                            ? _characterMaterials[index]
+                            : null;
+                        PrepareVisual(_activeVisual, characterMaterial);
+                        _activeAnimator = _activeVisual.GetComponentInChildren<Animator>(true);
+                        if (_activeAnimator != null)
+                        {
+                            _activeAnimator.enabled = true;
+                            _activeAnimator.Rebind();
+                            _activeAnimator.Update(0f);
+                            _currentAnimationState = 0;
+                        }
+                        _characterVisuals[i].transform.localPosition = Vector3.zero;
+                        SetWorldHeight(_characterVisuals[i].transform, _characterDisplayHeight);
+                        AlignVisualFeet(_characterVisuals[i]);
+                        ApplyAnimationState();
+                    }
+                }
+
+            }
+
+            // Ẩn mesh capsule placeholder khi đã kích hoạt visual model
+            if (_renderer != null && _characterVisuals[index] != null)
+            {
+                _renderer.enabled = false;
+            }
+        }
+
+        public void SetVisible(bool visible)
+        {
+            if (_characterVisuals != null)
+            {
+                foreach (GameObject visual in _characterVisuals)
+                {
+                    if (visual != null)
+                    {
+                        visual.SetActive(visible && visual == _activeVisual);
+                    }
+                }
+            }
+
+            if (_renderer != null)
+            {
+                _renderer.enabled = false;
+            }
+
+            if (_indicator != null)
+            {
+                _indicator.SetActive(visible);
+            }
+
+            if (visible && _activeAnimator != null)
+            {
+                _activeAnimator.enabled = true;
+                _activeAnimator.Rebind();
+                _activeAnimator.Update(0f);
+                _currentAnimationState = 0;
+                ApplyAnimationState();
+            }
+        }
+
+        private static void PrepareVisual(GameObject visual, Material characterMaterial)
+        {
+            visual.SetActive(true);
+            foreach (Transform child in visual.GetComponentsInChildren<Transform>(true))
+            {
+                child.gameObject.layer = 0;
+            }
+
+            foreach (Renderer visualRenderer in visual.GetComponentsInChildren<Renderer>(true))
+            {
+                visualRenderer.gameObject.SetActive(true);
+                visualRenderer.enabled = true;
+                if (characterMaterial != null)
+                {
+                    visualRenderer.sharedMaterial = characterMaterial;
+                }
+                if (visualRenderer is SkinnedMeshRenderer skinnedRenderer)
+                {
+                    skinnedRenderer.updateWhenOffscreen = true;
+                    skinnedRenderer.localBounds = new Bounds(Vector3.zero, Vector3.one * 10f);
+                }
+            }
+        }
+
+        public void SetMovementSpeed(float normalizedSpeed)
+        {
+            _movementSpeed = Mathf.Clamp01(normalizedSpeed);
+            ApplyAnimationState();
+        }
+
+        public void SetCarrying(bool isCarrying)
+        {
+            _isCarrying = isCarrying;
+            ApplyAnimationState();
+        }
+
+        public void SetInteracting(bool isInteracting)
+        {
+            _isInteracting = isInteracting;
+            ApplyAnimationState();
+        }
+
+        private void ApplyAnimationState()
+        {
+            if (_activeAnimator == null) return;
+            _activeAnimator.SetFloat(SpeedHash, _movementSpeed, 0.1f, Time.deltaTime);
+            _activeAnimator.SetBool(IsCarryingHash, _isCarrying);
+            _activeAnimator.SetBool(IsInteractingHash, _isInteracting);
+
+            int targetState;
+            if (_isInteracting)
+            {
+                targetState = InteractionStateHash;
+            }
+            else if (_isCarrying)
+            {
+                targetState = _movementSpeed > 0.1f ? CarryingRunStateHash : CarryingIdleStateHash;
+            }
+            else
+            {
+                targetState = _movementSpeed > 0.1f ? RunningStateHash : IdleStateHash;
+            }
+
+            if (_currentAnimationState != targetState && _activeAnimator.HasState(0, targetState))
+            {
+                _activeAnimator.CrossFadeInFixedTime(targetState, 0.1f, 0);
+                _currentAnimationState = targetState;
+            }
+        }
+
+        private void AlignVisualFeet(GameObject visual)
+        {
+            var renderers = visual.GetComponentsInChildren<Renderer>(true);
+            if (renderers.Length == 0)
+            {
+                return;
+            }
+
+            Bounds bounds = renderers[0].bounds;
+            for (int i = 1; i < renderers.Length; i++)
+            {
+                bounds.Encapsulate(renderers[i].bounds);
+            }
+
+            float correction = transform.position.y - bounds.min.y;
+            Vector3 position = visual.transform.position;
+            visual.transform.position = new Vector3(
+                transform.position.x,
+                position.y + correction,
+                transform.position.z);
+        }
+
+        private void SetWorldHeight(Transform target, float worldHeight)
+        {
+            var renderers = target.GetComponentsInChildren<Renderer>(true);
+            if (renderers.Length == 0)
+            {
+                return;
+            }
+
+            Bounds bounds = renderers[0].bounds;
+            for (int i = 1; i < renderers.Length; i++)
+            {
+                bounds.Encapsulate(renderers[i].bounds);
+            }
+
+            if (bounds.size.y > 0.001f)
+            {
+                target.localScale *= worldHeight / bounds.size.y;
+            }
+        }
+
+        public void SetIndicatorColor(Color color)
+        {
+            if (_indicator == null)
+            {
+                _indicator = new GameObject();
+                _indicator.name = "PlayerIndicatorRing";
+                _indicator.transform.SetParent(transform, false);
+                var createdLine = _indicator.AddComponent<LineRenderer>();
+                createdLine.loop = true;
+                createdLine.useWorldSpace = false;
+                createdLine.positionCount = 32;
+                createdLine.widthMultiplier = 0.025f;
+                createdLine.material = new Material(Shader.Find("Sprites/Default"));
+            }
+
+            _indicator.transform.localPosition = new Vector3(0f, 0.01f, 0f);
+            _indicator.transform.localRotation = Quaternion.identity;
+            var line = _indicator.GetComponent<LineRenderer>();
+            if (line == null)
+            {
+                return;
+            }
+
+            line.positionCount = 32;
+            const float radius = 0.42f;
+            for (int i = 0; i < line.positionCount; i++)
+            {
+                float angle = i * Mathf.PI * 2f / line.positionCount;
+                line.SetPosition(i, new Vector3(Mathf.Cos(angle) * radius, 0f, Mathf.Sin(angle) * radius));
+            }
+            line.startColor = color;
+            line.endColor = color;
+            line.enabled = true;
+            _indicator.SetActive(true);
         }
     }
 }

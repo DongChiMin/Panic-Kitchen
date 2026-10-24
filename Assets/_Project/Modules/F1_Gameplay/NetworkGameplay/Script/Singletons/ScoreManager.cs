@@ -13,7 +13,9 @@ namespace PanicKitchen.Network.Gameplay
         public static ScoreManager Instance { get; private set; }
 
        public Action<int> OnScoreChanged;
-       private NetworkVariable<int> _currentScore;
+       // NetworkVariables must exist before NetworkBehaviour initialization. Creating this
+       // in Start is too late and prevents every NetworkObject (including Player) from spawning.
+       private readonly NetworkVariable<int> _currentScore = new NetworkVariable<int>(0);
 
         void Awake()
         {
@@ -43,11 +45,6 @@ namespace PanicKitchen.Network.Gameplay
 
             OrderManager.Instance.OnCorrectOrderDelivered -= HandleCorrectOrderDelivered;
             _currentScore.OnValueChanged -= HandleCurrentScoreChange;
-        }
-
-        private void Start()
-        {
-            _currentScore = new NetworkVariable<int>(0);
         }
 
         private void HandleCorrectOrderDelivered(DishSO dish)

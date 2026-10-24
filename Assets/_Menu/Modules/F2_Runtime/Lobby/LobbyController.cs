@@ -1,6 +1,9 @@
+using System.Collections;
 using System.Collections.Generic;
 using Unity.Netcode;
 using UnityEngine;
+using UnityEngine.UI;
+using DongChiMin.Shared;
 using PanicKitchen.Menu.Core;
 using PanicKitchen.Menu.Data;
 using PanicKitchen.Menu.Presentation;
@@ -11,16 +14,63 @@ namespace PanicKitchen.Menu.Runtime
     {
         [SerializeField] private LobbyView view;
         [SerializeField] private MenuPanelEvent lobbyPanelEvent;
+        [SerializeField] private MenuPanelEvent menuPanelEvent;
         [SerializeField] private MenuPanelEvent levelListPanelEvent;
         [SerializeField] private MenuPanelEvent invitePanelEvent;
+        [SerializeField] private CharacterPanelEvent characterPanelOpenEvent;
+        [SerializeField] private GameObject characterSelectPanelPrefab;
+        [SerializeField] private LobbyCharacterVisualManager visualManager;
+        [SerializeField] private CharacterDatabaseSO characterDatabase;
+        [SerializeField] private LevelDatabaseSO levelDatabase;
 
-        private string _selectedMap = string.Empty;
+        private string _selectedMap = "Level 1";
         private bool _isLocalReady = false;
+        private Coroutine _heartbeatCoroutine;
+        private UnityEngine.UI.Button _localPlayerButton;
+        private CharacterSelectView _cachedCharacterSelectView;
         private bool _isTransitioningToGameplay;
+
+        public string SelectedLevelName => _selectedMap;
 
         private void Awake()
         {
             if (view == null) view = GetComponent<LobbyView>();
+            if (visualManager == null) visualManager = GetComponent<LobbyCharacterVisualManager>();
+            if (visualManager == null)
+                visualManager = FindAnyObjectByType<LobbyCharacterVisualManager>(FindObjectsInactive.Include);
+            if (visualManager == null) visualManager = gameObject.AddComponent<LobbyCharacterVisualManager>();
+            visualManager.SetCharacterDatabase(characterDatabase);
+            EnsureCharacterSelectionDependencies();
+            EnsureLevelDatabase();
+        }
+
+        private void EnsureCharacterSelectionDependencies()
+        {
+#if UNITY_EDITOR
+            if (characterPanelOpenEvent == null)
+            {
+                characterPanelOpenEvent = UnityEditor.AssetDatabase.LoadAssetAtPath<CharacterPanelEvent>(
+                    "Assets/_Shared/Characters/Data/CharacterPanelOpen.asset");
+            }
+            if (characterSelectPanelPrefab == null)
+            {
+                characterSelectPanelPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(
+                    "Assets/_Menu/Prefabs/CharacterSelect/CharacterSelectPanel.prefab");
+            }
+#endif
+            EnsureCharacterSelectView();
+        }
+
+        private void EnsureCharacterSelectView()
+        {
+            if (_cachedCharacterSelectView == null)
+            {
+                _cachedCharacterSelectView = GetComponentInChildren<CharacterSelectView>(true);
+                if (_cachedCharacterSelectView == null)
+                {
+                    _cachedCharacterSelectView = FindAnyObjectByType<CharacterSelectView>(FindObjectsInactive.Include);
+                }
+            }
         }
 
         private void OnEnable()
@@ -34,7 +84,17 @@ namespace PanicKitchen.Menu.Runtime
                 if (view.Btn_Ready != null) { view.Btn_Ready.onClick.RemoveListener(OnReadyClicked); view.Btn_Ready.onClick.AddListener(OnReadyClicked); }
                 if (view.Btn_OutLobby != null) { view.Btn_OutLobby.onClick.RemoveListener(OnLeaveLobbyClicked); view.Btn_OutLobby.onClick.AddListener(OnLeaveLobbyClicked); }
                 if (view.Btn_SelectLevel != null) { view.Btn_SelectLevel.onClick.RemoveListener(OnOpenSelectLevelClicked); view.Btn_SelectLevel.onClick.AddListener(OnOpenSelectLevelClicked); }
+                if (view.Lv_View != null)
+                {
+                    var lvBtn = view.Lv_View.GetComponent<Button>();
+                    if (lvBtn != null)
+                    {
+                        lvBtn.onClick.RemoveListener(OnOpenSelectLevelClicked);
+                        lvBtn.onClick.AddListener(OnOpenSelectLevelClicked);
+                    }
+                }
                 if (view.Btn_FriendList != null) { view.Btn_FriendList.onClick.RemoveListener(OnOpenInviteClicked); view.Btn_FriendList.onClick.AddListener(OnOpenInviteClicked); }
+                if (view.Btn_SelectCharacter != null) { view.Btn_SelectCharacter.onClick.RemoveListener(OnOpenCharacterSelectClicked); view.Btn_SelectCharacter.onClick.AddListener(OnOpenCharacterSelectClicked); }
 
                 if (view.PlayerSlots != null)
                 {
@@ -47,6 +107,13 @@ namespace PanicKitchen.Menu.Runtime
                         }
                     }
                 }
+            }
+
+            if (visualManager != null && view != null)
+            {
+                visualManager.SetLobbyView(view);
+                visualManager.SetSpawnPoints(view.SpawnPoints);
+                visualManager.UpdateVisualsFromList(LobbyNetworkManager.Instance != null ? LobbyNetworkManager.Instance.LobbyPlayers : null);
             }
 
             if (LobbyNetworkManager.Instance != null)
@@ -62,6 +129,17 @@ namespace PanicKitchen.Menu.Runtime
 
             ResetUI();
 
+            EnsureCharacterSelectView();
+            if (_cachedCharacterSelectView != null)
+            {
+                _cachedCharacterSelectView.gameObject.SetActive(true);
+            }
+
+            if (LobbyData.Instance != null && LobbyData.Instance.IsHost)
+            {
+                _heartbeatCoroutine = StartCoroutine(HeartbeatRoutine());
+            }
+
             _ = SetLobbyPresenceAsync();
 
             SendLocalPlayerInfo();
@@ -76,6 +154,7 @@ namespace PanicKitchen.Menu.Runtime
                 if (view.Btn_OutLobby != null) view.Btn_OutLobby.onClick.RemoveListener(OnLeaveLobbyClicked);
                 if (view.Btn_SelectLevel != null) view.Btn_SelectLevel.onClick.RemoveListener(OnOpenSelectLevelClicked);
                 if (view.Btn_FriendList != null) view.Btn_FriendList.onClick.RemoveListener(OnOpenInviteClicked);
+                if (view.Btn_SelectCharacter != null) view.Btn_SelectCharacter.onClick.RemoveListener(OnOpenCharacterSelectClicked);
 
                 if (view.PlayerSlots != null)
                 {
@@ -87,6 +166,12 @@ namespace PanicKitchen.Menu.Runtime
                         }
                     }
                 }
+
+                if (_localPlayerButton != null)
+                {
+                    _localPlayerButton.onClick.RemoveListener(OnOpenCharacterSelectClicked);
+                    _localPlayerButton = null;
+                }
             }
 
             if (LobbyNetworkManager.Instance != null)
@@ -96,6 +181,12 @@ namespace PanicKitchen.Menu.Runtime
             }
             if (MenuRealtimeData.Instance != null)
                 MenuRealtimeData.Instance.OnLobbyGameStarted -= OnLobbyGameStarted;
+
+            if (_heartbeatCoroutine != null)
+            {
+                StopCoroutine(_heartbeatCoroutine);
+                _heartbeatCoroutine = null;
+            }
 
         }
 
@@ -109,6 +200,11 @@ namespace PanicKitchen.Menu.Runtime
             if (view != null)
             {
                 view.SetLevelName(levelName);
+                var level = FindLevel(levelName);
+                if (level != null)
+                {
+                    view.SetLevelInfo(level);
+                }
             }
             UpdateUIWithPlayers(LobbyNetworkManager.Instance != null ? LobbyNetworkManager.Instance.LobbyPlayers : null);
         }
@@ -117,14 +213,36 @@ namespace PanicKitchen.Menu.Runtime
         {
             _isLocalReady = false;
             string code = LobbyData.Instance != null ? LobbyData.Instance.LobbyCode : string.Empty;
-            _selectedMap = LobbyData.Instance != null ? LobbyData.Instance.SelectedMap : string.Empty;
+            _selectedMap = LobbyData.Instance != null && !string.IsNullOrEmpty(LobbyData.Instance.SelectedMap)
+                ? LobbyData.Instance.SelectedMap
+                : "Level 1";
 
             if (view != null)
             {
                 view.SetLobbyCode(code);
                 view.SetLevelName(_selectedMap);
+                var level = FindLevel(_selectedMap);
+                if (level != null)
+                {
+                    view.SetLevelInfo(level);
+                }
                 UpdateUIWithPlayers(LobbyNetworkManager.Instance != null ? LobbyNetworkManager.Instance.LobbyPlayers : null);
             }
+        }
+
+        public PanicKitchen.Item.LevelSO FindLevel(string levelName)
+        {
+            EnsureLevelDatabase();
+            return levelDatabase != null ? levelDatabase.FindLevel(levelName) : null;
+        }
+
+        private void EnsureLevelDatabase()
+        {
+            if (levelDatabase != null) return;
+#if UNITY_EDITOR
+            levelDatabase = UnityEditor.AssetDatabase.LoadAssetAtPath<LevelDatabaseSO>(
+                "Assets/_Menu/Modules/F3_Data/Level/LevelDatabase.asset");
+#endif
         }
 
         private void SendLocalPlayerInfo()
@@ -158,7 +276,8 @@ namespace PanicKitchen.Menu.Runtime
             bool allClientsReady = true;
 
             ulong localId = NetworkManager.Singleton != null ? NetworkManager.Singleton.LocalClientId : 0;
-            bool isHost = LobbyData.Instance != null && LobbyData.Instance.IsHost;
+            bool isHost = (LobbyData.Instance != null && LobbyData.Instance.IsHost) ||
+                          (NetworkManager.Singleton != null && (NetworkManager.Singleton.IsServer || NetworkManager.Singleton.IsHost));
 
             for (int i = 0; i < 4; i++)
             {
@@ -170,7 +289,7 @@ namespace PanicKitchen.Menu.Runtime
                     bool isLocal = (p.ClientId == localId);
                     string avatarUrl = !string.IsNullOrEmpty(p.AvatarUrl) ? p.AvatarUrl : (isLocal ? UserSession.AvatarUrl : string.Empty);
 
-                    view.UpdateSlot(i, p.UserId, pName, avatarUrl, true, p.IsReady, isSlotHost, isLocal, isHost);
+                    view.UpdateSlot(i, p.UserId, pName, avatarUrl, true, p.IsReady, isSlotHost, isLocal);
 
                     if (p.IsReady || isSlotHost) readyCount++;
 
@@ -182,15 +301,32 @@ namespace PanicKitchen.Menu.Runtime
                     if (isLocal)
                     {
                         _isLocalReady = p.IsReady;
+
+                        // Hook local player button to open character select (once)
+                        var frame = view.PlayerSlots[i] != null ? view.PlayerSlots[i].frame : null;
+                        if (frame != null && frame.PlayerButton != null && _localPlayerButton != frame.PlayerButton)
+                        {
+                            if (_localPlayerButton != null)
+                                _localPlayerButton.onClick.RemoveListener(OnOpenCharacterSelectClicked);
+
+                            _localPlayerButton = frame.PlayerButton;
+                            _localPlayerButton.onClick.RemoveListener(OnOpenCharacterSelectClicked);
+                            _localPlayerButton.onClick.AddListener(OnOpenCharacterSelectClicked);
+                        }
                     }
                 }
                 else
                 {
-                    view.UpdateSlot(i, string.Empty, string.Empty, string.Empty, false, false, false, false, isHost);
+                    view.UpdateSlot(i, string.Empty, string.Empty, string.Empty, false, false, false, false);
                 }
             }
 
             view.SetReadyCount(readyCount, total);
+
+            if (visualManager != null)
+            {
+                visualManager.UpdateVisualsFromList(players);
+            }
 
             bool canStart = isHost && total > 0 && allClientsReady && !string.IsNullOrEmpty(_selectedMap);
             view.UpdateButtons(isHost, canStart, _isLocalReady);
@@ -260,8 +396,8 @@ namespace PanicKitchen.Menu.Runtime
                 });
                 return;
             }
-
-            LobbyNetworkManager.Instance?.NotifyStartGame();
+            DongChiMin.Shared.GameplaySessionData.SetSelectedLevel(_selectedMap);
+            LobbyNetworkManager.Instance?.NotifyStartGame(_selectedMap);
             TransitionToGameplay();
         }
 
@@ -272,12 +408,48 @@ namespace PanicKitchen.Menu.Runtime
 
         private void OnOpenSelectLevelClicked()
         {
-            lobbyPanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Close, onComplete: () => levelListPanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Open))));
+            levelListPanelEvent?.Raise(new MenuPanelCommand(MenuPanelAction.Open));
         }
 
         private void OnOpenInviteClicked()
         {
             lobbyPanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Close, onComplete: () => invitePanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Open))));
+        }
+
+        private void OnOpenCharacterSelectClicked()
+        {
+            EnsureCharacterSelectView();
+
+            if (_cachedCharacterSelectView != null)
+            {
+                _cachedCharacterSelectView.Show();
+            }
+
+            characterPanelOpenEvent?.Raise();
+        }
+
+        private void OnDisconnectedFromHost()
+        {
+            ServerNotificationData.Instance?.Add(new ServerNotificationDto
+            {
+                Title = ServerNotificationTitle.FailedToJoinLobby,
+                Body = "Connection to host lost or room has been disbanded"
+            });
+            _ = LobbyManager.LeaveLobbyAsync();
+        }
+
+        private IEnumerator HeartbeatRoutine()
+        {
+            var wait = new WaitForSeconds(15f);
+            while (true)
+            {
+                yield return wait;
+                string code = LobbyData.Instance != null ? LobbyData.Instance.LobbyCode : string.Empty;
+                if (!string.IsNullOrEmpty(code))
+                {
+                    _ = LobbyApiClient.HeartbeatAsync(code);
+                }
+            }
         }
         private void OnGameStartedByHost()
         {
@@ -296,7 +468,6 @@ namespace PanicKitchen.Menu.Runtime
             _isTransitioningToGameplay = true;
             GameFlowManager.Instance?.GoToGameplay();
         }
-        
+
     }
 }
-

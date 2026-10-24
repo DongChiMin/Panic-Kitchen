@@ -20,6 +20,7 @@ public class LeaderboardController : ControllerBase
     }
 
     [HttpGet("{x:int}")]
+    [AllowAnonymous]
     public async Task<ActionResult<List<TopPlayerDto>>> GetTopPlayers(int x)
     {
         if (x <= 0) return BadRequest(new { message = "x must be greater than zero" });
