@@ -29,6 +29,8 @@ namespace PanicKitchen.Network.Gameplay
 
         private void HandleSinkPause()
         {
+            if(!IsServer) return;
+
             _wasInteractingBeforePause = _sinkNetworkAdapter.IsInteracting;
 
             _sinkNetworkAdapter.Server_StopInteract();
@@ -36,6 +38,8 @@ namespace PanicKitchen.Network.Gameplay
 
         private void HandleSinkResume()
         {
+            if(!IsServer) return;
+
             if(_wasInteractingBeforePause)
             {
                 _sinkNetworkAdapter.Server_StartInteract();
