@@ -8,7 +8,6 @@ namespace PanicKitchen.Menu.Core
     {
         [Header("Scene Names")]
         [SerializeField] private string mainMenuScene = "MainMenu_Scene";
-        [SerializeField] private string lobbyScene    = "Lobby_Scene";
         [SerializeField] private string gameplayScene = "Gameplay";
 
         [Header("Characters")]
@@ -28,27 +27,22 @@ namespace PanicKitchen.Menu.Core
         }
 
         public void GoToMainMenu()  => SceneManager.LoadScene(mainMenuScene);
-        public void GoToLobby()     => SceneManager.LoadScene(lobbyScene);
 
-        public void GoToGameplay()
+        public bool GoToGameplay()
         {
-            if (PanicKitchen.Menu.Data.LobbyData.Instance != null &&
-                !string.IsNullOrEmpty(PanicKitchen.Menu.Data.LobbyData.Instance.SelectedMap))
-            {
-                DongChiMin.Shared.GameplaySessionData.SetSelectedLevel(
-                    PanicKitchen.Menu.Data.LobbyData.Instance.SelectedMap);
-            }
-
             if (Unity.Netcode.NetworkManager.Singleton != null && Unity.Netcode.NetworkManager.Singleton.IsServer)
             {
                 // Host dùng Netcode SceneManager → tự động kéo tất cả client chuyển scene theo
-                Unity.Netcode.NetworkManager.Singleton.SceneManager.LoadScene(gameplayScene, LoadSceneMode.Single);
+                return Unity.Netcode.NetworkManager.Singleton.SceneManager.LoadScene(gameplayScene, LoadSceneMode.Single)
+                       == Unity.Netcode.SceneEventProgressStatus.Started;
             }
             else if (Unity.Netcode.NetworkManager.Singleton == null || !Unity.Netcode.NetworkManager.Singleton.IsConnectedClient)
             {
                 SceneManager.LoadScene(gameplayScene);
+                return true;
             }
             // Client đang kết nối: Netcode tự chuyển scene, không làm gì thêm
+            return false;
         }
 
         public void QuitGame()

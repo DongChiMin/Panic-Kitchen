@@ -258,6 +258,7 @@ namespace PanicKitchen.Menu.Core
                 JoinAllocation joinAlloc = await RelayService.Instance.JoinAllocationAsync(response.RelayJoinCode);
 
                 LobbyData.EnsureInstance().SetupAsClient(response.LobbyCode, response.SessionId, response.RelayJoinCode, response.MaxPlayers);
+                LobbyData.Instance.SetSelectedMap(response.SelectedMap);
 
                 BindNetworkCallbacks();
                 StartTimeoutCheck();

@@ -1,16 +1,8 @@
-using System.Collections.Generic;
 using UnityEngine;
 using PanicKitchen.Core;
 
 namespace PanicKitchen.Menu.Data
 {
-    [System.Serializable]
-    public class PlayerSessionData
-    {
-        public ulong ClientId;
-        public int   CharacterIndex;
-    }
-
     public sealed class LobbyData : Singleton<LobbyData>
     {
         public new static LobbyData Instance
@@ -38,8 +30,6 @@ namespace PanicKitchen.Menu.Data
         public bool   IsHost        { get; private set; }
         public int    MaxPlayers    { get; private set; } = 4;
         public string SelectedMap   { get; private set; } = string.Empty;
-
-        public List<PlayerSessionData> RoomPlayers { get; private set; } = new List<PlayerSessionData>();
 
         protected override void Awake()
         {
@@ -82,7 +72,6 @@ namespace PanicKitchen.Menu.Data
             IsHost        = false;
             MaxPlayers    = 4;
             SelectedMap   = string.Empty;
-            RoomPlayers.Clear();
         }
     }
 }

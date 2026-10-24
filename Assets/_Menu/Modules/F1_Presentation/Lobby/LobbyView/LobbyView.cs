@@ -33,7 +33,6 @@ namespace PanicKitchen.Menu.Presentation
         [SerializeField] private Button btn_Start;
         [SerializeField] private Button btn_OutLobby;
         [SerializeField] private Button btn_SelectLevel;
-        [SerializeField] private Button btn_SelectCharacter;
         [SerializeField] private Button btn_FriendList;
 
         [Header("Info Texts")]
@@ -60,7 +59,6 @@ namespace PanicKitchen.Menu.Presentation
         public Button Btn_Start => btn_Start;
         public Button Btn_OutLobby => btn_OutLobby;
         public Button Btn_SelectLevel => btn_SelectLevel;
-        public Button Btn_SelectCharacter => btn_SelectCharacter;
         public Button Btn_FriendList => btn_FriendList;
         public GameObject Lv_View => lv_View;
         public GameObject SelectText => selectText;
@@ -109,13 +107,6 @@ namespace PanicKitchen.Menu.Presentation
                 if (t != null) selectText = t.gameObject;
             }
 
-            if (btn_SelectCharacter == null)
-            {
-                var c = transform.Find("View/ButtonGroup/Btn_SelectCharacter");
-                if (c == null) c = transform.Find("ButtonGroup/Btn_SelectCharacter");
-                if (c == null) c = transform.Find("LevelInfo/Btn_SelectCharacter");
-                if (c != null) btn_SelectCharacter = c.GetComponent<Button>();
-            }
             if (btn_SelectLevel != null)
             {
                 // Ensure Select Level button has raycast target on its target graphic so clicks register
@@ -380,13 +371,9 @@ namespace PanicKitchen.Menu.Presentation
 
             if (btn_SelectLevel != null)
             {
-                btn_SelectLevel.interactable = true;
+                btn_SelectLevel.interactable = isHost;
             }
 
-            if (btn_SelectCharacter != null)
-            {
-                btn_SelectCharacter.interactable = true;
-            }
         }
     }
 }

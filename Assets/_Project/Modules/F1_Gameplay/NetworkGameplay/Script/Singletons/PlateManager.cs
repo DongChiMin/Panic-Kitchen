@@ -17,6 +17,7 @@ namespace PanicKitchen.Network.Gameplay
 
         public void RegisterPlate(PlateNetworkAdapter plate)
         {
+            _levelData = GameplayLevelSelection.Resolve(_levelData);
             _plates.Add(plate);
             plate.Init(_levelData);
         }

@@ -12,6 +12,7 @@ namespace PanicKitchen.Gameplay
 
         void Start()
         {
+            _levelData = GameplayLevelSelection.Resolve(_levelData);
             List<DishSO> dishes = _levelData.availableRecipes;
             foreach (DishSO dish in dishes)
             {

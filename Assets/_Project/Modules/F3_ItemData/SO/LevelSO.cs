@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System;
 using UnityEngine;
 
 namespace PanicKitchen.Item
@@ -22,5 +23,27 @@ namespace PanicKitchen.Item
 
         [Header("Order Spawn Settings")]
         [SerializeField] public int MaxConcurrentOrders = 3;
+    }
+
+    public static class GameplayLevelSelection
+    {
+        private static LevelSO _preparedLevel;
+
+        public static bool Prepare(LevelSO level, string mapId)
+        {
+            if (level == null || string.IsNullOrWhiteSpace(mapId)) return false;
+            bool matches = string.Equals(level.levelName, mapId, StringComparison.OrdinalIgnoreCase) ||
+                           string.Equals(level.name, mapId, StringComparison.OrdinalIgnoreCase) ||
+                           string.Equals($"Level {Mathf.Max(1, level.unlockOrder)}", mapId, StringComparison.OrdinalIgnoreCase);
+            if (matches) _preparedLevel = level;
+            return matches;
+        }
+
+        public static LevelSO Resolve(LevelSO fallback)
+        {
+            return _preparedLevel != null ? _preparedLevel : fallback;
+        }
+
+        public static void Clear() => _preparedLevel = null;
     }
 }

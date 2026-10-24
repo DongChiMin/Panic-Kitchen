@@ -20,13 +20,11 @@ namespace PanicKitchen.Menu.Presentation
         public event Action<string> AvatarRequested;
 
         public Button PlayerButton => playerButton;
-        public Button PlayerButton => playerButton;
         public Button KickButton => kickButton;
 
         private void Awake()
         {
             if (playerButton == null)
-                playerButton = transform.Find("Btn_PlayerInfo")?.GetComponent<Button>();
                 playerButton = transform.Find("Btn_PlayerInfo")?.GetComponent<Button>();
             if (kickButton == null)
                 kickButton = transform.Find("Btn_Kick")?.GetComponent<Button>();
@@ -38,7 +36,7 @@ namespace PanicKitchen.Menu.Presentation
                 defaultAvatar = avatarImage.sprite;
         }
 
-        public void SetPlayer(string userId, string name, string avatarUrl, bool occupied, bool isLocal)
+        public void SetPlayer(string userId, string name, string avatarUrl, bool occupied, bool isLocal, bool isLocalHost, bool isSlotHost)
         {
             UserId = userId;
             AvatarUrl = avatarUrl;
@@ -49,8 +47,11 @@ namespace PanicKitchen.Menu.Presentation
             if (playerButton != null)
             {
                 playerButton.gameObject.SetActive(occupied);
-                playerButton.interactable = isLocal;
+                playerButton.interactable = occupied;
             }
+
+            if (kickButton != null)
+                kickButton.gameObject.SetActive(occupied && isLocalHost && !isSlotHost);
 
             if (playerName != null)
             {
