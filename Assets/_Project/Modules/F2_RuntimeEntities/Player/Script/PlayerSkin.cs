@@ -27,6 +27,21 @@ namespace PanicKitchen.Player
         private bool _isInteracting;
         private int _currentAnimationState;
 
+        private void Update()
+        {
+            RepeatIdleIfFinished();
+        }
+
+        private void RepeatIdleIfFinished()
+        {
+            if (_activeAnimator == null || _activeAnimator.IsInTransition(0)) return;
+            if (_currentAnimationState != IdleStateHash && _currentAnimationState != CarryingIdleStateHash) return;
+
+            AnimatorStateInfo state = _activeAnimator.GetCurrentAnimatorStateInfo(0);
+            if (state.normalizedTime >= 1f)
+                _activeAnimator.Play(_currentAnimationState, 0, 0f);
+        }
+
         private void Awake()
         {
             // Keep the player visible while waiting for the first network value.

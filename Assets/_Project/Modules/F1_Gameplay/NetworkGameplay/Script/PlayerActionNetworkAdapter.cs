@@ -60,9 +60,13 @@ namespace PanicKitchen.Network.Gameplay
             _carryingItem = holdable;
 
             //Gắn transform vào điểm giữ đồ của Carrier
-            holdable.GetTransform().SetParent(transform);
-            holdable.GetTransform().localPosition = Vector3.zero + _holdPoint.localPosition;
-            holdable.GetTransform().localRotation = Quaternion.identity;
+            Transform heldTransform = holdable.GetTransform();
+            // Keep the NetworkObject under the player NetworkObject, while matching the
+            // dedicated socket. Parenting directly to a non-networked child is not
+            // reliably reproduced on remote clients by Netcode.
+            heldTransform.SetParent(transform, false);
+            heldTransform.localPosition = transform.InverseTransformPoint(_holdPoint.position);
+            heldTransform.localRotation = Quaternion.Inverse(transform.rotation) * _holdPoint.rotation;
 
             return;
         }

@@ -46,6 +46,9 @@ namespace PanicKitchen.Menu.Presentation
         [SerializeField] private Image levelThumbnail;
         [SerializeField] private TMP_Text levelStars;
         [SerializeField] private TMP_Text levelTime;
+        [SerializeField] private LevelCardView selectedLevelCardPrefab;
+
+        private LevelCardView _selectedLevelCard;
 
         [Header("3D Character Spawn Points")]
         [SerializeField] private Transform[] spawnPoints = new Transform[4];
@@ -116,6 +119,29 @@ namespace PanicKitchen.Menu.Presentation
                     img.raycastTarget = true;
                 }
             }
+
+            EnsureSelectedLevelCard();
+        }
+
+        private void EnsureSelectedLevelCard()
+        {
+            if (_selectedLevelCard != null || lv_View == null || selectedLevelCardPrefab == null) return;
+
+            // Replace the legacy hand-built preview with the same card used by level selection.
+            for (int i = 0; i < lv_View.transform.childCount; i++)
+                lv_View.transform.GetChild(i).gameObject.SetActive(false);
+
+            _selectedLevelCard = Instantiate(selectedLevelCardPrefab, lv_View.transform);
+            _selectedLevelCard.name = "SelectedLevelCard";
+            RectTransform cardRect = _selectedLevelCard.transform as RectTransform;
+            if (cardRect != null)
+            {
+                cardRect.anchorMin = new Vector2(0.5f, 0f);
+                cardRect.anchorMax = new Vector2(0.5f, 0f);
+                cardRect.pivot = new Vector2(0.5f, 1f);
+                cardRect.anchoredPosition = new Vector2(0f, -35f);
+                cardRect.localScale = new Vector3(1.5f, 1.5f, 1f);
+            }
         }
 
         private void ValidateSlots()
@@ -176,7 +202,7 @@ namespace PanicKitchen.Menu.Presentation
             if (lv_View != null) lv_View.SetActive(true);
             if (selectText != null) selectText.SetActive(true);
 
-            // Ensure select level button text says strictly "SELECT LEVEL"
+            // The button remains an action label; the selected level is shown by the card below it.
             var btnTmp = selectText != null ? selectText.GetComponentInChildren<TMP_Text>(true) : null;
             if (btnTmp == null && btn_SelectLevel != null)
             {
@@ -217,7 +243,16 @@ namespace PanicKitchen.Menu.Presentation
                 return;
             }
 
-            SetLevelName($"Level {Mathf.Max(1, level.unlockOrder)}");
+            SetLevelName(string.IsNullOrWhiteSpace(level.levelName)
+                ? $"Level {Mathf.Max(1, level.unlockOrder)}"
+                : level.levelName);
+
+            EnsureSelectedLevelCard();
+            if (_selectedLevelCard != null)
+            {
+                _selectedLevelCard.BindPreview(level);
+                return;
+            }
 
             if (levelThumbnail == null && lv_View != null)
                 levelThumbnail = FindImage(lv_View.transform, "Thumbnail", "LevelThumbnail", "MapThumbnail");
@@ -238,6 +273,11 @@ namespace PanicKitchen.Menu.Presentation
             {
                 levelThumbnail.sprite = level.thumbnail;
                 levelThumbnail.enabled = true;
+            }
+            else if (levelThumbnail != null)
+            {
+                levelThumbnail.sprite = null;
+                levelThumbnail.enabled = false;
             }
             if (levelStars != null)
                 levelStars.text = "★ ★ ★";

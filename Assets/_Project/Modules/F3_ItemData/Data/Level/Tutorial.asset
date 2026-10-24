@@ -10,11 +10,16 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 4c2fe98158961aa4499001adb7b8fb4d, type: 3}
-  m_Name: Level_1
+  m_Name: Tutorial
   m_EditorClassIdentifier: 
   levelName: Tutorial
   levelDuration: 180
   PlateBeDirty: 1
+  thumbnail: {fileID: 21300000, guid: 3d2b364bf76115840bd305e5548be60d, type: 3}
+  oneStarScore: 100
+  twoStarScore: 200
+  threeStarScore: 300
+  unlockOrder: 1
   availableRecipes:
   - {fileID: 11400000, guid: 8d35d6fe040344243b0d4edad79189a0, type: 2}
   - {fileID: 11400000, guid: b05f548e22f23b949abea98b93086821, type: 2}

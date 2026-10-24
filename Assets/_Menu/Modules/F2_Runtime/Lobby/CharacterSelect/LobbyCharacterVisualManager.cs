@@ -29,6 +29,24 @@ namespace PanicKitchen.Menu.Runtime
         private readonly Dictionary<int, int> _activeCharacterPerSlot = new Dictionary<int, int>();
         private readonly Dictionary<int, GameObject> _slotIndicators = new Dictionary<int, GameObject>();
         private static Material _indicatorMaterial;
+        private static readonly int IdleStateHash = Animator.StringToHash("Idle");
+
+        private void Update()
+        {
+            foreach (var activeCharacter in _activeCharacterPerSlot)
+            {
+                if (!_slotVisualCache.TryGetValue(activeCharacter.Key, out var cache) ||
+                    !cache.TryGetValue(activeCharacter.Value, out GameObject visual) ||
+                    visual == null || !visual.activeInHierarchy)
+                    continue;
+
+                Animator animator = visual.GetComponentInChildren<Animator>(true);
+                if (animator == null || !animator.enabled || animator.IsInTransition(0)) continue;
+                AnimatorStateInfo state = animator.GetCurrentAnimatorStateInfo(0);
+                if (state.shortNameHash == IdleStateHash && state.normalizedTime >= 1f)
+                    animator.Play(IdleStateHash, 0, 0f);
+            }
+        }
 
         public void SetCharacterDatabase(CharacterDatabaseSO characterDatabase)
         {
@@ -342,6 +360,11 @@ namespace PanicKitchen.Menu.Runtime
                 if (animator != null)
                 {
                     animator.enabled = true;
+                    animator.SetFloat("Speed", 0f);
+                    animator.SetBool("IsCarrying", false);
+                    animator.SetBool("IsInteracting", false);
+                    if (animator.HasState(0, IdleStateHash))
+                        animator.Play(IdleStateHash, 0, 0f);
                 }
 
                 AlignFeetToSpawnPoint(targetObj, spawnPoint, renderers);

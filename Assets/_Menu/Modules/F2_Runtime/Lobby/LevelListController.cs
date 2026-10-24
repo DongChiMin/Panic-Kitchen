@@ -18,10 +18,12 @@ namespace PanicKitchen.Menu.Runtime
 
         private int _chapterIndex;
         private LevelSO _pendingLevel;
+        private int _maxUnlockedOrder = 1;
 
         private void Awake()
         {
             if (view == null) view = GetComponent<LevelListView>();
+            if (lobbyController == null) lobbyController = FindFirstObjectByType<LobbyController>();
         }
 
         private void OnEnable()
@@ -60,8 +62,9 @@ namespace PanicKitchen.Menu.Runtime
             else if (command.action == MenuPanelAction.Close) view.Hide(command.onComplete);
         }
 
-        public void Open()
+        public async void Open()
         {
+            if (lobbyController == null) lobbyController = FindFirstObjectByType<LobbyController>();
             if (view == null || levelDatabase == null) return;
 
             gameObject.SetActive(true);
@@ -70,6 +73,13 @@ namespace PanicKitchen.Menu.Runtime
             _pendingLevel = lobbyController != null ? lobbyController.FindLevel(lobbyController.SelectedLevelName) : null;
             Refresh();
             view.Show();
+
+            ProfileResponseDto profile = await ProfileClient.GetProfileAsync();
+            if (profile != null)
+            {
+                _maxUnlockedOrder = Mathf.Max(1, profile.MaxStage);
+                if (view != null && gameObject.activeInHierarchy) Refresh();
+            }
         }
 
         private int FindSelectedChapter()
@@ -106,7 +116,9 @@ namespace PanicKitchen.Menu.Runtime
                 }
 
                 LevelSO capturedLevel = level;
-                cards[i].Bind(level, true, level == _pendingLevel, () => SelectLevel(capturedLevel));
+                bool unlocked = Mathf.Max(1, level.unlockOrder) <= _maxUnlockedOrder;
+                cards[i].Bind(level, unlocked, unlocked && level == _pendingLevel,
+                    () => SelectLevel(capturedLevel));
             }
 
             view.SetSelectedLevel(_pendingLevel);
@@ -150,7 +162,15 @@ namespace PanicKitchen.Menu.Runtime
             if (_pendingLevel == null || lobbyController == null || lobbyController.IsStartingGame ||
                 LobbyData.Instance == null || !LobbyData.Instance.IsHost) return;
 
-            string levelName = $"Level {Mathf.Max(1, _pendingLevel.unlockOrder)}";
+            string levelName = string.IsNullOrWhiteSpace(_pendingLevel.levelName)
+                ? $"Level {Mathf.Max(1, _pendingLevel.unlockOrder)}"
+                : _pendingLevel.levelName;
+
+            // Apply locally first so the lobby preview updates immediately. Network/API
+            // synchronization must not leave the UI showing the previous level.
+            lobbyController.SetSelectedLevel(levelName);
+            Close();
+
             string lobbyCode = LobbyData.Instance != null ? LobbyData.Instance.LobbyCode : string.Empty;
             if (!string.IsNullOrEmpty(lobbyCode))
             {
@@ -161,12 +181,8 @@ namespace PanicKitchen.Menu.Runtime
                 catch (System.Exception exception)
                 {
                     Debug.LogWarning($"[LevelListController] Could not sync selected level: {exception.Message}");
-                    return;
                 }
             }
-
-            lobbyController.SetSelectedLevel(levelName);
-            Close();
         }
 
         private void Close()

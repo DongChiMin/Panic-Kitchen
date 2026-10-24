@@ -6,16 +6,19 @@ MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4c2fe98158961aa4499001adb7b8fb4d, type: 3}
   m_Name: Level_1
   m_EditorClassIdentifier: 
-  m_Script: {fileID: 11500000, guid: 4c2fe98158961aa4499001adb7b8fb4d, type: 3}
   levelName: Level 1
   levelDuration: 180
   PlateBeDirty: 1
-  thumbnail: {fileID: 0}
+  thumbnail: {fileID: 21300000, guid: 3d2b364bf76115840bd305e5548be60d, type: 3}
   oneStarScore: 100
-  twoStarScore: 100
-  threeStarScore: 100
+  twoStarScore: 200
+  threeStarScore: 300
   unlockOrder: 1
   availableRecipes:
   - {fileID: 11400000, guid: 8d35d6fe040344243b0d4edad79189a0, type: 2}

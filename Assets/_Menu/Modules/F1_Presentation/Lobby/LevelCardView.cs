@@ -3,6 +3,7 @@ using PanicKitchen.Item;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using System.Collections.Generic;
 
 namespace PanicKitchen.Menu.Presentation
 {
@@ -17,17 +18,56 @@ namespace PanicKitchen.Menu.Presentation
 
         private Action _onClicked;
 
+        private void Awake()
+        {
+            ResolveReferences();
+        }
+
+        private void ResolveReferences()
+        {
+            Image[] images = GetComponentsInChildren<Image>(true);
+            TMP_Text[] texts = GetComponentsInChildren<TMP_Text>(true);
+            var scoreLabels = new List<TMP_Text>(3);
+
+            foreach (Image image in images)
+            {
+                if (thumbnail == null && image.name == "BG_Level") thumbnail = image;
+                else if (selectedFrame == null && image.name == "SelectedFrame") selectedFrame = image.gameObject;
+                else if (lockedOverlay == null && image.name == "LockedOverlay") lockedOverlay = image.gameObject;
+            }
+
+            foreach (TMP_Text text in texts)
+            {
+                if (levelName == null && text.name == "Label_Lv") levelName = text;
+                if (text.name == "PonitRequire") scoreLabels.Add(text);
+            }
+
+            if ((starScores == null || starScores.Length == 0) && scoreLabels.Count > 0)
+                starScores = scoreLabels.ToArray();
+
+            // Keep the click target on the card root. The prefab's legacy Button is
+            // nested under BG, so foreground images/text can intercept its raycast.
+            Button rootButton = GetComponent<Button>();
+            if (rootButton == null) rootButton = gameObject.AddComponent<Button>();
+            button = rootButton;
+            if (button.targetGraphic == null) button.targetGraphic = thumbnail;
+
+        }
+
         public void Bind(LevelSO level, bool unlocked, bool selected, Action onClicked)
         {
+            ResolveReferences();
             bool hasLevel = level != null;
             gameObject.SetActive(true);
             _onClicked = hasLevel && unlocked ? onClicked : null;
 
-            if (button != null)
+            foreach (Button cardButton in GetComponentsInChildren<Button>(true))
             {
-                button.onClick.RemoveListener(HandleClicked);
-                button.onClick.AddListener(HandleClicked);
-                button.interactable = hasLevel && unlocked;
+                cardButton.enabled = true;
+                cardButton.transition = Selectable.Transition.ColorTint;
+                cardButton.onClick.RemoveListener(HandleClicked);
+                cardButton.onClick.AddListener(HandleClicked);
+                cardButton.interactable = hasLevel && unlocked;
             }
 
             if (thumbnail != null)
@@ -38,7 +78,9 @@ namespace PanicKitchen.Menu.Presentation
 
             if (levelName != null)
             {
-                levelName.text = hasLevel ? $"LEVEL {Mathf.Max(1, level.unlockOrder)}" : "LOCKED";
+                levelName.text = hasLevel && !string.IsNullOrWhiteSpace(level.levelName)
+                    ? level.levelName.ToUpperInvariant()
+                    : hasLevel ? $"LEVEL {Mathf.Max(1, level.unlockOrder)}" : "LOCKED";
             }
 
             int[] scores = hasLevel
@@ -53,12 +95,36 @@ namespace PanicKitchen.Menu.Presentation
             }
 
             if (lockedOverlay != null) lockedOverlay.SetActive(!hasLevel || !unlocked);
-            if (selectedFrame != null) selectedFrame.SetActive(hasLevel && unlocked && selected);
+            if (selectedFrame != null)
+            {
+                bool showSelected = hasLevel && unlocked && selected;
+                selectedFrame.SetActive(showSelected);
+                if (showSelected) selectedFrame.transform.SetAsLastSibling();
+            }
+
+            if (button != null && button.targetGraphic != null)
+                button.targetGraphic.color = selected && unlocked
+                    ? new Color(1f, 0.9f, 0.45f, 1f)
+                    : Color.white;
         }
 
         public void Clear()
         {
             Bind(null, false, false, null);
+        }
+
+        public void BindPreview(LevelSO level)
+        {
+            Bind(level, true, false, null);
+            _onClicked = null;
+            foreach (Button cardButton in GetComponentsInChildren<Button>(true))
+            {
+                // Preview cards are intentionally read-only, but should retain their full color.
+                cardButton.transition = Selectable.Transition.None;
+                cardButton.interactable = false;
+                if (cardButton.targetGraphic != null) cardButton.targetGraphic.color = Color.white;
+            }
+            if (selectedFrame != null) selectedFrame.SetActive(false);
         }
 
         private void HandleClicked()
@@ -68,7 +134,8 @@ namespace PanicKitchen.Menu.Presentation
 
         private void OnDestroy()
         {
-            if (button != null) button.onClick.RemoveListener(HandleClicked);
+            foreach (Button cardButton in GetComponentsInChildren<Button>(true))
+                cardButton.onClick.RemoveListener(HandleClicked);
         }
     }
 }

@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Unity.Collections;
@@ -146,7 +147,8 @@ namespace PanicKitchen.Menu.Core
                 if (inputAdapter != null) skin.SetCharacter(inputAdapter.CharacterIndex);
                 skin.SetVisible(true);
 
-                if (player.TryGetComponent<Rigidbody>(out Rigidbody body))
+                Rigidbody body = player.GetComponent<Rigidbody>();
+                if (body != null)
                 {
                     body.isKinematic = false;
                     body.useGravity = true;
@@ -160,11 +162,72 @@ namespace PanicKitchen.Menu.Core
                 if (NetworkManager.Singleton != null && NetworkManager.Singleton.IsServer)
                 {
                     int slot = Mathf.Max(0, _lobbyPlayers.FindIndex(p => p.ClientId == clientId));
-                    player.transform.SetPositionAndRotation(
-                        new Vector3((slot - 1.5f) * 1.5f, 1f, 0f),
-                        Quaternion.identity);
+                    int playerCount = Mathf.Max(1, _lobbyPlayers.Count);
+                    float centeredSlot = slot - (playerCount - 1) * 0.5f;
+                    if (body != null) body.isKinematic = true;
+                    StartCoroutine(PlacePlayerAfterGameplaySetup(
+                        player, body, new Vector3(centeredSlot * 1.5f, 0f, 0f)));
                 }
             }
+        }
+
+        private IEnumerator PlacePlayerAfterGameplaySetup(GameObject player, Rigidbody body, Vector3 preferredPosition)
+        {
+            // Gameplay stations are created during their Start methods, after sceneLoaded.
+            // Wait until their colliders exist before choosing a clear ground position.
+            yield return null;
+            yield return new WaitForFixedUpdate();
+            if (player == null) yield break;
+
+            Vector3 spawnPosition = FindClearGameplaySpawn(preferredPosition);
+            player.transform.SetPositionAndRotation(spawnPosition, Quaternion.identity);
+            if (body != null)
+            {
+                body.linearVelocity = Vector3.zero;
+                body.angularVelocity = Vector3.zero;
+                body.isKinematic = false;
+                body.useGravity = true;
+            }
+        }
+
+        private static Vector3 FindClearGameplaySpawn(Vector3 preferredPosition)
+        {
+            // Start at ground level and look near screen centre if a station/item occupies it.
+            Vector3[] offsets =
+            {
+                Vector3.zero,
+                new Vector3(0f, 0f, -1.5f),
+                new Vector3(0f, 0f, 1.5f),
+                new Vector3(-1.5f, 0f, 0f),
+                new Vector3(1.5f, 0f, 0f),
+                new Vector3(0f, 0f, -3f),
+                new Vector3(0f, 0f, 3f)
+            };
+
+            Physics.SyncTransforms();
+            foreach (Vector3 offset in offsets)
+            {
+                Vector3 candidate = preferredPosition + offset;
+                Vector3 bottom = candidate + Vector3.up * 0.5f;
+                Vector3 top = candidate + Vector3.up * 1.7f;
+                Collider[] overlaps = Physics.OverlapCapsule(
+                    bottom, top, 0.45f, Physics.AllLayers, QueryTriggerInteraction.Ignore);
+                bool blocked = false;
+                foreach (Collider overlap in overlaps)
+                {
+                    if (overlap == null) continue;
+                    // A floor touching the capsule bottom is valid; only geometry that
+                    // rises into the player's body should reject this spawn position.
+                    if (overlap.bounds.max.y <= candidate.y + 0.1f) continue;
+                    blocked = true;
+                    break;
+                }
+
+                if (!blocked)
+                    return candidate;
+            }
+
+            return preferredPosition;
         }
 
         public bool StartHost(Allocation allocation)

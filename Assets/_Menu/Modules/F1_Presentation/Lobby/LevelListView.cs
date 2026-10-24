@@ -35,11 +35,19 @@ namespace PanicKitchen.Menu.Presentation
         protected override void Awake()
         {
             base.Awake();
+            ResolveReferences();
             SetVisible(false);
+        }
+
+        private void ResolveReferences()
+        {
+            if (levelCards == null || levelCards.Length == 0 || Array.TrueForAll(levelCards, card => card == null))
+                levelCards = GetComponentsInChildren<LevelCardView>(true);
         }
 
         public override void Show()
         {
+            ResolveReferences();
             gameObject.SetActive(true);
             SetVisible(true);
             base.Show();
@@ -74,7 +82,9 @@ namespace PanicKitchen.Menu.Presentation
         public void SetSelectedLevel(LevelSO level)
         {
             if (selectedLevelName != null)
-                selectedLevelName.text = level != null ? $"LEVEL {Mathf.Max(1, level.unlockOrder)}" : "SELECT LEVEL";
+                selectedLevelName.text = level != null && !string.IsNullOrWhiteSpace(level.levelName)
+                    ? level.levelName.ToUpperInvariant()
+                    : level != null ? $"LEVEL {Mathf.Max(1, level.unlockOrder)}" : "SELECT LEVEL";
             if (selectedThumbnail != null)
             {
                 selectedThumbnail.sprite = level != null ? level.thumbnail : null;
