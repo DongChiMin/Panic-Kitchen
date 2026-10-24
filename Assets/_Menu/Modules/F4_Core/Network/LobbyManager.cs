@@ -56,7 +56,9 @@ namespace PanicKitchen.Menu.Core
 
         private Task EnsureUgsAsync()
         {
-            if (_ugsReady && AuthenticationService.Instance != null && AuthenticationService.Instance.IsSignedIn)
+            // IsSignedIn can stay true after the access token has expired. Relay needs a
+            // currently authorized token, so always validate authorization before reuse.
+            if (_ugsReady && AuthenticationService.Instance != null && AuthenticationService.Instance.IsAuthorized)
                 return Task.CompletedTask;
 
             if (_ugsInitTask != null && !_ugsInitTask.IsFaulted && !_ugsInitTask.IsCanceled)
@@ -99,19 +101,24 @@ namespace PanicKitchen.Menu.Core
                     await UnityServices.InitializeAsync(options);
                 }
 
-                if (AuthenticationService.Instance != null && !AuthenticationService.Instance.IsSignedIn)
+                if (AuthenticationService.Instance == null)
+                    throw new Exception("Unity Authentication is unavailable after Unity Services initialization.");
+
+                if (!AuthenticationService.Instance.IsAuthorized)
                 {
+                    // SignInAnonymouslyAsync resumes the cached UGS session when its access
+                    // token expired, preserving the same UGS PlayerId.
                     await AuthenticationService.Instance.SignInAnonymouslyAsync();
                 }
 
-                if (AuthenticationService.Instance != null && AuthenticationService.Instance.IsSignedIn)
+                if (AuthenticationService.Instance.IsAuthorized)
                 {
                     Debug.Log($"[LobbyManager] UGS Ready. PlayerId: {AuthenticationService.Instance.PlayerId}, Profile: {AuthenticationService.Instance.Profile}");
                     _ugsReady = true;
                 }
                 else
                 {
-                    throw new Exception("AuthenticationService failed to sign in.");
+                    throw new Exception("Unity Authentication did not provide a valid access token.");
                 }
             }
             catch (Exception ex)
@@ -120,6 +127,29 @@ namespace PanicKitchen.Menu.Core
                 _ugsReady = false;
                 Debug.LogError($"[LobbyManager] EnsureUgsAsync failed: {ex.Message}");
                 throw;
+            }
+        }
+
+        private async Task<T> ExecuteRelayRequestWithAuthRefreshAsync<T>(Func<Task<T>> relayRequest)
+        {
+            try
+            {
+                return await relayRequest();
+            }
+            catch (RelayServiceException exception) when (exception.Reason == RelayExceptionReason.Unauthorized)
+            {
+                // Relay can reject a token as expired even when the local Authentication
+                // SDK still reports it as authorized. Reauthenticate the cached UGS player
+                // and retry this request once.
+                Debug.LogWarning("[LobbyManager] Relay rejected the UGS token. Refreshing the cached UGS session and retrying once.");
+                if (AuthenticationService.Instance == null) throw;
+
+                AuthenticationService.Instance.SignOut();
+                _ugsReady = false;
+                _ugsInitTask = null;
+                await EnsureUgsAsync();
+
+                return await relayRequest();
             }
         }
 
@@ -168,7 +198,8 @@ namespace PanicKitchen.Menu.Core
                 Debug.Log("[LobbyManager] Initializing Unity Services before creating Relay allocation.");
                 await EnsureUgsAsync();
 
-                Allocation allocation = await RelayService.Instance.CreateAllocationAsync(maxPlayers - 1);
+                Allocation allocation = await ExecuteRelayRequestWithAuthRefreshAsync(
+                    () => RelayService.Instance.CreateAllocationAsync(maxPlayers - 1));
                 string relayJoinCode  = await RelayService.Instance.GetJoinCodeAsync(allocation.AllocationId);
 
                 Debug.Log("[LobbyManager] Relay allocation created. Registering lobby with backend.");
@@ -255,7 +286,8 @@ namespace PanicKitchen.Menu.Core
                     return false;
                 }
 
-                JoinAllocation joinAlloc = await RelayService.Instance.JoinAllocationAsync(response.RelayJoinCode);
+                JoinAllocation joinAlloc = await ExecuteRelayRequestWithAuthRefreshAsync(
+                    () => RelayService.Instance.JoinAllocationAsync(response.RelayJoinCode));
 
                 LobbyData.EnsureInstance().SetupAsClient(response.LobbyCode, response.SessionId, response.RelayJoinCode, response.MaxPlayers);
                 LobbyData.Instance.SetSelectedMap(response.SelectedMap);
