@@ -131,6 +131,8 @@ namespace PanicKitchen.Menu.Core
         {
             if (!string.Equals(scene.name, "Gameplay", StringComparison.OrdinalIgnoreCase)) return;
 
+            Debug.Log("[LobbyNetworkManager] Gameplay scene loaded. Restoring player objects and physics.");
+
             // The same network player is used in lobby and gameplay. Lobby intentionally
             // hides its renderer and freezes physics; restore both when the gameplay scene loads.
             PlayerSkin[] skins = FindObjectsByType<PlayerSkin>(FindObjectsInactive.Include, FindObjectsSortMode.None);
@@ -762,6 +764,7 @@ namespace PanicKitchen.Menu.Core
 
         private void OnReceiveSessionSnapshot(ulong senderId, FastBufferReader messagePayload)
         {
+            Debug.Log($"[LobbyNetworkManager] Received session snapshot from server (senderId={senderId}).");
             if (NetworkManager.Singleton == null || NetworkManager.Singleton.IsServer || senderId != NetworkManager.ServerClientId) return;
             messagePayload.ReadValueSafe(out int version);
             messagePayload.ReadValueSafe(out FixedString64Bytes lobbyCode);

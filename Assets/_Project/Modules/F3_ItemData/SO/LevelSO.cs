@@ -7,6 +7,7 @@ namespace PanicKitchen.Item
     [CreateAssetMenu(fileName = "New_Level", menuName = "PanicKitchen/Level")]
     public class LevelSO : ScriptableObject
     {
+        public string ID;
         public string levelName;
         public float levelDuration = 180f;
         public bool PlateBeDirty = false;

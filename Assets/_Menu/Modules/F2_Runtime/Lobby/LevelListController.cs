@@ -162,9 +162,9 @@ namespace PanicKitchen.Menu.Runtime
             if (_pendingLevel == null || lobbyController == null || lobbyController.IsStartingGame ||
                 LobbyData.Instance == null || !LobbyData.Instance.IsHost) return;
 
-            string levelName = string.IsNullOrWhiteSpace(_pendingLevel.levelName)
-                ? $"Level {Mathf.Max(1, _pendingLevel.unlockOrder)}"
-                : _pendingLevel.levelName;
+            string levelName = string.IsNullOrWhiteSpace(_pendingLevel.ID)
+                ? $"tutorial"
+                : _pendingLevel.ID;
 
             // Apply locally first so the lobby preview updates immediately. Network/API
             // synchronization must not leave the UI showing the previous level.
