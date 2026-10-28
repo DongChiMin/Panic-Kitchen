@@ -7,10 +7,9 @@ namespace PanicKitchen.Menu.Runtime
     public sealed class LobbyInviteUIController : MonoBehaviour
     {
         [SerializeField] private MenuPanelEvent panelEvent;
+        [SerializeField] private MenuPanelEvent friendPanelEvent;
         [SerializeField] private LobbyInviteView view;
         private LobbyInviteController controller;
-        private FriendView friendView;
-        private FriendController friendController;
 
         private void Awake()
         {
@@ -18,9 +17,17 @@ namespace PanicKitchen.Menu.Runtime
             controller = GetComponent<LobbyInviteController>();
             if (view != null)
             {
-                friendView = view.GetComponentInChildren<FriendView>(true);
-                if (friendView != null)
-                    friendController = friendView.GetComponent<FriendController>();
+                var widget = view.GetComponentInChildren<FriendWidgetView>(true);
+                view.UseFriendWidget(widget);
+                var widgetController = view.GetComponentInChildren<FriendWidgetController>(true);
+                if (widgetController != null) widgetController.enabled = false;
+                var widgetUI = view.GetComponentInChildren<FriendWidgetUIController>(true);
+                if (widgetUI != null) widgetUI.enabled = false;
+                foreach (var dataController in view.GetComponentsInChildren<FriendWidgetItemsController>(true))
+                    dataController.enabled = false;
+                var friendPanel = view.GetComponentInChildren<FriendPanelView>(true);
+                if (friendPanel != null && friendPanel.FriendListButton != null)
+                    friendPanel.FriendListButton.transform.parent.gameObject.SetActive(false);
             }
             if (controller != null) controller.enabled = false;
         }
@@ -62,48 +69,17 @@ namespace PanicKitchen.Menu.Runtime
 
         private void ShowFriendPanel()
         {
-            if (friendView == null) return;
-
-            if (!friendView.gameObject.activeSelf)
-                friendView.gameObject.SetActive(true);
-
-            friendView.Show();
-            if (friendController != null)
-            {
-                friendController.enabled = true;
-                friendController.ResetToDefault();
-            }
+            friendPanelEvent?.Raise(new MenuPanelCommand(MenuPanelAction.Open));
         }
 
         private void HideFriendPanel(System.Action onComplete)
         {
-            if (friendView == null)
+            if (friendPanelEvent == null)
             {
                 onComplete?.Invoke();
                 return;
             }
-
-            void HideView()
-            {
-                friendView.Hide(() =>
-                {
-                    friendView.gameObject.SetActive(false);
-                    onComplete?.Invoke();
-                });
-            }
-
-            if (friendController != null && friendController.enabled)
-            {
-                friendController.CloseCurrentTab(() =>
-                {
-                    friendController.enabled = false;
-                    HideView();
-                });
-            }
-            else
-            {
-                HideView();
-            }
+            friendPanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Close, onComplete: onComplete));
         }
     }
 }

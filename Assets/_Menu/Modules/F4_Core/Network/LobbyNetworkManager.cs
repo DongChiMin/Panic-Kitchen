@@ -811,6 +811,7 @@ namespace PanicKitchen.Menu.Core
             GameplaySessionData.SetSnapshot(snapshot);
             LobbyData.Instance.SetSelectedMap(snapshot.MapId);
             _isStarting = true;
+            LobbyManager.NotifyGameplayStartRequested();
             using var writer = new FastBufferWriter(4, Allocator.Temp);
             writer.WriteValueSafe(version);
             NetworkManager.Singleton.CustomMessagingManager.SendNamedMessage(nameof(MSG_SESSION_ACK), NetworkManager.ServerClientId, writer);
@@ -831,6 +832,7 @@ namespace PanicKitchen.Menu.Core
             _lastCancelledSessionVersion = Math.Max(_lastCancelledSessionVersion, version);
             if (GameplaySessionData.Snapshot?.Version != version) return;
             _isStarting = false;
+            LobbyManager.NotifyGameplayStartCancelled();
             GameplaySessionData.Clear();
             GameplayLevelSelection.Clear();
         }

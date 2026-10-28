@@ -14,7 +14,7 @@ namespace PanicKitchen.Menu.Presentation
         [SerializeField] private TMP_Text txt_requestStatus;
 
         [Header("Button")]
-        [SerializeField] private Button btn_info;
+        [SerializeField] private Button btn_avatar;
         [SerializeField] private Button btn_accept;
         [SerializeField] private Button btn_reject;
 
@@ -24,7 +24,7 @@ namespace PanicKitchen.Menu.Presentation
 
         public FriendRequestDto Data { get; private set; }
 
-        public Button Btn_Info => btn_info;
+        public Button Btn_Avatar => btn_avatar;
         public Button Btn_Accept => btn_accept;
         public Button Btn_Reject => btn_reject;
         public TMP_Text TXT_RequestStatus => txt_requestStatus;

@@ -14,7 +14,7 @@ namespace PanicKitchen.Menu.Presentation
         [SerializeField] private TMP_Text txt_totalStar;
         
         [Header("Button")]
-        [SerializeField] private Button btn_info;
+        [SerializeField] private Button btn_avatar;
         
         public TopPlayerDTO Data { get; private set; }
         public TMP_Text TXT_Top => txt_top;
@@ -22,7 +22,7 @@ namespace PanicKitchen.Menu.Presentation
         public TMP_Text TXT_MaxLv => txt_maxLv;
         public TMP_Text TXT_TotalStar => txt_totalStar;
         
-        public Button BTN_info => btn_info;
+        public Button Btn_Avatar => btn_avatar;
 
         public void Bind(TopPlayerDTO data)
         {
@@ -40,10 +40,10 @@ namespace PanicKitchen.Menu.Presentation
                     }
                 }
             }
-            if (btn_info == null)
+            if (btn_avatar == null)
             {
                 foreach (var button in GetComponentsInChildren<Button>(true))
-                    if (button.gameObject.name == "Btn_CheckProfile") btn_info = button;
+                    if (button.gameObject.name == "Avatar") btn_avatar = button;
             }
 
             if (txt_top != null) txt_top.text = $"#{data.Rank}";

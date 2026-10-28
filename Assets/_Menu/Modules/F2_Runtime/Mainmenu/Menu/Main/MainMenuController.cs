@@ -139,7 +139,7 @@ namespace PanicKitchen.Menu.Runtime
 
         private void OnFriendListClicked()
         {
-            friendPanelEvent.Raise(new MenuPanelCommand(friendPanel != null && friendPanel.GetComponent<FriendUIController>()?.IsOpen == true
+            friendPanelEvent.Raise(new MenuPanelCommand(friendPanel != null && friendPanel.GetComponent<FriendPanelUIController>()?.IsOpen == true
                 ? MenuPanelAction.Close : MenuPanelAction.Open));
         }
 
@@ -167,7 +167,7 @@ namespace PanicKitchen.Menu.Runtime
                     CloseMenu();
             }
 
-            if (friendPanel != null && friendPanel.GetComponent<FriendUIController>()?.IsOpen == true)
+            if (friendPanel != null && friendPanel.GetComponent<FriendPanelUIController>()?.IsOpen == true)
                 friendPanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Close, onComplete: CloseLeaderboard));
             else
                 CloseLeaderboard();

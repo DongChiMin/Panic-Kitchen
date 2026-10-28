@@ -67,13 +67,15 @@ namespace PanicKitchen.Menu.Runtime
         {
             if (view == null || view.Data == null) return;
 
+            var invite = view.Data;
+
             Debug.Log($"[InviteItemController] Accept clicked for invite {view.Data.InviteId} to lobby {view.Data.LobbyCode}");
             
             // Disable buttons during processing to prevent duplicate requests
             if (view.Btn_Accept != null) view.Btn_Accept.interactable = false;
             if (view.Btn_Reject != null) view.Btn_Reject.interactable = false;
 
-            bool success = await LobbyManager.JoinLobbyAsync(view.Data.LobbyCode, (ok, errorMessage) =>
+            bool success = await LobbyManager.SwitchLobbyAsync(invite.LobbyCode, (ok, errorMessage) =>
             {
                 if (ok) return;
                 ServerNotificationData.Instance.Add(new ServerNotificationDto
@@ -85,14 +87,14 @@ namespace PanicKitchen.Menu.Runtime
 
             if (success)
             {
-                LobbyInviteData.Instance.Remove(view.Data.InviteId);
+                LobbyInviteData.Instance.Remove(invite.InviteId);
                 var hub = MenuRealtimeData.Instance?.HubClient;
-                if (hub != null) await hub.DismissLobbyInviteAsync(view.Data.InviteId);
+                if (hub != null) await hub.DismissLobbyInviteAsync(invite.InviteId);
             }
             else
             {
-                if (view.Btn_Accept != null) view.Btn_Accept.interactable = true;
-                if (view.Btn_Reject != null) view.Btn_Reject.interactable = true;
+                if (view != null && view.Btn_Accept != null) view.Btn_Accept.interactable = true;
+                if (view != null && view.Btn_Reject != null) view.Btn_Reject.interactable = true;
             }
 
             OnAcceptClicked?.Invoke(view);

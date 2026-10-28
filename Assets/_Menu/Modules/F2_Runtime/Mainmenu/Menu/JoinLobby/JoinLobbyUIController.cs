@@ -9,18 +9,14 @@ namespace PanicKitchen.Menu.Runtime
         [SerializeField] private MenuPanelEvent panelEvent;
         [SerializeField] private JoinLobbyView view;
         private JoinLobbyController controller;
-        private FriendView friendView;
-        private FriendController friendController;
+        private FriendWidgetController friendWidget;
 
         private void Awake()
         {
             if (view == null) view = GetComponent<JoinLobbyView>();
             controller = GetComponent<JoinLobbyController>();
             if (view != null && view.FriendField != null)
-            {
-                friendView = view.FriendField.GetComponentInChildren<FriendView>(true);
-                if (friendView != null) friendController = friendView.GetComponent<FriendController>();
-            }
+                friendWidget = view.FriendField.GetComponentInChildren<FriendWidgetController>(true);
             if (controller != null) controller.enabled = false;
         }
 
@@ -58,42 +54,21 @@ namespace PanicKitchen.Menu.Runtime
 
         private void ShowFriendField()
         {
-            if (view.FriendField == null || friendView == null) return;
+            if (view.FriendField == null) return;
             view.FriendField.SetActive(true);
-            friendView.gameObject.SetActive(true);
-            friendView.Show();
-            if (friendController != null)
-            {
-                friendController.enabled = true;
-                friendController.ResetToDefault();
-            }
+            friendWidget?.SetMode(FriendWidgetMode.FriendList);
         }
 
         private void HideFriendField(System.Action onComplete)
         {
-            if (view.FriendField == null || friendView == null)
+            if (view.FriendField == null)
             {
                 onComplete?.Invoke();
                 return;
             }
 
-            void HideView()
-            {
-                friendView.Hide(() =>
-                {
-                    view.FriendField.SetActive(false);
-                    onComplete?.Invoke();
-                });
-            }
-
-            if (friendController != null && friendController.enabled)
-                friendController.CloseCurrentTab(() =>
-                {
-                    friendController.enabled = false;
-                    HideView();
-                });
-            else
-                HideView();
+            view.FriendField.SetActive(false);
+            onComplete?.Invoke();
         }
     }
 }

@@ -20,13 +20,12 @@ namespace PanicKitchen.Menu.Runtime
 
         private Coroutine _inviteCooldownRoutine;
         private CanvasGroup _inviteButtonCanvasGroup;
+        private ItemAvatarLoader _avatarLoader;
 
         public PlayerItemView View => view;
 
-        public event Action<PlayerItemView> OnInfoClicked;
+        public event Action<PlayerItemView> OnAvatarClicked;
         public event Action<PlayerItemView> OnJoinLobbyClicked;
-        public event Action<PlayerItemView> OnAddFriendClicked;
-        public event Action<PlayerItemView> OnUnFriendClicked;
         public event Action<PlayerItemView> OnInviteClicked;
 
         public void OnPointerClick(PointerEventData eventData)
@@ -47,11 +46,14 @@ namespace PanicKitchen.Menu.Runtime
             if (view == null) view = GetComponent<PlayerItemView>();
             if (view == null) return;
             
-            if (view.Btn_Info != null) view.Btn_Info.onClick.AddListener(HandleInfoClick);
+            if (view.Btn_Avatar != null) view.Btn_Avatar.onClick.AddListener(HandleAvatarClick);
             if (view.Btn_JoinLobby != null) view.Btn_JoinLobby.onClick.AddListener(HandleJoinLobbyClick);
-            if (view.Btn_AddFriend != null) view.Btn_AddFriend.onClick.AddListener(HandleAddFriendClick);
-            if (view.Btn_UnFriend != null) view.Btn_UnFriend.onClick.AddListener(HandleUnFriendClick);
             if (view.Btn_Invite != null) view.Btn_Invite.onClick.AddListener(HandleInviteClick);
+            if (view.Data != null)
+            {
+                _avatarLoader ??= new ItemAvatarLoader(view.Btn_Avatar != null ? view.Btn_Avatar.image : null);
+                _avatarLoader.Load(view.Data.AvatarUrl);
+            }
         }
 
         private void OnDisable()
@@ -63,12 +65,11 @@ namespace PanicKitchen.Menu.Runtime
                 SetInviteButtonCooldown(false);
             }
 
+            _avatarLoader?.Cancel();
             if (view == null) return;
 
-            if (view.Btn_Info != null) view.Btn_Info.onClick.RemoveListener(HandleInfoClick);
+            if (view.Btn_Avatar != null) view.Btn_Avatar.onClick.RemoveListener(HandleAvatarClick);
             if (view.Btn_JoinLobby != null) view.Btn_JoinLobby.onClick.RemoveListener(HandleJoinLobbyClick);
-            if (view.Btn_AddFriend != null) view.Btn_AddFriend.onClick.RemoveListener(HandleAddFriendClick);
-            if (view.Btn_UnFriend != null) view.Btn_UnFriend.onClick.RemoveListener(HandleUnFriendClick);
             if (view.Btn_Invite != null) view.Btn_Invite.onClick.RemoveListener(HandleInviteClick);
         }
 
@@ -76,22 +77,31 @@ namespace PanicKitchen.Menu.Runtime
         {
             if (view == null) view = GetComponent<PlayerItemView>();
             if (view != null) view.Bind(data, mode);
+            if (view?.Btn_Avatar != null)
+            {
+                _avatarLoader ??= new ItemAvatarLoader(view.Btn_Avatar.image);
+                _avatarLoader.Load(data?.AvatarUrl);
+            }
         }
 
-        private void HandleInfoClick()
+        private void HandleAvatarClick()
         {
             if (view != null && view.Data != null)
             {
                 string userId = view.Data.UserId;
+                var newPanel = GetComponentInParent<FriendPanelController>(true);
                 var friend = GetComponentInParent<FriendController>(true);
-                if (friend != null)
+                if (newPanel != null)
+                    newPanel.Close(() => menuPanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Close,
+                        onComplete: () => profilePanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Open, targetUserId: userId)))));
+                else if (friend != null)
                     friendPanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Close, onComplete: () =>
                         menuPanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Close, onComplete: () =>
                             profilePanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Open, targetUserId: userId))))));
                 else
                     profilePanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Open, targetUserId: userId));
             }
-            OnInfoClicked?.Invoke(view);
+            OnAvatarClicked?.Invoke(view);
         }
 
         private async void HandleJoinLobbyClick()
@@ -106,7 +116,7 @@ namespace PanicKitchen.Menu.Runtime
 
             Debug.Log($"Đang tham gia phòng {roomId} của {view.Data.FullName}");
 
-            await PanicKitchen.Menu.Core.LobbyManager.JoinLobbyAsync(roomId, (success, err) =>
+            await LobbyManager.SwitchLobbyAsync(roomId, (success, err) =>
             {
                 if (success)
                 {
@@ -117,30 +127,6 @@ namespace PanicKitchen.Menu.Runtime
                     Debug.LogError($"[PlayerItemController] Vào phòng thất bại: {err}");
                 }
             });
-        }
-
-        private async void HandleAddFriendClick()
-        {
-            if (view == null || view.Data == null) return;
-            Debug.Log($"Add Friend requested for {view.Data.FullName}");
-            bool success = await FriendRequestData.Instance.SendAsync(view.Data.UserId);
-            if (success)
-            {
-                Debug.Log("Friend request sent successfully.");
-                OnAddFriendClicked?.Invoke(view);
-            }
-        }
-
-        private async void HandleUnFriendClick()
-        {
-            if (view == null || view.Data == null) return;
-            Debug.Log($"Unfriend requested for {view.Data.FullName}");
-            bool success = await FriendRequestData.Instance.RemoveFriendAsync(view.Data.UserId);
-            if (success)
-            {
-                Debug.Log("Unfriended successfully.");
-                OnUnFriendClicked?.Invoke(view);
-            }
         }
 
         private async void HandleInviteClick()

@@ -288,7 +288,6 @@ namespace PanicKitchen.Menu.Runtime
             if (controller != null)
             {
                 controller.Setup(data, itemMode);
-                controller.OnUnFriendClicked += _ => LoadFriendsAsync();
             }
             else
             {

@@ -13,10 +13,8 @@ namespace PanicKitchen.Menu.Runtime
     public class LobbyController : MonoBehaviour
     {
         [SerializeField] private LobbyView view;
-        [SerializeField] private MenuPanelEvent lobbyPanelEvent;
-        [SerializeField] private MenuPanelEvent menuPanelEvent;
         [SerializeField] private MenuPanelEvent levelListPanelEvent;
-        [SerializeField] private MenuPanelEvent invitePanelEvent;
+        [SerializeField] private MenuPanelEvent friendPanelEvent;
         [SerializeField] private LobbyCharacterVisualManager visualManager;
         [SerializeField] private CharacterDatabaseSO characterDatabase;
         [SerializeField] private LevelDatabaseSO levelDatabase;
@@ -52,6 +50,7 @@ namespace PanicKitchen.Menu.Runtime
                 if (view.Btn_Ready != null) { view.Btn_Ready.onClick.RemoveListener(OnReadyClicked); view.Btn_Ready.onClick.AddListener(OnReadyClicked); }
                 if (view.Btn_OutLobby != null) { view.Btn_OutLobby.onClick.RemoveListener(OnLeaveLobbyClicked); view.Btn_OutLobby.onClick.AddListener(OnLeaveLobbyClicked); }
                 if (view.Btn_SelectLevel != null) { view.Btn_SelectLevel.onClick.RemoveListener(OnOpenSelectLevelClicked); view.Btn_SelectLevel.onClick.AddListener(OnOpenSelectLevelClicked); }
+                if (view.Btn_CopyLobbyCode != null) { view.Btn_CopyLobbyCode.onClick.RemoveListener(OnCopyLobbyCodeClicked); view.Btn_CopyLobbyCode.onClick.AddListener(OnCopyLobbyCodeClicked); }
                 if (view.Lv_View != null)
                 {
                     var lvBtn = view.Lv_View.GetComponent<Button>();
@@ -115,6 +114,7 @@ namespace PanicKitchen.Menu.Runtime
                 if (view.Btn_Ready != null) view.Btn_Ready.onClick.RemoveListener(OnReadyClicked);
                 if (view.Btn_OutLobby != null) view.Btn_OutLobby.onClick.RemoveListener(OnLeaveLobbyClicked);
                 if (view.Btn_SelectLevel != null) view.Btn_SelectLevel.onClick.RemoveListener(OnOpenSelectLevelClicked);
+                if (view.Btn_CopyLobbyCode != null) view.Btn_CopyLobbyCode.onClick.RemoveListener(OnCopyLobbyCodeClicked);
                 if (view.Btn_FriendList != null) view.Btn_FriendList.onClick.RemoveListener(OnOpenInviteClicked);
 
                 if (view.PlayerSlots != null)
@@ -147,6 +147,19 @@ namespace PanicKitchen.Menu.Runtime
             if (_isStartingGame || LobbyNetworkManager.Instance?.IsPreparingGame == true) return;
             ApplySelectedLevel(levelName);
             LobbyNetworkManager.Instance?.BroadcastSelectedMap(levelName);
+        }
+
+        private void OnCopyLobbyCodeClicked()
+        {
+            string lobbyCode = LobbyData.Instance != null ? LobbyData.Instance.LobbyCode : string.Empty;
+            if (string.IsNullOrWhiteSpace(lobbyCode))
+            {
+                Debug.LogWarning("[LobbyController] Không thể copy LobbyID vì mã phòng đang trống.");
+                return;
+            }
+
+            GUIUtility.systemCopyBuffer = lobbyCode;
+            Debug.Log("[LobbyController] Đã copy LobbyID vào clipboard.");
         }
 
         public void ApplySelectedLevelFromHost(string levelName)
@@ -346,6 +359,7 @@ namespace PanicKitchen.Menu.Runtime
             var lobbyNetwork = LobbyNetworkManager.Instance;
             if (string.IsNullOrEmpty(code) || lobbyNetwork == null) return;
             _isStartingGame = true;
+            LobbyManager.NotifyGameplayStartRequested();
             bool backendStarted = false;
             UpdateUIWithPlayers(players);
             try
@@ -377,6 +391,7 @@ namespace PanicKitchen.Menu.Runtime
             {
                 if (!_isTransitioningToGameplay)
                 {
+                    LobbyManager.NotifyGameplayStartCancelled();
                     _isStartingGame = false;
                     UpdateUIWithPlayers(lobbyNetwork.LobbyPlayers);
                 }
@@ -398,7 +413,7 @@ namespace PanicKitchen.Menu.Runtime
         private void OnOpenInviteClicked()
         {
             if (_isStartingGame) return;
-            lobbyPanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Close, onComplete: () => invitePanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Open))));
+            friendPanelEvent?.Raise(new MenuPanelCommand(MenuPanelAction.Open));
         }
 
         private void OnDisconnectedFromHost()

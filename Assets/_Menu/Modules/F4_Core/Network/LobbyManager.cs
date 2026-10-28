@@ -21,6 +21,13 @@ namespace PanicKitchen.Menu.Core
     {
         public static event Action EnteredLobby;
         public static event Action ExitedLobby;
+        public static event Action LobbyOperationStarted;
+        public static event Action LobbyOperationFailed;
+        public static event Action GameplayStartRequested;
+        public static event Action GameplayStartCancelled;
+
+        public static void NotifyGameplayStartRequested() => GameplayStartRequested?.Invoke();
+        public static void NotifyGameplayStartCancelled() => GameplayStartCancelled?.Invoke();
         [SerializeField] private float connectTimeoutSeconds = 15f;
 
         private Coroutine _timeoutCoroutine;
@@ -28,6 +35,7 @@ namespace PanicKitchen.Menu.Core
         private Action<bool, string> _pendingJoinCallback;
         private bool _isConnecting = false;
         private bool _isCreating = false;
+        private bool _switchingLobby;
         private bool _ugsReady = false;
         public bool IsConnecting => _isConnecting;
 
@@ -168,6 +176,58 @@ namespace PanicKitchen.Menu.Core
             await EnsureInstance().InternalLeaveLobbyAsync(onComplete);
         }
 
+        public static Task<bool> SwitchLobbyAsync(string lobbyCode, Action<bool, string> onComplete = null)
+        {
+            return EnsureInstance().InternalSwitchLobbyAsync(lobbyCode, onComplete);
+        }
+
+        private async Task<bool> InternalSwitchLobbyAsync(string lobbyCode, Action<bool, string> onComplete)
+        {
+            if (_isConnecting || _isCreating || _switchingLobby)
+            {
+                onComplete?.Invoke(false, "A lobby operation is already in progress.");
+                return false;
+            }
+
+            if (string.IsNullOrWhiteSpace(lobbyCode))
+            {
+                onComplete?.Invoke(false, "Lobby code is empty.");
+                return false;
+            }
+
+            string currentCode = LobbyData.Instance != null ? LobbyData.Instance.LobbyCode : null;
+            if (string.IsNullOrEmpty(currentCode))
+                return await InternalJoinLobbyAsync(lobbyCode, onComplete);
+
+            if (string.Equals(currentCode, lobbyCode.Trim(), StringComparison.OrdinalIgnoreCase))
+            {
+                onComplete?.Invoke(true, null);
+                return true;
+            }
+
+            _switchingLobby = true;
+            try
+            {
+                // A host closes the old room on the backend before Netcode disconnects its members.
+                if (!await InternalLeaveLobbyAsync(null, notifyExit: false, requireServerLeave: true))
+                {
+                    _switchingLobby = false;
+                    onComplete?.Invoke(false, "Could not leave the current lobby.");
+                    return false;
+                }
+
+                return await InternalJoinLobbyAsync(lobbyCode, onComplete);
+            }
+            catch (Exception ex)
+            {
+                _switchingLobby = false;
+                Debug.LogException(ex);
+                ExitedLobby?.Invoke();
+                onComplete?.Invoke(false, ex.Message);
+                return false;
+            }
+        }
+
         private async Task<bool> InternalCreateLobbyAsync(int maxPlayers, Action<bool, string> onComplete)
         {
             if (maxPlayers != 4)
@@ -193,6 +253,8 @@ namespace PanicKitchen.Menu.Core
             }
 
             _isCreating = true;
+            LobbyOperationStarted?.Invoke();
+            bool created = false;
             try
             {
                 Debug.Log("[LobbyManager] Initializing Unity Services before creating Relay allocation.");
@@ -232,6 +294,7 @@ namespace PanicKitchen.Menu.Core
 
                 EnteredLobby?.Invoke();
 
+                created = true;
                 onComplete?.Invoke(true, null);
                 return true;
             }
@@ -250,6 +313,7 @@ namespace PanicKitchen.Menu.Core
             finally
             {
                 _isCreating = false;
+                if (!created) LobbyOperationFailed?.Invoke();
             }
         }
 
@@ -271,6 +335,7 @@ namespace PanicKitchen.Menu.Core
 
             _isConnecting = true;
             _pendingJoinCallback = onComplete;
+            LobbyOperationStarted?.Invoke();
 
             if (NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening)
                 LobbyNetworkManager.Instance?.Shutdown();
@@ -333,10 +398,9 @@ namespace PanicKitchen.Menu.Core
             }
         }
 
-        private async Task InternalLeaveLobbyAsync(Action<bool, string> onComplete)
+        private async Task<bool> InternalLeaveLobbyAsync(Action<bool, string> onComplete,
+            bool notifyExit = true, bool requireServerLeave = false)
         {
-            LobbyNetworkManager.Instance?.PrepareForShutdown();
-            StopHostHeartbeat();
             string code  = LobbyData.Instance != null ? LobbyData.Instance.LobbyCode : string.Empty;
             bool   isHost = LobbyData.Instance != null && LobbyData.Instance.IsHost;
 
@@ -349,9 +413,19 @@ namespace PanicKitchen.Menu.Core
                     else
                         await LobbyApiClient.LeaveLobbyAsync(code);
                 }
-                catch { }
+                catch (Exception ex)
+                {
+                    if (requireServerLeave)
+                    {
+                        Debug.LogWarning($"[LobbyManager] Could not leave old lobby: {ex.Message}");
+                        onComplete?.Invoke(false, ex.Message);
+                        return false;
+                    }
+                }
             }
 
+            LobbyNetworkManager.Instance?.PrepareForShutdown();
+            StopHostHeartbeat();
             if (LobbyNetworkManager.Instance != null)
                 LobbyNetworkManager.Instance.Shutdown();
 
@@ -365,9 +439,10 @@ namespace PanicKitchen.Menu.Core
             }
             catch { }
 
-            ExitedLobby?.Invoke();
+            if (notifyExit) ExitedLobby?.Invoke();
 
             onComplete?.Invoke(true, null);
+            return true;
         }
 
         private void StartHostHeartbeat(string lobbyCode)
@@ -471,6 +546,16 @@ namespace PanicKitchen.Menu.Core
         private void FinishJoin(bool success, string error)
         {
             _isConnecting = false;
+            if (!success) LobbyOperationFailed?.Invoke();
+            if (_switchingLobby)
+            {
+                _switchingLobby = false;
+                if (!success)
+                {
+                    LobbyData.Instance?.Clear();
+                    ExitedLobby?.Invoke();
+                }
+            }
             var cb = _pendingJoinCallback;
             _pendingJoinCallback = null;
             cb?.Invoke(success, error);

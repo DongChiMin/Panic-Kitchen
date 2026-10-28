@@ -9,6 +9,8 @@ using GameBackend.Domain.Entities;
 using Microsoft.AspNetCore.SignalR;
 using GameBackend.API.Hubs;
 using GameBackend.Application.Interfaces;
+using System.Globalization;
+using System.Text;
 
 namespace GameBackend.API.Controllers;
 
@@ -35,7 +37,7 @@ public class FriendController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<IActionResult> GetFriends()
+    public async Task<IActionResult> GetFriends([FromQuery] string? name = null)
     {
         var userId = GetUserId();
         if (userId == null) return Unauthorized();
@@ -60,6 +62,8 @@ public class FriendController : ControllerBase
         {
             var friendUser = f.UserId1 == userId ? f.User2 : f.User1;
             if (friendUser == null || !seenUserIds.Add(friendUser.Id)) continue;
+            var displayName = friendUser.FullName ?? friendUser.Email.Split('@')[0];
+            if (!Matches(displayName, name)) continue;
 
             var presence = await _tracker.GetPresence(friendUser.Id.ToString());
             
@@ -79,8 +83,8 @@ public class FriendController : ControllerBase
 
             result.Add(new {
                 UserId = friendUser.Id,
-                FullName = friendUser.FullName ?? friendUser.Email.Split('@')[0],
-                AvatarUrl = friendUser.AvatarUrl,
+                FullName = displayName,
+                AvatarUrl = friendUser.AvatarUrl ?? string.Empty,
                 Status = status,
                 Relationship = "Friend",
                 CurrentRoomId = currentRoomId
@@ -99,18 +103,22 @@ public class FriendController : ControllerBase
     }
 
     [HttpGet("search")]
-    public async Task<IActionResult> Search([FromQuery] string name)
+    public async Task<IActionResult> Search([FromQuery] string? name = null)
     {
         var userId = GetUserId();
         if (userId == null) return Unauthorized();
 
-        var key = name?.ToLower() ?? "";
-        var usersQuery = _context.Users.AsQueryable();
-        
-        var matches = await usersQuery
-            .Where(u => u.Id != userId && ((u.FullName != null && u.FullName.ToLower().Contains(key)) || u.Id.ToString().ToLower().Contains(key)))
+        var usersQuery = _context.Users.AsNoTracking()
+            .Where(u => u.Id != userId)
+            .Select(u => new { u.Id, u.FullName, u.Email, u.AvatarUrl });
+        var users = string.IsNullOrWhiteSpace(name)
+            ? await usersQuery.Take(50).ToListAsync()
+            : await usersQuery.ToListAsync();
+        var matches = users
+            .Where(u => Matches(u.FullName ?? u.Email.Split('@')[0], name) ||
+                        (!string.IsNullOrWhiteSpace(name) && u.Id.ToString().Contains(name.Trim(), StringComparison.OrdinalIgnoreCase)))
             .Take(50)
-            .ToListAsync();
+            .ToList();
 
         var matchIds = matches.Select(u => u.Id).ToList();
 
@@ -147,7 +155,7 @@ public class FriendController : ControllerBase
             result.Add(new {
                 UserId = u.Id,
                 FullName = u.FullName ?? u.Email.Split('@')[0],
-                AvatarUrl = u.AvatarUrl,
+                AvatarUrl = u.AvatarUrl ?? string.Empty,
                 Status = status,
                 Relationship = friendIds.Contains(u.Id) ? "Friend" : "Stranger",
                 CurrentRoomId = currentRoomId
@@ -170,7 +178,7 @@ public class FriendController : ControllerBase
     }
 
     [HttpGet("request")]
-    public async Task<IActionResult> GetFriendRequests()
+    public async Task<IActionResult> GetFriendRequests([FromQuery] string? name = null)
     {
         var userId = GetUserId();
         if (userId == null) return Unauthorized();
@@ -184,13 +192,15 @@ public class FriendController : ControllerBase
         var result = new List<object>();
         foreach (var r in requests)
         {
+            var displayName = r.Sender.FullName ?? r.Sender.Email.Split('@')[0];
+            if (!Matches(displayName, name)) continue;
             var presence = await _tracker.GetPresence(r.SenderId.ToString());
             var status = presence?.Status ?? UserStatus.Offline;
             result.Add(new {
             RequestId = r.Id,
             UserId = r.SenderId,
-            FullName = r.Sender.FullName ?? r.Sender.Email.Split('@')[0],
-            AvatarUrl = r.Sender.AvatarUrl,
+            FullName = displayName,
+            AvatarUrl = r.Sender.AvatarUrl ?? string.Empty,
             Status = status == UserStatus.InLobby ? "InLobby" : status.ToString(),
             RequestStatus = r.Status.ToString(),
             CreateAt = r.CreateAt
@@ -198,6 +208,23 @@ public class FriendController : ControllerBase
         }
 
         return Ok(result);
+    }
+
+    private static bool Matches(string value, string? query)
+    {
+        if (string.IsNullOrWhiteSpace(query)) return true;
+        return Fold(value).Contains(Fold(query.Trim()), StringComparison.Ordinal);
+    }
+
+    private static string Fold(string value)
+    {
+        var builder = new StringBuilder();
+        foreach (char ch in value.ToLowerInvariant().Normalize(NormalizationForm.FormD))
+        {
+            if (CharUnicodeInfo.GetUnicodeCategory(ch) == UnicodeCategory.NonSpacingMark) continue;
+            builder.Append(ch == 'đ' ? 'd' : ch);
+        }
+        return builder.ToString().Normalize(NormalizationForm.FormC);
     }
 
     [HttpPost("request")]
@@ -267,7 +294,7 @@ public class FriendController : ControllerBase
                     RequestId = myRequest.Id,
                     UserId = userId.Value,
                     FullName = sender.FullName ?? sender.Email.Split('@')[0],
-                    AvatarUrl = sender.AvatarUrl,
+                    AvatarUrl = sender.AvatarUrl ?? string.Empty,
                     Status = status == UserStatus.InLobby ? "InLobby" : status.ToString(),
                     RequestStatus = myRequest.Status.ToString(),
                     CreateAt = myRequest.CreateAt

@@ -51,7 +51,7 @@ public class LeaderboardController : ControllerBase
                 Rank = i + 1,
                 UserId = players[i].UserId,
                 FullName = players[i].FullName ?? players[i].Email.Split('@')[0],
-                AvatarUrl = players[i].AvatarUrl,
+                AvatarUrl = players[i].AvatarUrl ?? string.Empty,
                 MaxStage = players[i].MaxStage,
                 TotalStars = players[i].TotalStars
             });

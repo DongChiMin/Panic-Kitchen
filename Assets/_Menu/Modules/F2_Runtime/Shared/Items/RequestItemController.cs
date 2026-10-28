@@ -14,10 +14,11 @@ namespace PanicKitchen.Menu.Runtime
         [SerializeField] private MenuPanelEvent profilePanelEvent;
         [SerializeField] private MenuPanelEvent friendPanelEvent;
         [SerializeField] private MenuPanelEvent menuPanelEvent;
+        private ItemAvatarLoader _avatarLoader;
 
         public RequestItemView View => view;
 
-        public event Action<RequestItemView> OnInfoClicked;
+        public event Action<RequestItemView> OnAvatarClicked;
         public event Action<RequestItemView> OnAcceptClicked;
         public event Action<RequestItemView> OnRejectClicked;
 
@@ -39,16 +40,22 @@ namespace PanicKitchen.Menu.Runtime
             if (view == null) view = GetComponent<RequestItemView>();
             if (view == null) return;
 
-            if (view.Btn_Info != null) view.Btn_Info.onClick.AddListener(HandleInfoClick);
+            if (view.Btn_Avatar != null) view.Btn_Avatar.onClick.AddListener(HandleAvatarClick);
             if (view.Btn_Accept != null) view.Btn_Accept.onClick.AddListener(HandleAcceptClick);
             if (view.Btn_Reject != null) view.Btn_Reject.onClick.AddListener(HandleRejectClick);
+            if (view.Data != null)
+            {
+                _avatarLoader ??= new ItemAvatarLoader(view.Btn_Avatar != null ? view.Btn_Avatar.image : null);
+                _avatarLoader.Load(view.Data.AvatarUrl);
+            }
         }
 
         private void OnDisable()
         {
+            _avatarLoader?.Cancel();
             if (view == null) return;
 
-            if (view.Btn_Info != null) view.Btn_Info.onClick.RemoveListener(HandleInfoClick);
+            if (view.Btn_Avatar != null) view.Btn_Avatar.onClick.RemoveListener(HandleAvatarClick);
             if (view.Btn_Accept != null) view.Btn_Accept.onClick.RemoveListener(HandleAcceptClick);
             if (view.Btn_Reject != null) view.Btn_Reject.onClick.RemoveListener(HandleRejectClick);
         }
@@ -57,22 +64,31 @@ namespace PanicKitchen.Menu.Runtime
         {
             if (view == null) view = GetComponent<RequestItemView>();
             if (view != null) view.Bind(data);
+            if (view?.Btn_Avatar != null)
+            {
+                _avatarLoader ??= new ItemAvatarLoader(view.Btn_Avatar.image);
+                _avatarLoader.Load(data?.AvatarUrl);
+            }
         }
 
-        private void HandleInfoClick()
+        private void HandleAvatarClick()
         {
             if (view != null && view.Data != null)
             {
                 string userId = view.Data.UserId;
+                var newPanel = GetComponentInParent<FriendPanelController>(true);
                 var friend = GetComponentInParent<FriendController>(true);
-                if (friend != null)
+                if (newPanel != null)
+                    newPanel.Close(() => menuPanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Close,
+                        onComplete: () => profilePanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Open, targetUserId: userId)))));
+                else if (friend != null)
                     friendPanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Close, onComplete: () =>
                         menuPanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Close, onComplete: () =>
                             profilePanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Open, targetUserId: userId))))));
                 else
                     profilePanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Open, targetUserId: userId));
             }
-            OnInfoClicked?.Invoke(view);
+            OnAvatarClicked?.Invoke(view);
         }
 
         private async void HandleAcceptClick()

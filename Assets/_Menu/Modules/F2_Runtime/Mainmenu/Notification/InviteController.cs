@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.UI;
 using PanicKitchen.Menu.Data;
 using PanicKitchen.Menu.Presentation;
 
@@ -24,6 +25,13 @@ namespace PanicKitchen.Menu.Runtime
 
         private void Awake()
         {
+            // The toast has its own raycaster so its buttons work above every menu and lobby panel.
+            var overlayCanvas = GetComponent<Canvas>();
+            if (overlayCanvas == null) overlayCanvas = gameObject.AddComponent<Canvas>();
+            overlayCanvas.overrideSorting = true;
+            overlayCanvas.sortingOrder = 1100;
+            if (GetComponent<GraphicRaycaster>() == null) gameObject.AddComponent<GraphicRaycaster>();
+
             if (contentContainer == null)
             {
                 contentContainer = transform.Find("Content") ?? transform.Find("Viewport/Content") ?? transform;

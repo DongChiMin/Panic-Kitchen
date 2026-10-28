@@ -34,6 +34,7 @@ namespace PanicKitchen.Menu.Presentation
         [SerializeField] private Button btn_OutLobby;
         [SerializeField] private Button btn_SelectLevel;
         [SerializeField] private Button btn_FriendList;
+        [SerializeField] private Button btn_CopyLobbyCode;
 
         [Header("Info Texts")]
         [SerializeField] private TMP_Text txt_LobbyCode;
@@ -63,6 +64,7 @@ namespace PanicKitchen.Menu.Presentation
         public Button Btn_OutLobby => btn_OutLobby;
         public Button Btn_SelectLevel => btn_SelectLevel;
         public Button Btn_FriendList => btn_FriendList;
+        public Button Btn_CopyLobbyCode => btn_CopyLobbyCode;
         public GameObject Lv_View => lv_View;
         public GameObject SelectText => selectText;
         public PlayerSlotUI[] PlayerSlots => playerSlots;
@@ -96,6 +98,13 @@ namespace PanicKitchen.Menu.Presentation
             {
                 var s = transform.Find("View/ButtonGroup/Btn_Start");
                 if (s != null) btn_Start = s.GetComponent<Button>();
+            }
+
+            if (btn_CopyLobbyCode == null)
+            {
+                var copyButton = transform.Find("View/LobbyInfoGroup/LobbyInfoGroup/LobbyID/Btn_Copy")
+                                 ?? transform.Find("View/LobbyInfoGroup/LobbyID/Btn_Copy");
+                if (copyButton != null) btn_CopyLobbyCode = copyButton.GetComponent<Button>();
             }
 
             if (lv_View == null && btn_SelectLevel != null)

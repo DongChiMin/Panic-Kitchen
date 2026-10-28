@@ -2,7 +2,6 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 using PanicKitchen.Menu.Data;
-using System;
 
 namespace PanicKitchen.Menu.Presentation
 {
@@ -21,20 +20,18 @@ namespace PanicKitchen.Menu.Presentation
 
         [Header("Button")]
         [SerializeField] private Button btn_JoinLobby;
-        [SerializeField] private Button btn_Info;
-        // Action
-        [SerializeField] private Button btn_AddFriend;
-        [SerializeField] private Button btn_UnFriend;
+        [SerializeField] private Button btn_Avatar;
         [SerializeField] private Button btn_Invite;
+        [SerializeField] private GameObject buttonGroup;
+        [SerializeField] private GameObject relationshipGroup;
+        [SerializeField] private TMP_Text relationshipText;
 
         [Header("Data")]
         public PlayerSearchResultDto Data { get; private set; }
         public PlayerItemMode Mode { get; private set; }
 
-        public Button Btn_Info => btn_Info;
+        public Button Btn_Avatar => btn_Avatar;
         public Button Btn_JoinLobby => btn_JoinLobby;
-        public Button Btn_AddFriend => btn_AddFriend;
-        public Button Btn_UnFriend => btn_UnFriend;
         public Button Btn_Invite => btn_Invite;
 
         public void Bind(PlayerSearchResultDto data, PlayerItemMode mode)
@@ -67,28 +64,48 @@ namespace PanicKitchen.Menu.Presentation
             UpdateModeUI();
         }
 
+        public void RefreshContext() => UpdateModeUI();
+
         private void UpdateModeUI()
         {
+            bool showRelationship = Mode == PlayerItemMode.Other;
+            if (buttonGroup != null) buttonGroup.SetActive(!showRelationship);
+            if (relationshipGroup != null) relationshipGroup.SetActive(showRelationship);
+            if (relationshipText != null && Data != null)
+                if (string.Equals(Data.Relationship, "Friend", System.StringComparison.OrdinalIgnoreCase))
+                {
+                    relationshipText.text = "Friended";
+                    relationshipText.color = Color.green;
+                }
+                else
+                {
+                    relationshipText.text = "Stranger";
+                    relationshipText.color = Color.red;
+                }
             // Reset all buttons
             if (btn_JoinLobby != null) btn_JoinLobby.gameObject.SetActive(false);
-            if (btn_AddFriend != null) btn_AddFriend.gameObject.SetActive(false);
-            if (btn_UnFriend != null) btn_UnFriend.gameObject.SetActive(false);
             if (btn_Invite != null) btn_Invite.gameObject.SetActive(false);
-
-            if (btn_Info != null) btn_Info.gameObject.SetActive(true);
 
             switch (Mode)
             {
                 case PlayerItemMode.Friend:
-                    if (btn_UnFriend != null) btn_UnFriend.gameObject.SetActive(true);
                     if (btn_JoinLobby != null) 
                     {
-                        bool canJoin = Data != null && Data.ParsedStatus == OnlineStatus.InLobby;
+                        bool canJoin = Data != null && Data.ParsedStatus == OnlineStatus.InLobby &&
+                                       !string.Equals(Data.CurrentRoomId, LobbyData.Instance.LobbyCode,
+                                           System.StringComparison.OrdinalIgnoreCase);
                         btn_JoinLobby.gameObject.SetActive(canJoin);
                     }
-                    break;
-                case PlayerItemMode.Other:
-                    if (btn_AddFriend != null) btn_AddFriend.gameObject.SetActive(true);
+                    if (btn_Invite != null)
+                    {
+                        bool inLobby = !string.IsNullOrEmpty(LobbyData.Instance.LobbyCode);
+                        bool available = Data != null &&
+                                         (Data.ParsedStatus == OnlineStatus.Online || Data.ParsedStatus == OnlineStatus.InLobby);
+                        bool alreadyHere = Data != null &&
+                                           string.Equals(Data.CurrentRoomId, LobbyData.Instance.LobbyCode,
+                                               System.StringComparison.OrdinalIgnoreCase);
+                        btn_Invite.gameObject.SetActive(inLobby && available && !alreadyHere);
+                    }
                     break;
                 case PlayerItemMode.Invite:
                     if (btn_Invite != null) btn_Invite.gameObject.SetActive(true);

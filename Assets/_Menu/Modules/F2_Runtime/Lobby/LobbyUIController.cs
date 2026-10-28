@@ -13,11 +13,13 @@ namespace PanicKitchen.Menu.Runtime
         [SerializeField] private MenuPanelEvent friendPanelEvent;
         [SerializeField] private MenuPanelEvent levelListPanelEvent;
         [SerializeField] private MenuPanelEvent invitePanelEvent;
+        [SerializeField] private MenuPanelEvent loadingPanelEvent;
         [SerializeField] private GameObject menuPanel;
         [SerializeField] private GameObject joinLobbyPanel;
         [SerializeField] private GameObject friendPanel;
         [SerializeField] private GameObject levelListPanel;
         [SerializeField] private GameObject invitePanel;
+        
         private LobbyController lobbyController;
 
         private void Awake()
@@ -33,6 +35,10 @@ namespace PanicKitchen.Menu.Runtime
                 panelEvent.Register(HandlePanelCommand);
             LobbyManager.EnteredLobby += HandleLobbyEntered;
             LobbyManager.ExitedLobby += HandleLobbyExited;
+            LobbyManager.LobbyOperationStarted += HandleLobbyOperationStarted;
+            LobbyManager.LobbyOperationFailed += HandleLobbyOperationFailed;
+            LobbyManager.GameplayStartRequested += HandleGameplayStartRequested;
+            LobbyManager.GameplayStartCancelled += HandleGameplayStartCancelled;
         }
 
         private void OnDisable()
@@ -41,13 +47,39 @@ namespace PanicKitchen.Menu.Runtime
                 panelEvent.Unregister(HandlePanelCommand);
             LobbyManager.EnteredLobby -= HandleLobbyEntered;
             LobbyManager.ExitedLobby -= HandleLobbyExited;
+            LobbyManager.LobbyOperationStarted -= HandleLobbyOperationStarted;
+            LobbyManager.LobbyOperationFailed -= HandleLobbyOperationFailed;
+            LobbyManager.GameplayStartRequested -= HandleGameplayStartRequested;
+            LobbyManager.GameplayStartCancelled -= HandleGameplayStartCancelled;
+        }
+
+        private void HandleLobbyOperationStarted()
+        {
+            if (lobbyController != null && lobbyController.enabled)
+                lobbyController.enabled = false;
+            loadingPanelEvent?.Raise(new MenuPanelCommand(MenuPanelAction.Open));
+        }
+
+        private void HandleLobbyOperationFailed()
+        {
+            loadingPanelEvent?.Raise(new MenuPanelCommand(MenuPanelAction.Close));
+        }
+
+        private void HandleGameplayStartRequested()
+        {
+            loadingPanelEvent?.Raise(new MenuPanelCommand(MenuPanelAction.Open));
+        }
+
+        private void HandleGameplayStartCancelled()
+        {
+            loadingPanelEvent?.Raise(new MenuPanelCommand(MenuPanelAction.Close));
         }
 
         private void HandleLobbyEntered()
         {
             void OpenLobby()
             {
-                panelEvent?.Raise(new MenuPanelCommand(MenuPanelAction.Open));
+                panelEvent?.Raise(new MenuPanelCommand(MenuPanelAction.Open, onComplete: () => loadingPanelEvent?.Raise(new MenuPanelCommand(MenuPanelAction.Close))));
             }
 
             void CloseMenu()
@@ -66,10 +98,26 @@ namespace PanicKitchen.Menu.Runtime
                     CloseMenu();
             }
 
-            if (friendPanel != null && friendPanel.GetComponent<FriendUIController>()?.IsOpen == true && friendPanelEvent != null)
-                friendPanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Close, onComplete: CloseJoin));
+            void CloseFriend()
+            {
+                if (friendPanel != null && friendPanel.GetComponent<FriendPanelUIController>()?.IsOpen == true && friendPanelEvent != null)
+                    friendPanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Close, onComplete: CloseJoin));
+                else
+                    CloseJoin();
+            }
+
+            void CloseInvite()
+            {
+                if (invitePanel != null && invitePanel.activeSelf && invitePanelEvent != null)
+                    invitePanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Close, onComplete: CloseFriend));
+                else
+                    CloseFriend();
+            }
+
+            if (levelListPanel != null && levelListPanel.activeSelf && levelListPanelEvent != null)
+                levelListPanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Close, onComplete: CloseInvite));
             else
-                CloseJoin();
+                CloseInvite();
         }
 
         private void HandleLobbyExited()
@@ -95,10 +143,18 @@ namespace PanicKitchen.Menu.Runtime
                     CloseLobby();
             }
 
+            void CloseFriend()
+            {
+                if (friendPanel != null && friendPanel.GetComponent<FriendPanelUIController>()?.IsOpen == true && friendPanelEvent != null)
+                    friendPanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Close, onComplete: CloseInvite));
+                else
+                    CloseInvite();
+            }
+
             if (levelListPanel != null && levelListPanel.activeSelf && levelListPanelEvent != null)
-                levelListPanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Close, onComplete: CloseInvite));
+                levelListPanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Close, onComplete: CloseFriend));
             else
-                CloseInvite();
+                CloseFriend();
         }
 
         private void HandlePanelCommand(MenuPanelCommand command)
@@ -114,6 +170,7 @@ namespace PanicKitchen.Menu.Runtime
             {
                 view.Show();
                 if (lobbyController != null) lobbyController.enabled = true;
+                command.onComplete?.Invoke();
             }
             else
             {

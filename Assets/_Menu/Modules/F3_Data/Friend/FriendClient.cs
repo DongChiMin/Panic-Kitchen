@@ -45,12 +45,12 @@ namespace PanicKitchen.Menu.Data
     {
         private static string FriendUrl => $"{ApiConfig.BaseApiUrl}/friend";
 
-        public static async Task<List<PlayerSearchResultDto>> GetFriendsAsync() =>
-            await GetListAsync(FriendUrl, raw =>
+        public static async Task<List<PlayerSearchResultDto>> GetFriendsAsync(string query = "") =>
+            await GetListAsync(SearchUrl(FriendUrl, query), raw =>
                 JsonUtility.FromJson<PlayerSearchResultListDto>($"{{\"Players\":{raw}}}")?.Players ?? new List<PlayerSearchResultDto>());
 
         public static async Task<List<PlayerSearchResultDto>> SearchPlayersAsync(string query) =>
-            await GetListAsync($"{FriendUrl}/search?name={UnityWebRequest.EscapeURL(query ?? string.Empty)}", raw =>
+            await GetListAsync(SearchUrl($"{FriendUrl}/search", query), raw =>
                 JsonUtility.FromJson<PlayerSearchResultListDto>($"{{\"Players\":{raw}}}")?.Players ?? new List<PlayerSearchResultDto>());
 
         public static async Task<bool> SendFriendRequestAsync(string targetUserId) =>
@@ -59,9 +59,12 @@ namespace PanicKitchen.Menu.Data
         public static async Task<bool> RemoveFriendAsync(string targetUserId) =>
             await SendActionAsync(() => UnityWebRequest.Delete($"{FriendUrl}/{targetUserId}"), "RemoveFriend");
 
-        public static async Task<List<FriendRequestDto>> GetFriendRequestsAsync() =>
-            await GetListAsync($"{FriendUrl}/request", raw =>
+        public static async Task<List<FriendRequestDto>> GetFriendRequestsAsync(string query = "") =>
+            await GetListAsync(SearchUrl($"{FriendUrl}/request", query), raw =>
                 JsonUtility.FromJson<FriendRequestListDto>($"{{\"Requests\":{raw}}}")?.Requests ?? new List<FriendRequestDto>());
+
+        private static string SearchUrl(string url, string query) =>
+            string.IsNullOrWhiteSpace(query) ? url : $"{url}?name={UnityWebRequest.EscapeURL(query.Trim())}";
 
         public static async Task<bool> AcceptFriendRequestAsync(string requestId) =>
             await SendActionAsync(() => JsonRequest($"{FriendUrl}/request/{requestId}/accept", "POST"), "AcceptFriendRequest");

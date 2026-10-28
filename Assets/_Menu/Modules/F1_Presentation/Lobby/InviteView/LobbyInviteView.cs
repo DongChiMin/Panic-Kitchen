@@ -29,6 +29,14 @@ namespace PanicKitchen.Menu.Presentation
         public Button Btn_Search => btn_Search;
         public Button Btn_Exit => btn_Exit;
 
+        public void UseFriendWidget(FriendWidgetView widget)
+        {
+            if (widget == null) return;
+            content = widget.Content;
+            if_Search = widget.SearchField;
+            btn_Search = widget.SearchButton;
+        }
+
         private void Awake()
         {
             if (content == null)
