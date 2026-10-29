@@ -57,6 +57,12 @@ namespace PanicKitchen.Network.Gameplay
             }
             else
             {
+                // Level đã kết thúc thì không cho resume nữa — đang ở màn tổng kết.
+                if (LevelEndController.HasLevelEnded)
+                {
+                    _settingPanelCloseEvent.Raise();
+                    return;
+                }
                 _gameResumeEvent.Raise();
                 _settingPanelCloseEvent.Raise();
             }

@@ -16,6 +16,11 @@ namespace PanicKitchen.Network.Gameplay
         public event Action OnWrongOrderDelivered;
         public event Action<DishSO> OnOrderSpawned;
 
+        /// <summary>Số đơn đã giao đúng trong lượt chơi này (server authority, dùng cho panel tổng kết).</summary>
+        public int CompletedOrderCount => _completedOrders != null ? _completedOrders.Count : 0;
+        /// <summary>Số đơn sinh ra mà chưa kịp giao khi hết giờ (dùng cho panel tổng kết).</summary>
+        public int MissedOrderCount => _currentOrders != null ? _currentOrders.Count : 0;
+
         [SerializeField] private DishDatabaseSO _dishDatabase;
         [SerializeField] private LevelSO _levelData;
         [SerializeField] private float _spawnInterval = 5f;
