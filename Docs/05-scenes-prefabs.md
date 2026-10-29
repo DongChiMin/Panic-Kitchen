@@ -1,0 +1,98 @@
+# 05 — Scene & Prefab Inventory
+
+> Nguồn: đọc YAML scene/prefab + Unity MCP ngày 2026-10-29. Scene đang mở trong editor có thể khác.
+
+## Scenes (3 scene trong build)
+
+| Scene | Path | Vai trò |
+|---|---|---|
+| Bootstrap_Scene | `Assets/_Menu/Scenes/Bootstrap_Scene.unity` | Scene đầu tiên — chứa `Bootstrap` GO (NetworkManager + UnityTransport + BootstrapController), AudioManager (BGM/SFX), GameFlowManager, RoomData, SettingManager, EventSystem |
+| MainMenu_Scene | `Assets/_Menu/Scenes/MainMenu_Scene.unity` | Menu chính — 491 GO: MainMenu/Lobby/JoinLobby/LeaderBoard/LobbyInvite (View+Controller+UIController), Auth panels, CharacterSelect, LevelSelect |
+| Gameplay | `Assets/_Project/Scenes/Gameplay.unity` | Scene chơi — 323 GO, xem chi tiết dưới |
+| SampleScene | `Assets/Scenes/SampleScene.unity` | Template Unity, không dùng |
+
+### Gameplay.unity — nhóm object chính (theo separator comment trong scene)
+
+- `_______________System____________________`: `Gameplay Manager`, `Instance Manager`, `TimerController`, `SettingController`, `PauseController`
+- `_______________NetworkManager_________________________`: `NetworkRoleManager` + `NetworkRolePanel`, `ConnectionController`, `NetworkItemSpawner`, `LocalItemSpawner`, `Btn_StartServer/Host/Client`, `Btn_Select Level`, `Btn_ReturnToMenu` (debug buttons)
+- `_______________Gameplay_____________________________________________`: `DishManager`, `PotManager`, `PlateManager`, `OrderController`, `ScoreController`, `StoveStation`, `HoldPoint`
+- `_______________Environment____________________`: `Plane`, `Main Camera`, `Directional Light`
+- `_______________UI_____________________________________________`: `Canvas_HUD` (LevelTimer, LevelOrder, LevelScore, LevelSummary, Stars, Report...), `Canvas_Panel`, `Canvas_Test`
+
+## Prefab inventory (45 prefab, bỏ vendor)
+
+### _Menu — panels & items
+
+| Prefab | Scripts chính |
+|---|---|
+| `Prefabs/CharacterSelect/CharacterSelectPanel` | CharacterSelectView, CharacterSelectController, LobbyCharacterVisualManager, LobbyCharacterNetworkAdapter |
+| `Prefabs/Items/InviteItem` | InviteItemView + InviteItemController |
+| `Prefabs/Items/PlayerFrameItem` | PlayerFrameItemView + PlayerFrameItemController |
+| `Prefabs/Items/PlayerItem` | PlayerItemView + PlayerItemController |
+| `Prefabs/Items/RequestItem` | RequestItemView + RequestItemController |
+| `Prefabs/Items/TopItem` | TopItemView + TopItemController |
+| `Prefabs/LevelSelect/LevelCard` | LevelCardView |
+| `Prefabs/LevelSelect/LevelSelectPanel` | LevelListView + LevelListController + FadeSlideEffect |
+| `Prefabs/Panel/Auth/LoginView` | LoginView/LoginController/LoginPanelUIController |
+| `Prefabs/Panel/Auth/RegisterView` | RegisterView/RegisterController/RegisterUIController |
+| `Prefabs/Panel/Info/AccountPanel` | Account/ChangePassword/DeleteAccount (View+Controller+UIController) |
+| `Prefabs/Panel/Info/FriendPanel` | Friend/AddFriend/FriendRequest/FriendTab (View+Controller+UIController), StaggeredPanelEffect |
+| `Prefabs/Panel/Info/ProfilePanel` | ProfileView/ProfileController/ProfileUIController |
+| `Prefabs/Panel/System/SettingPanel` | SettingPanel/SettingController/SettingUIController |
+| `Prefabs/Player/Player` | (network prefab đăng ký — bản menu-side, không script riêng) |
+
+### _Project — UI gameplay
+
+| Prefab | Scripts chính |
+|---|---|
+| `F1_Gameplay/Gameplay/UI/Prefab/CookGuide` | CookGuide |
+| `F1_Gameplay/Gameplay/UI/Prefab/OrderItem` | OrderItem |
+| `F1_Gameplay/Gameplay/UI/Script/Report/ReportPanel` | ReportPanelUIView + ReportPanelUIController |
+| `F1_Gameplay/Gameplay/UI/Script/Report/SettingPanel` | SettingUIView + SettingUIController |
+| `F1_Gameplay/UI/Prefab/LevelIntro` | LevelIntroUIView + LevelIntroUIController |
+| `F1_Gameplay/UI/Prefab/PlayerReadyItem` | PlayerReadyItem |
+| `F1_Gameplay/NetworkGameplay/Prefab/NetworkObjectPool` | NetworkObjectPool (pool các network object — trung tâm spawn) |
+
+### _Project — Holdables (đồ cầm)
+
+| Prefab | Scripts chính |
+|---|---|
+| `Ingredient/Prefab/{Cabbage,Carrot,Tomato}` | IngredientItem, IngredientNetworkAdapter, NetworkPoolableObject, FaceCamera |
+| `Ingredient/Prefab/{Cabbage,Carrot,Tomato}_Chopped` | (như trên — bản đã cắt) |
+| `Ingredient/Prefab/Root/Root_Ingredient` | (prefab gốc cho ingredient) |
+| `Plate/Prefab/Plate` | Plate, PlateNetworkAdapter, IngredientCarrierUI, FaceCamera |
+| `Pot/Prefab/Pot` | Pot, PotCookLogic, PotVisual, PotDishDectector, PotNetworkAdapter, PotNetworkPause, IngredientCarrierUI |
+| `Holdables/UI/Prefab/IngredientPlaceholderUI` | (UI placeholder, không script) |
+
+### _Project — Stations (bếp)
+
+| Prefab | Scripts chính |
+|---|---|
+| `ChoppingBoard` | ChoppingBoard + ChoppingBoardNetworkAdapter + ChoppingBoardNetworkPause |
+| `CounterTop` | CounterTop + CounterTopNetworkAdapter |
+| `DeliveryCounter` | DeliveryCounter + DeliveryCounterNetworkAdapter |
+| `IngredientCrate` | IngredientCrate + IngredientCrateNetworkAdapter |
+| `PlateStation` | PlateStation + PlateStationNetworkAdapter + PlateSpawnerNetworkAdapter |
+| `SinkStation` | Sink + SinkNetworkAdapter + SinkNetworkPause + SinkPlateDropper + SinkPlateDropperNetworkAdapter |
+| `TrashCan` | TrashCan + TrashCanNetworkAdapter |
+
+### Khác
+
+| Prefab | Scripts |
+|---|---|
+| `_Project/F3_ItemData/Data/Dish/Prefab/Salad`, `Vegetable Soup` | Dish + LocalPoolableObject |
+| `_Shared/Characters/Prefabs/Chef_Visual`, `Elf_Visual` | (visual nhân vật, không script) |
+| `Assets/Resources/ServerNotificationPanel` | ServerNotificationView/Controller/UIController + PopScaleEffect (load qua Resources) |
+
+## NetworkPrefabs list (`Assets/DefaultNetworkPrefabs.asset`)
+
+18 prefab đăng ký (thứ tự trong file):
+
+1. `_Project/.../Player/Prefab/Player` ← player thật
+2. `Cabbage`, 3. `CounterTop`, 4. `IngredientCrate`, 5. `Tomato`
+6. `ChoppingBoard`, 7. `TrashCan`, 8. `NetworkObjectPool`
+9. `Cabbage_Chopped`, 10. `Tomato_Chopped`, 11. `Carrot`, 12. `Carrot_Chopped`
+13. `Root_Ingredient`, 14. `Plate`, 15. `PlateStation`
+16. `DeliveryCounter`, 17. `_Menu/Prefabs/Player/Player` (bản menu-side), 18. `Pot`
+
+Lưu ý: `StoveStation` (có trong scene Gameplay) **không** nằm trong NetworkPrefabs list — script `StoveStation` + `StoveStationNetworkAdapter` nằm trên scene object.
