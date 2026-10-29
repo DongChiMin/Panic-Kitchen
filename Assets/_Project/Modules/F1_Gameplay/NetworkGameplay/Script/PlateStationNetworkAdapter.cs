@@ -32,14 +32,25 @@ namespace PanicKitchen.Network.Gameplay
 
             _networkId = NetworkObjectId;
 
-            DeliveryCounterNetworkAdapter.Instance.OnPlateDelivered += HandlePlateDelivered;
+            // DeliveryCounter spawn động từ LevelLoader nên có thể đến sau station này.
+            if (DeliveryCounterNetworkAdapter.Instance != null)
+                DeliveryCounterNetworkAdapter.Instance.OnPlateDelivered += HandlePlateDelivered;
+            else
+                DeliveryCounterNetworkAdapter.OnInstanceSpawned += HandleDeliveryCounterSpawned;
         }
 
         public override void OnNetworkDespawn()
         {
             base.OnNetworkDespawn();
 
-            DeliveryCounterNetworkAdapter.Instance.OnPlateDelivered -= HandlePlateDelivered;
+            if (DeliveryCounterNetworkAdapter.Instance != null)
+                DeliveryCounterNetworkAdapter.Instance.OnPlateDelivered -= HandlePlateDelivered;
+            DeliveryCounterNetworkAdapter.OnInstanceSpawned -= HandleDeliveryCounterSpawned;
+        }
+
+        private void HandleDeliveryCounterSpawned(DeliveryCounterNetworkAdapter counter)
+        {
+            counter.OnPlateDelivered += HandlePlateDelivered;
         }
 
         private void HandlePlateDelivered(PlateNetworkAdapter plate)

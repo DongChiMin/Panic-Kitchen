@@ -30,9 +30,14 @@ namespace PanicKitchen.Network.Gameplay
 
         public override void OnNetworkSpawn()
         {
-            DeliveryCounterNetworkAdapter.Instance.OnPlateDelivered += HandlePlateDelivered;
+            // DeliveryCounter spawn động từ LevelLoader nên có thể đến sau manager này.
+            if (DeliveryCounterNetworkAdapter.Instance != null)
+                DeliveryCounterNetworkAdapter.Instance.OnPlateDelivered += HandlePlateDelivered;
+            else
+                DeliveryCounterNetworkAdapter.OnInstanceSpawned += HandleDeliveryCounterSpawned;
+
             _currentOrdersNet.OnListChanged += HandleCurrentOrdersNetChanged;
-        
+
             StartCoroutine(RefreshLateJoiner());
 
             if(IsServer) StartSpawn();
@@ -40,8 +45,15 @@ namespace PanicKitchen.Network.Gameplay
 
         public override void OnNetworkDespawn()
         {
-            DeliveryCounterNetworkAdapter.Instance.OnPlateDelivered -= HandlePlateDelivered;
+            if (DeliveryCounterNetworkAdapter.Instance != null)
+                DeliveryCounterNetworkAdapter.Instance.OnPlateDelivered -= HandlePlateDelivered;
+            DeliveryCounterNetworkAdapter.OnInstanceSpawned -= HandleDeliveryCounterSpawned;
             _currentOrdersNet.OnListChanged -= HandleCurrentOrdersNetChanged;
+        }
+
+        private void HandleDeliveryCounterSpawned(DeliveryCounterNetworkAdapter counter)
+        {
+            counter.OnPlateDelivered += HandlePlateDelivered;
         }
 
         private void Awake()
