@@ -107,6 +107,17 @@ namespace PanicKitchen.Menu.Runtime
             SendLocalPlayerInfo();
         }
 
+        private void Start()
+        {
+            // Quay về từ Gameplay (Return to Room): LobbyData vẫn giữ lobby code nên mở
+            // lại panel ghép trận. Đặt ở Start (không phải OnEnable) để mọi UIController
+            // đã chạy OnEnable đăng ký listener xong — tránh event bị miss.
+            if (LobbyData.Instance != null && !string.IsNullOrEmpty(LobbyData.Instance.LobbyCode))
+            {
+                lobbyPanelEvent?.Raise(new MenuPanelCommand(MenuPanelAction.Open));
+            }
+        }
+
         private void OnDisable()
         {
             if (view != null)

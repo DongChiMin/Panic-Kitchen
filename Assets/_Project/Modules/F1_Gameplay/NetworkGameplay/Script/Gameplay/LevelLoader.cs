@@ -40,8 +40,10 @@ namespace PanicKitchen.Network.Gameplay
             NetworkObject[] networkObjects = _spawnedLayout.GetComponentsInChildren<NetworkObject>(true);
             foreach (NetworkObject netObj in networkObjects)
             {
-                if (!netObj.IsSpawned)
-                    netObj.Spawn(true);
+                if (netObj.IsSpawned) continue;
+                // Log prefab nguồn để đối chiếu nếu client báo "NetworkPrefab could not be found".
+                Debug.Log($"[LevelLoader] Spawn '{netObj.name}' (NetworkObjectId sẽ cấp khi spawn)");
+                netObj.Spawn(true);
             }
         }
 

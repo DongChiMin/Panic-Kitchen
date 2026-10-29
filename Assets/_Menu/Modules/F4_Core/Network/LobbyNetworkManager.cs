@@ -129,6 +129,21 @@ namespace PanicKitchen.Menu.Core
 
         private void HandleSceneLoaded(Scene scene, LoadSceneMode mode)
         {
+            // Quay về từ Gameplay (Return to Room): kết thúc trạng thái "đang vào game"
+            // để lobby UI/flow hoạt động lại như trước lúc start.
+            if (string.Equals(scene.name, "MainMenu_Scene", StringComparison.OrdinalIgnoreCase))
+            {
+                if (_isStarting)
+                {
+                    _isStarting = false;
+                    _sessionInvalid = false;
+                    GameplaySessionData.Clear();
+                    GameplayLevelSelection.Clear();
+                    Debug.Log("[LobbyNetworkManager] Returned to MainMenu from gameplay — lobby state reset.");
+                }
+                return;
+            }
+
             if (!string.Equals(scene.name, "Gameplay", StringComparison.OrdinalIgnoreCase)) return;
 
             Debug.Log("[LobbyNetworkManager] Gameplay scene loaded. Restoring player objects and physics.");

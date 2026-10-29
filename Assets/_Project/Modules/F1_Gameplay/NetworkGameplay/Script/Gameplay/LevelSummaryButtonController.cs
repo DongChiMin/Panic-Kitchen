@@ -1,0 +1,142 @@
+using PanicKitchen.Item;
+using Unity.Netcode;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace PanicKitchen.Network.Gameplay
+{
+    /// <summary>
+    /// Nút bấm trên panel tổng kết cuối level.
+    /// Host thấy 3 nút (Return to Room / Retry / Next Level); client chỉ thấy chữ
+    /// "Waiting for host..." vì mọi quyết định đều do host đưa ra rồi sync scene.
+    /// </summary>
+    public class LevelSummaryButtonController : NetworkBehaviour
+    {
+        [Header("Buttons (host only)")]
+        [SerializeField] private Button _btnReturnToRoom;
+        [SerializeField] private Button _btnRetry;
+        [SerializeField] private Button _btnNextLevel;
+        [Tooltip("GO chứa nhóm nút — ẩn toàn bộ với client.")]
+        [SerializeField] private GameObject _buttonsRoot;
+        [Tooltip("Nút Select Level cũ — bỏ hẳn theo thiết kế mới.")]
+        [SerializeField] private GameObject _btnSelectLevel;
+
+        [Header("Waiting (client only)")]
+        [SerializeField] private GameObject _waitingText;
+
+        [Header("Data")]
+        [SerializeField] private GamePauseEvent _gameResumeEvent;
+        [Tooltip("Thứ tự các level dùng cho Retry/Next Level. Nạp cùng asset trên mọi máy vì là scene reference.")]
+        [SerializeField] private LevelSO[] _levelOrder;
+
+        [Header("Scene Names")]
+        [SerializeField] private string _mainMenuScene = "MainMenu_Scene";
+        [SerializeField] private string _gameplayScene = "Gameplay";
+
+        public override void OnNetworkSpawn()
+        {
+            base.OnNetworkSpawn();
+
+            bool isHost = IsServer;
+
+            if (_buttonsRoot != null) _buttonsRoot.SetActive(isHost);
+            if (_waitingText != null) _waitingText.SetActive(!isHost);
+            if (_btnSelectLevel != null) _btnSelectLevel.SetActive(false);
+
+            if (isHost)
+            {
+                _btnReturnToRoom?.onClick.AddListener(HandleReturnToRoom);
+                _btnRetry?.onClick.AddListener(HandleRetry);
+                _btnNextLevel?.onClick.AddListener(HandleNextLevel);
+
+                // Không còn level kế thì khóa nút Next Level thay vì bấm rồi chẳng xảy ra gì.
+                if (_btnNextLevel != null && FindNextLevel() == null)
+                    _btnNextLevel.interactable = false;
+            }
+        }
+
+        public override void OnNetworkDespawn()
+        {
+            base.OnNetworkDespawn();
+            if (_btnReturnToRoom != null) _btnReturnToRoom.onClick.RemoveListener(HandleReturnToRoom);
+            if (_btnRetry != null) _btnRetry.onClick.RemoveListener(HandleRetry);
+            if (_btnNextLevel != null) _btnNextLevel.onClick.RemoveListener(HandleNextLevel);
+        }
+
+        // ===== Host-only handlers =====
+
+        private void HandleReturnToRoom()
+        {
+            if (!IsServer) return;
+
+            // Bỏ pause (timeScale là global, không tự reset khi đổi scene).
+            _gameResumeEvent.Raise();
+
+            // Netcode SceneManager: host load thì mọi client tự chuyển theo.
+            NetworkManager.SceneManager.LoadScene(_mainMenuScene, UnityEngine.SceneManagement.LoadSceneMode.Single);
+        }
+
+        private void HandleRetry()
+        {
+            if (!IsServer) return;
+
+            _gameResumeEvent.Raise();
+            // GameplayLevelSelection vẫn giữ level hiện tại (static) nên chỉ cần load lại scene.
+            NetworkManager.SceneManager.LoadScene(_gameplayScene, UnityEngine.SceneManagement.LoadSceneMode.Single);
+        }
+
+        private void HandleNextLevel()
+        {
+            if (!IsServer) return;
+
+            LevelSO next = FindNextLevel();
+            if (next == null) return;
+
+            string mapId = !string.IsNullOrWhiteSpace(next.ID) ? next.ID : next.name;
+            if (!GameplayLevelSelection.Prepare(next, mapId)) return;
+
+            // Client phải Prepare đúng level mới trước khi scene event tới
+            // (cùng connection nên ClientRpc luôn được xử lý trước scene load).
+            PrepareLevelClientRpc(mapId);
+
+            _gameResumeEvent.Raise();
+            NetworkManager.SceneManager.LoadScene(_gameplayScene, UnityEngine.SceneManagement.LoadSceneMode.Single);
+        }
+
+        [ClientRpc]
+        private void PrepareLevelClientRpc(string mapId)
+        {
+            // Host đã Prepare riêng ở HandleNextLevel.
+            if (IsServer) return;
+
+            foreach (LevelSO level in _levelOrder)
+            {
+                if (level == null) continue;
+                if (GameplayLevelSelection.Prepare(level, mapId)) return;
+            }
+            Debug.LogWarning($"[LevelSummaryButton] Client không tìm thấy level '{mapId}' trong _levelOrder.");
+        }
+
+        private LevelSO FindNextLevel()
+        {
+            string currentId = DongChiMin.Shared.GameplaySessionData.SelectedLevelName;
+            bool foundCurrent = false;
+            foreach (LevelSO level in _levelOrder)
+            {
+                if (level == null) continue;
+                if (!foundCurrent)
+                {
+                    string id = !string.IsNullOrWhiteSpace(level.ID) ? level.ID : level.name;
+                    if (string.Equals(id, currentId, System.StringComparison.OrdinalIgnoreCase) ||
+                        string.Equals(level.name, currentId, System.StringComparison.OrdinalIgnoreCase))
+                    {
+                        foundCurrent = true;
+                    }
+                    continue;
+                }
+                return level; // Level đầu tiên sau level hiện tại trong thứ tự đã serialize.
+            }
+            return null;
+        }
+    }
+}

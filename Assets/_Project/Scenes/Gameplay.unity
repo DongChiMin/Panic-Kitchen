@@ -3412,6 +3412,142 @@ Transform:
   - {fileID: 104665293}
   m_Father: {fileID: 238822355}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1082949000
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1082949001}
+  - component: {fileID: 1082949003}
+  - component: {fileID: 1082949002}
+  m_Layer: 0
+  m_Name: WaitingForHost
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 0
+--- !u!224 &1082949001
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1082949000}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1329637627}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0.5, y: 0}
+  m_AnchorMax: {x: 0.5, y: 0}
+  m_AnchoredPosition: {x: 0, y: 60}
+  m_SizeDelta: {x: 600, y: 60}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &1082949002
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1082949000}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  m_Material: {fileID: 0}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_RaycastTarget: 1
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  m_text: Waiting for host...
+  m_isRightToLeft: 0
+  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_fontSharedMaterials: []
+  m_fontMaterial: {fileID: 0}
+  m_fontMaterials: []
+  m_fontColor32:
+    serializedVersion: 2
+    rgba: 4294967295
+  m_fontColor: {r: 1, g: 0.85, b: 0.4, a: 1}
+  m_enableVertexGradient: 0
+  m_colorMode: 3
+  m_fontColorGradient:
+    topLeft: {r: 1, g: 1, b: 1, a: 1}
+    topRight: {r: 1, g: 1, b: 1, a: 1}
+    bottomLeft: {r: 1, g: 1, b: 1, a: 1}
+    bottomRight: {r: 1, g: 1, b: 1, a: 1}
+  m_fontColorGradientPreset: {fileID: 0}
+  m_spriteAsset: {fileID: 0}
+  m_tintAllSprites: 0
+  m_StyleSheet: {fileID: 0}
+  m_TextStyleHashCode: 0
+  m_overrideHtmlColors: 0
+  m_faceColor:
+    serializedVersion: 2
+    rgba: 4294967295
+  m_fontSize: 36
+  m_fontSizeBase: 36
+  m_fontWeight: 400
+  m_enableAutoSizing: 0
+  m_fontSizeMin: 18
+  m_fontSizeMax: 72
+  m_fontStyle: 0
+  m_HorizontalAlignment: 2
+  m_VerticalAlignment: 512
+  m_textAlignment: 65535
+  m_characterSpacing: 0
+  m_wordSpacing: 0
+  m_lineSpacing: 0
+  m_lineSpacingMax: 0
+  m_paragraphSpacing: 0
+  m_charWidthMaxAdj: 0
+  m_TextWrappingMode: 1
+  m_wordWrappingRatios: 0.4
+  m_overflowMode: 0
+  m_linkedTextComponent: {fileID: 0}
+  parentLinkedComponent: {fileID: 0}
+  m_enableKerning: 0
+  m_ActiveFontFeatures: 6e72656b
+  m_enableExtraPadding: 0
+  checkPaddingRequired: 0
+  m_isRichText: 1
+  m_EmojiFallbackSupport: 1
+  m_parseCtrlCharacters: 1
+  m_isOrthographic: 1
+  m_isCullingEnabled: 0
+  m_horizontalMapping: 0
+  m_verticalMapping: 0
+  m_uvLineOffset: 0
+  m_geometrySortingOrder: 0
+  m_IsTextObjectScaleStatic: 0
+  m_VertexBufferAutoSizeReduction: 0
+  m_useMaxVisibleDescender: 1
+  m_pageToDisplay: 1
+  m_margin: {x: 0, y: 0, z: 0, w: 0}
+  m_isUsingLegacyAnimationComponent: 0
+  m_isVolumetricText: 0
+  m_hasFontAssetChanged: 0
+  m_baseMaterial: {fileID: 0}
+  m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
+--- !u!222 &1082949003
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1082949000}
+  m_CullTransparentMesh: 1
 --- !u!1 &1083404036
 GameObject:
   m_ObjectHideFlags: 0
@@ -4122,6 +4258,7 @@ RectTransform:
   - {fileID: 1016128150}
   - {fileID: 159065707}
   - {fileID: 1945718375}
+  - {fileID: 1082949001}
   m_Father: {fileID: 2100499740}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
@@ -7597,7 +7734,6 @@ MonoBehaviour:
   - {fileID: 1409681794}
   - {fileID: 747526053}
   - {fileID: 1981485219}
-  _lockedStarAlpha: 0.3
   _backgroundFadeDuration: 0.35
   _rowAppearDuration: 0.3
   _rowInterval: 0.35
@@ -7607,6 +7743,7 @@ MonoBehaviour:
   _starBurstScale: 1.5
   _starBurstDuration: 0.35
   _starInterval: 0.3
+  _lockedStarAlpha: 0.3
 --- !u!114 &2100499742
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -7624,6 +7761,7 @@ MonoBehaviour:
   _onSummaryReady: {fileID: 11400000, guid: 9dfd6299501911248b53be117a7385fb, type: 2}
   _view: {fileID: 2100499741}
   _timesUpDuration: 2.5
+  _debugTotalScore: 250
 --- !u!1 &2105423412
 GameObject:
   m_ObjectHideFlags: 0
@@ -7669,6 +7807,7 @@ GameObject:
   - component: {fileID: 2107726883}
   - component: {fileID: 2107726885}
   - component: {fileID: 2107726884}
+  - component: {fileID: 2107726886}
   m_Layer: 0
   m_Name: LevelSummaryController
   m_TagString: Untagged
@@ -7730,6 +7869,31 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   ShowTopMostFoldoutHeaderGroup: 1
   _onSummaryReady: {fileID: 11400000, guid: 9dfd6299501911248b53be117a7385fb, type: 2}
+--- !u!114 &2107726886
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2107726882}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e9d87194b64a70e4fa9116ce411ba379, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  ShowTopMostFoldoutHeaderGroup: 1
+  _btnReturnToRoom: {fileID: 1626077504}
+  _btnRetry: {fileID: 1536941985}
+  _btnNextLevel: {fileID: 844227311}
+  _buttonsRoot: {fileID: 1945718374}
+  _btnSelectLevel: {fileID: 1644661272}
+  _waitingText: {fileID: 1082949000}
+  _gameResumeEvent: {fileID: 11400000, guid: f9d5a1f038c70934290bb1b043f59beb, type: 2}
+  _levelOrder:
+  - {fileID: 11400000, guid: 1293cffabe66d784c978a2db2b284d4a, type: 2}
+  - {fileID: 11400000, guid: 5d5e4c6a9cf64e8e9a48de5b5dbf5c1a, type: 2}
+  _mainMenuScene: MainMenu_Scene
+  _gameplayScene: Gameplay
 --- !u!1 &2114316454
 GameObject:
   m_ObjectHideFlags: 0
