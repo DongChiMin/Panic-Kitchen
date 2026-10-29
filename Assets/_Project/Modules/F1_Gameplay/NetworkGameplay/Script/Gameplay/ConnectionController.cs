@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using PanicKitchen.Data;
 using Unity.Netcode;
@@ -11,34 +12,70 @@ namespace PanicKitchen.Network.Gameplay
         [SerializeField] private ClientListEvent _onReadyClientListChanged;
         [SerializeField] private ClientEvent _onClientReady;
         [SerializeField] private LevelIntroEvent _onAllClientReady;
+        [SerializeField] private LevelIntroEvent _onStartLevelIntro;
+        [SerializeField] private GamePauseEvent _gamePauseEvent;
 
         NetworkList<ulong> _clientIds = new NetworkList<ulong>(writePerm: NetworkVariableWritePermission.Server);
         NetworkList<ulong> _readyClientIds = new NetworkList<ulong>(writePerm: NetworkVariableWritePermission.Server);
 
+        private Coroutine _introRoutine;
+        private bool _allReadyAnnounced;
+
         public override void OnNetworkSpawn()
         {
-            NetworkManager.Singleton.OnClientConnectedCallback += OnClientConnected;
             NetworkManager.Singleton.OnClientDisconnectCallback += OnClientDisconnected;
             _clientIds.OnListChanged += HandleClientListChanged;
             _readyClientIds.OnListChanged += HandleReadyClientListChanged;
             _onClientReady.Register(HandleClientReady);
+
+            // Mọi người đã connect từ thời lobby nên OnClientConnectedCallback không fire lại
+            // khi scene Gameplay spawn object này → mỗi peer tự report khi vào scene:
+            // host add trực tiếp, client báo về server qua ServerRpc (id lấy từ sender thật).
+            if (IsServer)
+            {
+                if (!_clientIds.Contains(NetworkManager.LocalClientId))
+                    _clientIds.Add(NetworkManager.LocalClientId);
+            }
+            else
+            {
+                ReportSceneLoadedServerRpc();
+            }
+
+            // Đợi 1 frame cho các panel UI trong scene đăng ký listener xong (OnEnable) rồi mới mở intro.
+            _introRoutine = StartCoroutine(RaiseLevelIntroNextFrame());
         }
 
         public override void OnNetworkDespawn()
         {
+            if (_introRoutine != null)
+            {
+                StopCoroutine(_introRoutine);
+                _introRoutine = null;
+            }
+
             if (NetworkManager.Singleton == null) return;
-            NetworkManager.Singleton.OnClientConnectedCallback -= OnClientConnected;
             NetworkManager.Singleton.OnClientDisconnectCallback -= OnClientDisconnected;
             _clientIds.OnListChanged -= HandleClientListChanged;
             _readyClientIds.OnListChanged -= HandleReadyClientListChanged;
             _onClientReady.Unregister(HandleClientReady);
         }
 
-        void OnClientConnected(ulong clientId)
+        private IEnumerator RaiseLevelIntroNextFrame()
         {
-            if(!IsServer) return;
+            yield return null;
+            _onStartLevelIntro.Raise();
+            _gamePauseEvent.Raise();
+        }
 
-            _clientIds.Add(clientId);
+        [ServerRpc(RequireOwnership = false)]
+        private void ReportSceneLoadedServerRpc(ServerRpcParams rpcParams = default)
+        {
+            ulong senderId = rpcParams.Receive.SenderClientId; // ID thật của người gọi, không thể giả mạo
+            if (!_clientIds.Contains(senderId))
+                _clientIds.Add(senderId);
+
+            // Client có thể report sau khi người khác đã ready → re-check all-ready.
+            CheckAllClientReady();
         }
 
         void OnClientDisconnected(ulong clientId)
@@ -46,6 +83,9 @@ namespace PanicKitchen.Network.Gameplay
             if(!IsServer) return;
 
             _clientIds.Remove(clientId);
+            // Gỡ khỏi list ready để count không bị kẹt khi có người rớt kết nối giữa chừng.
+            _readyClientIds.Remove(clientId);
+            CheckAllClientReady();
         }
 
         private void HandleClientListChanged(NetworkListEvent<ulong> changeEvent)
@@ -81,8 +121,18 @@ namespace PanicKitchen.Network.Gameplay
             if (!_readyClientIds.Contains(senderId))
                 _readyClientIds.Add(senderId);
 
-            if (_readyClientIds.Count == _clientIds.Count)
+            CheckAllClientReady();
+        }
+
+        private void CheckAllClientReady()
+        {
+            // Chỉ kết luận all-ready khi mọi client thật sự connect (ConnectedClients) đã report
+            // vào scene. Nếu host ready sớm trong lúc client chưa load xong scene thì count chưa khớp,
+            // event sẽ được re-check khi client report muộn (ReportSceneLoadedServerRpc).
+            if (!IsServer || _allReadyAnnounced) return;
+            if (_clientIds.Count == NetworkManager.ConnectedClients.Count && _readyClientIds.Count == _clientIds.Count)
             {
+                _allReadyAnnounced = true;
                 HandleAllClientReadyClientRpc();
             }
         }
