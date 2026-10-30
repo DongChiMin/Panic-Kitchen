@@ -119,6 +119,7 @@ public sealed class LobbyInviteService : ILobbyInviteService
         InviteId = invite.Id.ToString(),
         SenderId = invite.SenderId,
         SenderName = invite.Sender?.FullName ?? invite.Sender?.Email.Split('@')[0] ?? "Player",
+        SenderAvatarUrl = invite.Sender?.AvatarUrl ?? string.Empty,
         LobbyCode = invite.LobbyId,
         StatusLobby = lobby.Status.ToString(),
         CurrentMembers = lobby.Members.Count,

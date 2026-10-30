@@ -10,12 +10,15 @@ namespace PanicKitchen.Menu.Runtime
     public class InviteItemController : MonoBehaviour
     {
         [SerializeField] private InviteItemView view;
+        [SerializeField] private MenuPanelEvent profilePanelEvent;
         private Coroutine _timeLifeRoutine;
+        private ItemAvatarLoader _avatarLoader;
 
         public InviteItemView View => view;
 
         public event Action<InviteItemView> OnAcceptClicked;
         public event Action<InviteItemView> OnRejectClicked;
+        public event Action<InviteItemView> OnAvatarClicked;
 
         private void Awake()
         {
@@ -29,6 +32,8 @@ namespace PanicKitchen.Menu.Runtime
 
             if (view.Btn_Accept != null) view.Btn_Accept.onClick.AddListener(HandleAcceptClick);
             if (view.Btn_Reject != null) view.Btn_Reject.onClick.AddListener(HandleRejectClick);
+            if (view.Btn_Avatar != null) view.Btn_Avatar.onClick.AddListener(HandleAvatarClick);
+            if (view.Data != null) LoadAvatar(view.Data.SenderAvatarUrl);
             StartLifetimeIfReady();
         }
 
@@ -39,10 +44,12 @@ namespace PanicKitchen.Menu.Runtime
                 StopCoroutine(_timeLifeRoutine);
                 _timeLifeRoutine = null;
             }
+            _avatarLoader?.Cancel();
             if (view == null) return;
 
             if (view.Btn_Accept != null) view.Btn_Accept.onClick.RemoveListener(HandleAcceptClick);
             if (view.Btn_Reject != null) view.Btn_Reject.onClick.RemoveListener(HandleRejectClick);
+            if (view.Btn_Avatar != null) view.Btn_Avatar.onClick.RemoveListener(HandleAvatarClick);
         }
 
         public void Setup(LobbyInviteDto data)
@@ -50,6 +57,7 @@ namespace PanicKitchen.Menu.Runtime
             if (view == null) view = GetComponent<InviteItemView>();
             if (view == null) return;
             view.Bind(data);
+            LoadAvatar(data?.SenderAvatarUrl);
             if (_timeLifeRoutine != null) StopCoroutine(_timeLifeRoutine);
             _timeLifeRoutine = null;
             StartLifetimeIfReady();
@@ -106,6 +114,23 @@ namespace PanicKitchen.Menu.Runtime
 
             _ = LobbyInviteData.Instance.RejectAsync(view.Data.InviteId);
             OnRejectClicked?.Invoke(view);
+        }
+
+        private void LoadAvatar(string url)
+        {
+            if (view?.Btn_Avatar == null) return;
+            _avatarLoader ??= new ItemAvatarLoader(view.Btn_Avatar.image);
+            _avatarLoader.Load(url);
+        }
+
+        private void HandleAvatarClick()
+        {
+            if (view?.Data == null || string.IsNullOrEmpty(view.Data.SenderId) || profilePanelEvent == null)
+                return;
+
+            profilePanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Open,
+                targetUserId: view.Data.SenderId));
+            OnAvatarClicked?.Invoke(view);
         }
 
         private System.Collections.IEnumerator RunTimeLife()

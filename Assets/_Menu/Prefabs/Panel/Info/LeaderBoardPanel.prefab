@@ -448,19 +448,19 @@ RectTransform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 531713288521173411}
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1546378465617499521}
   - {fileID: 2296811306671665111}
-  m_Father: {fileID: 3517774046133974658}
+  m_Father: {fileID: 8473718100748745377}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 300, y: -50}
-  m_SizeDelta: {x: -800, y: -500}
+  m_AnchoredPosition: {x: 0, y: 10}
+  m_SizeDelta: {x: -40, y: -220}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &2762004613048810551
 CanvasRenderer:
@@ -1221,6 +1221,8 @@ GameObject:
   - component: {fileID: 3508087898781933086}
   - component: {fileID: 8571751156278636260}
   - component: {fileID: 4374304746752655835}
+  - component: {fileID: 7578318301661686676}
+  - component: {fileID: 901462729079801062}
   m_Layer: 5
   m_Name: MyRankItem
   m_TagString: Untagged
@@ -1245,7 +1247,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 0}
   m_AnchoredPosition: {x: 300, y: 150}
-  m_SizeDelta: {x: -800, y: 100}
+  m_SizeDelta: {x: -800, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &8571751156278636260
 CanvasRenderer:
@@ -1285,6 +1287,46 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &7578318301661686676
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2901780281400057165}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 30649d3a9faa99c48a7b1166b86bf2a0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  m_Padding:
+    m_Left: 0
+    m_Right: 0
+    m_Top: 0
+    m_Bottom: 0
+  m_ChildAlignment: 4
+  m_Spacing: 0
+  m_ChildForceExpandWidth: 1
+  m_ChildForceExpandHeight: 1
+  m_ChildControlWidth: 0
+  m_ChildControlHeight: 0
+  m_ChildScaleWidth: 0
+  m_ChildScaleHeight: 0
+  m_ReverseArrangement: 0
+--- !u!114 &901462729079801062
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2901780281400057165}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3245ec927659c4140ac4f8d17403cc18, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  m_HorizontalFit: 0
+  m_VerticalFit: 0
 --- !u!1 &3000490561917628302
 GameObject:
   m_ObjectHideFlags: 0
@@ -1470,6 +1512,7 @@ RectTransform:
   - {fileID: 2663939572967025825}
   - {fileID: 4705099699397824520}
   - {fileID: 1238125126740643381}
+  - {fileID: 2129432418686961051}
   m_Father: {fileID: 3517774046133974658}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
@@ -1524,6 +1567,8 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 3374526496110085267}
+  - component: {fileID: 6763042581019903333}
+  - component: {fileID: 1763067794453456444}
   m_Layer: 5
   m_Name: Content
   m_TagString: Untagged
@@ -1547,9 +1592,49 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 0, y: -0.000022243752}
-  m_SizeDelta: {x: 0, y: 300}
+  m_AnchoredPosition: {x: 0, y: 0.0000076293945}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0, y: 1}
+--- !u!114 &6763042581019903333
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4556672252547998397}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 59f8146938fff824cb5fd77236b75775, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  m_Padding:
+    m_Left: 0
+    m_Right: 0
+    m_Top: 0
+    m_Bottom: 0
+  m_ChildAlignment: 1
+  m_Spacing: 0
+  m_ChildForceExpandWidth: 1
+  m_ChildForceExpandHeight: 0
+  m_ChildControlWidth: 0
+  m_ChildControlHeight: 0
+  m_ChildScaleWidth: 0
+  m_ChildScaleHeight: 0
+  m_ReverseArrangement: 0
+--- !u!114 &1763067794453456444
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4556672252547998397}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3245ec927659c4140ac4f8d17403cc18, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  m_HorizontalFit: 0
+  m_VerticalFit: 2
 --- !u!1 &5214911248024059455
 GameObject:
   m_ObjectHideFlags: 0
@@ -1683,6 +1768,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   view: {fileID: 9174865284715608593}
   leaderboardPanelEvent: {fileID: 11400000, guid: 86ebd2d8470746ed920a8d01c3e606c8, type: 2}
+  profilePanelEvent: {fileID: 11400000, guid: ca0ab2acc0ff4c37a40138d450f859bf, type: 2}
   backButton: {fileID: 4679381032740715593}
   TOP: 10
 --- !u!222 &2665153898649437920
@@ -1742,8 +1828,10 @@ MonoBehaviour:
   _backgroundCanvas: {fileID: 0}
   backgroundImage: {fileID: 8916147067975710129}
   exitButton: {fileID: 0}
-  entryParent: {fileID: 0}
+  entryParent: {fileID: 3374526496110085267}
   entryPrefab: {fileID: 8954979851651506071, guid: 40cba9fa227afb64a92940a3cca60f7e, type: 3}
+  myRankItem: {fileID: 3508087898781933086}
+  topGroup: {fileID: 7170086954741986064}
   backBtn: {fileID: 4679381032740715593}
 --- !u!114 &3606912163549053133
 MonoBehaviour:
@@ -2341,7 +2429,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!224 &6359625816940063756
 RectTransform:
   m_ObjectHideFlags: 0
@@ -3276,7 +3364,6 @@ RectTransform:
   - {fileID: 216551111283159911}
   - {fileID: 4279604681175257068}
   - {fileID: 8473718100748745377}
-  - {fileID: 2129432418686961051}
   - {fileID: 3508087898781933086}
   - {fileID: 7170086954741986064}
   m_Father: {fileID: 7278090633061583674}

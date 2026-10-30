@@ -4,6 +4,7 @@ using GameBackend.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using System.Security.Claims;
 
 namespace GameBackend.API.Controllers;
 
@@ -58,5 +59,34 @@ public class LeaderboardController : ControllerBase
         }
 
         return Ok(result);
+    }
+
+    [HttpGet("me")]
+    public async Task<ActionResult<TopPlayerDto>> GetMyRank()
+    {
+        if (!Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
+            return Unauthorized();
+
+        var players = await _context.Users.AsNoTracking()
+            .Where(user => user.IsActive)
+            .OrderByDescending(user => user.TotalStars)
+            .ThenByDescending(user => user.MaxStage)
+            .ThenBy(user => (user.FullName ?? user.Email).ToLower())
+            .ThenBy(user => user.Id)
+            .Select(user => new { user.Id, user.FullName, user.Email, user.AvatarUrl, user.MaxStage, user.TotalStars })
+            .ToListAsync();
+
+        int index = players.FindIndex(player => player.Id == userId);
+        if (index < 0) return NotFound();
+        var me = players[index];
+        return Ok(new TopPlayerDto
+        {
+            Rank = index + 1,
+            UserId = me.Id,
+            FullName = me.FullName ?? me.Email.Split('@')[0],
+            AvatarUrl = me.AvatarUrl ?? string.Empty,
+            MaxStage = me.MaxStage,
+            TotalStars = me.TotalStars
+        });
     }
 }

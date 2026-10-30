@@ -31,6 +31,7 @@ namespace PanicKitchen.Menu.Data
         {
             public static string Base => $"{BaseApiUrl}/leaderboard";
             public static string Top(int count) => $"{Base}/{count}";
+            public static string MyRank => $"{Base}/me";
         }
 
         public static class Account

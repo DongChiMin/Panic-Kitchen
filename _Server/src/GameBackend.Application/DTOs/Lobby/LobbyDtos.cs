@@ -53,6 +53,7 @@ public class LobbyInviteDto
     public string InviteId { get; set; } = Guid.NewGuid().ToString();
     public Guid SenderId { get; set; }
     public string SenderName { get; set; } = string.Empty;
+    public string SenderAvatarUrl { get; set; } = string.Empty;
     public string LobbyCode { get; set; } = string.Empty;
     public string StatusLobby { get; set; } = "Pending";
     public int CurrentMembers { get; set; }

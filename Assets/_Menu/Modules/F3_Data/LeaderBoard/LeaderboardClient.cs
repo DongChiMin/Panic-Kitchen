@@ -8,6 +8,19 @@ namespace PanicKitchen.Menu.Data
 {
     public static class LeaderboardClient
     {
+        public static async Task<TopPlayerDTO> GetMyRankAsync()
+        {
+            try
+            {
+                return await ApiHttpClient.SendJsonAsync<TopPlayerDTO>(() => UnityWebRequest.Get(ApiConfig.Leaderboard.MyRank));
+            }
+            catch (Exception ex)
+            {
+                Debug.LogError($"[LeaderboardClient] GetMyRank failed: {ex.Message}");
+                return null;
+            }
+        }
+
         public static async Task<List<TopPlayerDTO>> GetTopPlayersAsync(int count)
         {
             if (count <= 0) return new List<TopPlayerDTO>();

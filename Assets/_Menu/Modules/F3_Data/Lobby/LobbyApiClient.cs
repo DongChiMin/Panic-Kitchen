@@ -37,6 +37,7 @@ namespace PanicKitchen.Menu.Data
         public string InviteId;
         public string SenderId;
         public string SenderName;
+        public string SenderAvatarUrl;
         public string LobbyCode;
         public string StatusLobby;
         public int CurrentMembers;

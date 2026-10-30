@@ -10,21 +10,21 @@ namespace PanicKitchen.Menu.Presentation
         [Header("Texts")]
         [SerializeField] private TMP_Text txt_playerName;
         [SerializeField] private TMP_Text txt_lobbyId;
-        [SerializeField] private TMP_Text txt_status;
         [SerializeField] private TMP_Text txt_memberCount;
         [SerializeField] private Image timeLifeBar;
 
         [Header("Buttons")]
         [SerializeField] private Button btn_accept;
         [SerializeField] private Button btn_reject;
+        [SerializeField] private Button btn_avatar;
 
         public LobbyInviteDto Data { get; private set; }
 
         public Button Btn_Accept => btn_accept;
         public Button Btn_Reject => btn_reject;
+        public Button Btn_Avatar => btn_avatar;
         public TMP_Text TXT_PlayerName => txt_playerName;
         public TMP_Text TXT_LobbyId => txt_lobbyId;
-        public TMP_Text TXT_Status => txt_status;
         public TMP_Text TXT_MemberCount => txt_memberCount;
         public Image TimeLifeBar => timeLifeBar;
 
@@ -36,16 +36,16 @@ namespace PanicKitchen.Menu.Presentation
         public void AutoFindReferences()
         {
             if (txt_playerName == null)
-                txt_playerName = transform.Find("PlayerName")?.GetComponent<TMP_Text>();
+                txt_playerName = transform.Find("Item/PlayerName")?.GetComponent<TMP_Text>();
 
             if (txt_lobbyId == null)
-                txt_lobbyId = transform.Find("LobbyID")?.GetComponent<TMP_Text>();
-
-            if (txt_status == null)
-                txt_status = transform.Find("Status")?.GetComponent<TMP_Text>();
+                txt_lobbyId = transform.Find("Item/LobbyID/IDText")?.GetComponent<TMP_Text>();
 
             if (txt_memberCount == null)
-                txt_memberCount = transform.Find("MemberCount")?.GetComponent<TMP_Text>();
+                txt_memberCount = transform.Find("Item/MemberCount")?.GetComponent<TMP_Text>();
+
+            if (btn_avatar == null)
+                btn_avatar = transform.Find("Item/Avatar")?.GetComponent<Button>();
 
             if (timeLifeBar == null)
             {
@@ -81,12 +81,6 @@ namespace PanicKitchen.Menu.Presentation
 
             if (txt_lobbyId != null)
                 txt_lobbyId.text = $"ID: {data.LobbyCode}";
-
-            if (txt_status != null)
-            {
-                txt_status.text = !string.IsNullOrEmpty(data.StatusLobby) ? data.StatusLobby : "Pending";
-                txt_status.color = Color.red;
-            }
 
             if (txt_memberCount != null)
             {

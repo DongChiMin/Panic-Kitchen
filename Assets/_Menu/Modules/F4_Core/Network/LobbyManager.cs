@@ -1,7 +1,9 @@
 using System;
 using System.Collections;
 using System.IO;
+using System.Text;
 using System.Threading.Tasks;
+using Newtonsoft.Json.Linq;
 using Unity.Netcode;
 using Unity.Netcode.Transports.UTP;
 using Unity.Networking.Transport.Relay;
@@ -64,12 +66,10 @@ namespace PanicKitchen.Menu.Core
 
         private Task EnsureUgsAsync()
         {
-            // IsSignedIn can stay true after the access token has expired. Relay needs a
-            // currently authorized token, so always validate authorization before reuse.
-            if (_ugsReady && AuthenticationService.Instance != null && AuthenticationService.Instance.IsAuthorized)
+            if (_ugsReady && HasUsableUgsToken())
                 return Task.CompletedTask;
 
-            if (_ugsInitTask != null && !_ugsInitTask.IsFaulted && !_ugsInitTask.IsCanceled)
+            if (_ugsInitTask != null && !_ugsInitTask.IsCompleted)
                 return _ugsInitTask;
 
             _ugsInitTask = DoEnsureUgsAsync();
@@ -112,6 +112,9 @@ namespace PanicKitchen.Menu.Core
                 if (AuthenticationService.Instance == null)
                     throw new Exception("Unity Authentication is unavailable after Unity Services initialization.");
 
+                if (AuthenticationService.Instance.IsSignedIn && !HasUsableUgsToken())
+                    AuthenticationService.Instance.SignOut();
+
                 if (!AuthenticationService.Instance.IsAuthorized)
                 {
                     // SignInAnonymouslyAsync resumes the cached UGS session when its access
@@ -119,7 +122,7 @@ namespace PanicKitchen.Menu.Core
                     await AuthenticationService.Instance.SignInAnonymouslyAsync();
                 }
 
-                if (AuthenticationService.Instance.IsAuthorized)
+                if (HasUsableUgsToken())
                 {
                     Debug.Log($"[LobbyManager] UGS Ready. PlayerId: {AuthenticationService.Instance.PlayerId}, Profile: {AuthenticationService.Instance.Profile}");
                     _ugsReady = true;
@@ -135,6 +138,29 @@ namespace PanicKitchen.Menu.Core
                 _ugsReady = false;
                 Debug.LogError($"[LobbyManager] EnsureUgsAsync failed: {ex.Message}");
                 throw;
+            }
+        }
+
+        private static bool HasUsableUgsToken()
+        {
+            var auth = AuthenticationService.Instance;
+            if (auth == null || !auth.IsAuthorized || string.IsNullOrEmpty(auth.AccessToken))
+                return false;
+
+            try
+            {
+                string[] parts = auth.AccessToken.Split('.');
+                if (parts.Length != 3) return false;
+                string payload = parts[1].Replace('-', '+').Replace('_', '/');
+                payload = payload.PadRight((payload.Length + 3) / 4 * 4, '=');
+                var claims = JObject.Parse(Encoding.UTF8.GetString(Convert.FromBase64String(payload)));
+                long? exp = claims.Value<long?>("exp");
+                return exp.HasValue && DateTimeOffset.FromUnixTimeSeconds(exp.Value) > DateTimeOffset.UtcNow.AddSeconds(60);
+            }
+            catch (Exception ex)
+            {
+                Debug.LogWarning($"[LobbyManager] Could not read UGS token expiry: {ex.Message}");
+                return false;
             }
         }
 
