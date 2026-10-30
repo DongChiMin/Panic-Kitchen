@@ -50,12 +50,7 @@ namespace PanicKitchen.Menu.Core
             }
             return Instance;
         }
-
-        /// <summary>
-        /// Còn phiên lobby đang mở không: đã tạo/đã join lobby VÀ kết nối Netcode vẫn đang chạy.
-        /// Dùng để quyết định mở UI nào sau khi MainMenu_Scene load xong — từ Gameplay quay về thì
-        /// vào lại lobby ghép trận, còn lại (kể cả khi chủ phòng đã ngắt kết nối) thì vào menu chính.
-        /// </summary>
+        
         public static bool HasActiveLobbySession()
         {
             var lobbyData = LobbyData.Instance;
@@ -66,28 +61,12 @@ namespace PanicKitchen.Menu.Core
 
             return networkManager.IsServer || networkManager.IsConnectedClient;
         }
-
-        /// <summary>
-        /// Quay về lobby đang mở (Return to Room từ Level Summary): phiên lobby vẫn nguyên vẹn nên
-        /// chỉ cần mở lại UI ghép trận — dùng chung đường event với lúc tạo/join lobby để
-        /// LobbyUIController + LobbyController dựng lại đúng trạng thái.
-        /// Event chỉ raise được từ trong class này nên phải đi qua helper.
-        /// </summary>
         public static void NotifyReturnedToLobby()
         {
             Debug.Log("[LobbyManager] Quay về lobby đang mở — mở lại UI ghép trận.");
             ReopenBackendLobbyAfterGame();
             EnteredLobby?.Invoke();
         }
-
-        /// <summary>
-        /// Ván đã chạy xong nên backend đang giữ lobby ở trạng thái Playing: ở trạng thái đó
-        /// SetMapAsync ("Map selection is closed after the game starts."), SetReadyAsync
-        /// ("You are not a member of an open lobby.") và StartGameAsync ("Lobby is not pending.")
-        /// đều bị từ chối → quay về lobby xong nhưng không start được ván thứ 2.
-        /// Chỉ host gọi (endpoint kiểm tra HostUserId), chạy nền — lỗi chỉ log warning vì UI lobby
-        /// vẫn mở được bình thường.
-        /// </summary>
         private static void ReopenBackendLobbyAfterGame()
         {
             var lobbyData = LobbyData.Instance;
@@ -97,15 +76,11 @@ namespace PanicKitchen.Menu.Core
         }
 
         private static Task _endGameTask = Task.CompletedTask;
-
-        /// <summary>
-        /// Task mở lại lobby ở backend (xem <see cref="ReopenBackendLobbyAfterGame"/>). LobbyController
-        /// chờ task này trước khi SetMap/Start để một cú click Start quá nhanh sau khi quay về không
-        /// đua với request end-game.
-        /// </summary>
+        
         public static Task WhenBackendLobbyReopenedAsync() => _endGameTask ?? Task.CompletedTask;
 
         private Task _ugsInitTask;
+        private Task _ugsRefreshTask;
 
         protected override void Awake()
         {
@@ -171,8 +146,6 @@ namespace PanicKitchen.Menu.Core
 
                 if (!AuthenticationService.Instance.IsAuthorized)
                 {
-                    // SignInAnonymouslyAsync resumes the cached UGS session when its access
-                    // token expired, preserving the same UGS PlayerId.
                     await AuthenticationService.Instance.SignInAnonymouslyAsync();
                 }
 
@@ -220,25 +193,47 @@ namespace PanicKitchen.Menu.Core
 
         private async Task<T> ExecuteRelayRequestWithAuthRefreshAsync<T>(Func<Task<T>> relayRequest)
         {
+            await EnsureUgsAsync();
+            string requestToken = AuthenticationService.Instance.AccessToken;
             try
             {
                 return await relayRequest();
             }
             catch (RelayServiceException exception) when (exception.Reason == RelayExceptionReason.Unauthorized)
             {
-                // Relay can reject a token as expired even when the local Authentication
-                // SDK still reports it as authorized. Reauthenticate the cached UGS player
-                // and retry this request once.
-                Debug.LogWarning("[LobbyManager] Relay rejected the UGS token. Refreshing the cached UGS session and retrying once.");
-                if (AuthenticationService.Instance == null) throw;
-
-                AuthenticationService.Instance.SignOut();
-                _ugsReady = false;
-                _ugsInitTask = null;
-                await EnsureUgsAsync();
-
+                Debug.LogWarning("[LobbyManager] Relay rejected the UGS token. Renewing the cached UGS session and retrying once.");
+                await RefreshUgsAfterRelayUnauthorizedAsync(requestToken);
                 return await relayRequest();
             }
+        }
+
+        private Task RefreshUgsAfterRelayUnauthorizedAsync(string rejectedToken)
+        {
+            if (_ugsRefreshTask != null && !_ugsRefreshTask.IsCompleted)
+                return _ugsRefreshTask;
+
+            _ugsRefreshTask = DoRefreshUgsAfterRelayUnauthorizedAsync(rejectedToken);
+            return _ugsRefreshTask;
+        }
+
+        private async Task DoRefreshUgsAfterRelayUnauthorizedAsync(string rejectedToken)
+        {
+            if (_ugsInitTask != null && !_ugsInitTask.IsCompleted)
+                await _ugsInitTask;
+
+            var auth = AuthenticationService.Instance;
+            if (auth == null)
+                throw new Exception("Unity Authentication is unavailable while renewing the Relay session.");
+
+            if (HasUsableUgsToken() && auth.AccessToken != rejectedToken)
+                return;
+
+            auth.SignOut(); // Keep the cached session token and PlayerId.
+            _ugsReady = false;
+            await EnsureUgsAsync();
+
+            if (auth.AccessToken == rejectedToken)
+                throw new Exception("Unity Authentication returned the same access token rejected by Relay.");
         }
 
         public static async Task<bool> CreateLobbyAsync(int maxPlayers = 4, Action<bool, string> onComplete = null)
@@ -342,7 +337,8 @@ namespace PanicKitchen.Menu.Core
 
                 Allocation allocation = await ExecuteRelayRequestWithAuthRefreshAsync(
                     () => RelayService.Instance.CreateAllocationAsync(maxPlayers - 1));
-                string relayJoinCode  = await RelayService.Instance.GetJoinCodeAsync(allocation.AllocationId);
+                string relayJoinCode = await ExecuteRelayRequestWithAuthRefreshAsync(
+                    () => RelayService.Instance.GetJoinCodeAsync(allocation.AllocationId));
 
                 Debug.Log("[LobbyManager] Relay allocation created. Registering lobby with backend.");
                 var response = await LobbyApiClient.CreateLobbyAsync(relayJoinCode, maxPlayers);

@@ -417,6 +417,18 @@ namespace PanicKitchen.Menu.Runtime
 
         private void CreateOrUpdateIndicator(Transform spawnPoint, int slotIndex, Renderer[] characterRenderers)
         {
+            var networkManager = Unity.Netcode.NetworkManager.Singleton;
+            var players = LobbyNetworkManager.Instance != null ? LobbyNetworkManager.Instance.LobbyPlayers : null;
+            bool isLocalSlot = networkManager != null && players != null &&
+                               slotIndex < players.Count &&
+                               players[slotIndex].ClientId == networkManager.LocalClientId;
+            if (!isLocalSlot)
+            {
+                if (_slotIndicators.TryGetValue(slotIndex, out var oldIndicator) && oldIndicator != null)
+                    oldIndicator.SetActive(false);
+                return;
+            }
+
             if (!_slotIndicators.TryGetValue(slotIndex, out var indicatorObject) || indicatorObject == null)
             {
                 indicatorObject = new GameObject();
@@ -501,13 +513,10 @@ namespace PanicKitchen.Menu.Runtime
                 {
                     if (_spawnPoints[i] != null)
                     {
-                        foreach (var r in _spawnPoints[i].GetComponentsInChildren<Renderer>(true))
-                        {
-                            if (!IsSpawnedVisual(r.gameObject))
-                            {
-                                r.enabled = false;
-                            }
-                        }
+                        // Only the placeholder capsule belongs to this cleanup. The slot's
+                        // PlayerIndicatorRing is also a child, and must stay visible.
+                        foreach (var r in _spawnPoints[i].GetComponents<Renderer>())
+                            r.enabled = false;
                     }
                 }
             }

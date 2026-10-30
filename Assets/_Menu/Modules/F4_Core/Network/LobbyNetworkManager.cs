@@ -514,6 +514,18 @@ namespace PanicKitchen.Menu.Core
             _intentionalShutdown = true;
             CancelGamePreparation();
             UnbindNetworkCallbacks();
+            // Include PlayerObjects created by NetworkManager itself. They are not in
+            // _spawnedPlayerObjects, which only tracks our gameplay spawns.
+            var playerObjects = FindObjectsByType<PlayerInputNetworkAdapter>(
+                FindObjectsInactive.Include, FindObjectsSortMode.None);
+            if (NetworkManager.Singleton != null && NetworkManager.Singleton.IsServer)
+            {
+                foreach (var player in playerObjects)
+                {
+                    if (player != null && player.NetworkObject != null && player.NetworkObject.IsSpawned)
+                        player.NetworkObject.Despawn(true);
+                }
+            }
             DespawnAllPlayers();
 
             if (NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening)
@@ -521,9 +533,28 @@ namespace PanicKitchen.Menu.Core
                 NetworkManager.Singleton.ConnectionApprovalCallback = null;
                 NetworkManager.Singleton.Shutdown();
             }
+            StartCoroutine(DestroyRemainingPlayersAfterShutdown(playerObjects));
             _lobbyPlayers.Clear();
             _lastCancelledSessionVersion = 0;
             CharacterSessionData.Clear();
+        }
+
+        private static IEnumerator DestroyRemainingPlayersAfterShutdown(PlayerInputNetworkAdapter[] playerObjects)
+        {
+            // NGO shutdown can complete after the call returns. Keep the references
+            // from this lobby so a later connection cannot be affected.
+            for (int frame = 0; frame < 120 && NetworkManager.Singleton != null &&
+                 NetworkManager.Singleton.ShutdownInProgress; frame++)
+                yield return null;
+
+            if (NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening)
+                yield break;
+
+            foreach (var player in playerObjects)
+            {
+                if (player != null)
+                    Destroy(player.gameObject);
+            }
         }
 
         private const byte MSG_READY_STATE_CLIENT_TO_SERVER  = 1;
