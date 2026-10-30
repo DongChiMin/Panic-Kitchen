@@ -132,6 +132,23 @@ public class LobbyController : ControllerBase
         }
     }
 
+    [HttpPost(ApiRoutes.Lobby.EndGame)]
+    public async Task<IActionResult> EndGame([FromRoute] string code)
+    {
+        var userId = GetUserId();
+        if (userId == null) return Unauthorized();
+
+        try
+        {
+            await _lobbyService.EndGameAsync(userId.Value, code);
+            return Ok();
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new { Message = ex.Message });
+        }
+    }
+
     [HttpGet(ApiRoutes.Lobby.Get)]
     public async Task<IActionResult> Get([FromRoute] string code)
     {
