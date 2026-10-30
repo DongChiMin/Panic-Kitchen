@@ -10,9 +10,16 @@ namespace PanicKitchen.Network.Gameplay
     public class DeliveryCounterNetworkAdapter : NetworkBehaviour, ICarrier
     {
         public static DeliveryCounterNetworkAdapter Instance { get; private set; }
+
+        /// <summary>
+        /// Bắn ra khi counter spawn xong. Station giờ spawn động từ LevelLoader (sau các manager
+        /// trong scene) nên consumer không thể chắc chắn Instance đã có lúc mình OnNetworkSpawn.
+        /// </summary>
+        public static event Action<DeliveryCounterNetworkAdapter> OnInstanceSpawned;
+
         public event Action<PlateNetworkAdapter> OnPlateDelivered;
         [SerializeField] private Transform _holdPoint;
-        
+
         private ulong _networkId;
 
         void Awake()
@@ -26,12 +33,18 @@ namespace PanicKitchen.Network.Gameplay
             Instance = this;
         }
 
+        void OnDestroy()
+        {
+            if (Instance == this) Instance = null;
+        }
+
 
         public override void OnNetworkSpawn()
         {
             base.OnNetworkSpawn();
 
             _networkId = NetworkObjectId;
+            OnInstanceSpawned?.Invoke(this);
         }
 
         #region ICarrier Implementation

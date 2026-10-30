@@ -13,6 +13,8 @@ namespace PanicKitchen.Network.Gameplay
         public static ScoreManager Instance { get; private set; }
 
        public Action<int> OnScoreChanged;
+       /// <summary>Tổng điểm hiện tại (NetworkVariable, đã đồng bộ mọi máy).</summary>
+       public int CurrentScore => _currentScore.Value;
        // NetworkVariables must exist before NetworkBehaviour initialization. Creating this
        // in Start is too late and prevents every NetworkObject (including Player) from spawning.
        private readonly NetworkVariable<int> _currentScore = new NetworkVariable<int>(0);

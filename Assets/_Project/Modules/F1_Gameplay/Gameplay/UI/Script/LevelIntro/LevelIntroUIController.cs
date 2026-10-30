@@ -46,6 +46,7 @@ namespace PanicKitchen.UI
         private void HandleLevelIntroStarted()
         {
             _view.ToggleIntroRoot(true);
+            _view.ToggleReadyButton(true);
             _view.Show();
         }
 

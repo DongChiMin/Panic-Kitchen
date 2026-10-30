@@ -109,6 +109,17 @@ namespace PanicKitchen.Menu.Data
         public static Task SetMapAsync(string lobbyCode, string selectedMap) =>
             SendAsync(() => JsonRequest($"{ApiConfig.Lobby.Base}/{lobbyCode}/map", "PUT", new SetMapRequestDto { SelectedMap = selectedMap }));
 
+        /// <summary>
+        /// Ván đã kết thúc (Return to Room): backend mở lại lobby (Playing → Pending) để host chọn
+        /// map và start ván mới. Không có endpoint này thì mọi lần start thứ 2 đều bị từ chối với
+        /// "Map selection is closed after the game starts."
+        /// </summary>
+        public static async Task EndGameAsync(string lobbyCode)
+        {
+            try { await SendAsync(() => JsonRequest($"{ApiConfig.Lobby.Base}/{lobbyCode}/end-game", "POST")); }
+            catch (Exception ex) { Debug.LogWarning($"[LobbyApiClient] EndGame failed: {ex.Message}"); }
+        }
+
         public static Task KickPlayerAsync(string lobbyCode, string targetUserId) =>
             SendAsync(() => JsonRequest($"{ApiConfig.Lobby.Base}/{lobbyCode}/kick", "POST", targetUserId));
         public static async Task<LobbyResponseDto> GetCurrentLobbyAsync()

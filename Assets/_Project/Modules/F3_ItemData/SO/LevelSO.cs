@@ -12,6 +12,10 @@ namespace PanicKitchen.Item
         public float levelDuration = 180f;
         public bool PlateBeDirty = false;
 
+        [Header("Level Layout")]
+        [Tooltip("Prefab chứa toàn bộ layout map (stations, spawn points...). Server instantiate prefab này khi vào scene, client nhận spawn theo network.")]
+        public GameObject levelPrefab;
+
         [Header("Lobby Display")]
         public Sprite thumbnail;
         public int oneStarScore = 100;

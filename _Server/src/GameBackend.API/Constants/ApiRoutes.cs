@@ -58,6 +58,7 @@ public static class ApiRoutes
         public const string Close     = "{code}/close";
         public const string Heartbeat = "{code}/heartbeat";
         public const string Map       = "{code}/map";
+        public const string EndGame   = "{code}/end-game";
         public const string Get       = "{code}";
         public const string Current   = "current";
     }

@@ -84,7 +84,6 @@ namespace PanicKitchen.Menu.Runtime
 
             if (LobbyNetworkManager.Instance != null)
             {
-                if (view != null) LobbyNetworkManager.Instance.SetSpawnPoints(view.SpawnPoints);
                 LobbyNetworkManager.Instance.OnPlayerListChanged += OnPlayerListChanged;
                 LobbyNetworkManager.Instance.RebindMessageHandlers();
             }
@@ -242,7 +241,6 @@ namespace PanicKitchen.Menu.Runtime
         private void OnPlayerListChanged(List<PlayerLobbyState> players)
         {
             UpdateUIWithPlayers(players);
-            LobbyNetworkManager.Instance?.UpdateAllPlayers3DNames(players);
         }
 
         private void UpdateUIWithPlayers(IReadOnlyList<PlayerLobbyState> players)
@@ -306,6 +304,9 @@ namespace PanicKitchen.Menu.Runtime
             var lobbyCode = LobbyData.Instance != null ? LobbyData.Instance.LobbyCode : string.Empty;
             try
             {
+                // Backend chỉ nhận ready khi lobby đang Pending — chờ end-game xong nếu vừa
+                // quay về từ Level Summary, tránh trạng thái ready lệch giữa client và backend.
+                await LobbyManager.WhenBackendLobbyReopenedAsync();
                 var hub = MenuRealtimeData.Instance?.HubClient;
                 if (hub != null) await hub.SetLobbyReadyAsync(lobbyCode, _isLocalReady);
             }
@@ -365,6 +366,9 @@ namespace PanicKitchen.Menu.Runtime
             try
             {
                 // The UI can display its default level before anyone confirms it in the backend.
+                // Nếu vừa quay về từ Level Summary, chờ backend mở lại lobby (Playing → Pending)
+                // xong đã, nếu không SetMap sẽ bị từ chối.
+                await LobbyManager.WhenBackendLobbyReopenedAsync();
                 await LobbyApiClient.SetMapAsync(code, _selectedMap);
                 if (!await lobbyNetwork.PrepareGameSessionAsync(code, _selectedMap, level))
                     throw new System.InvalidOperationException("A player did not receive the game session data.");

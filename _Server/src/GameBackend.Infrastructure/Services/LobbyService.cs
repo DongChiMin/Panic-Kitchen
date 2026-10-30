@@ -209,6 +209,26 @@ public class LobbyService : ILobbyService
         await transaction.CommitAsync();
     }
 
+    /// <summary>
+    /// Mở lại lobby sau khi ván kết thúc (Return to Room từ Level Summary): Playing → Pending để
+    /// host chọn lại map và start ván mới. Trạng thái Ready của thành viên giữ nguyên (client vẫn
+    /// hiển thị đúng những gì đang có), SelectedMap cũng giữ nguyên làm mặc định.
+    /// </summary>
+    public async Task EndGameAsync(Guid hostUserId, string lobbyCode)
+    {
+        var lobby = await _db.Lobbies
+            .FirstOrDefaultAsync(l => l.Id == lobbyCode && l.HostUserId == hostUserId);
+
+        if (lobby == null)
+            throw new InvalidOperationException("Không có quyền hoặc phòng không tồn tại.");
+
+        if (lobby.Status != LobbyStatus.Playing) return;
+
+        lobby.Status    = LobbyStatus.Pending;
+        lobby.UpdatedAt = DateTime.UtcNow;
+        await _db.SaveChangesAsync();
+    }
+
     public async Task SetReadyAsync(Guid userId, string lobbyCode, bool isReady)
     {
         await using var transaction = await _db.Database.BeginTransactionAsync();
