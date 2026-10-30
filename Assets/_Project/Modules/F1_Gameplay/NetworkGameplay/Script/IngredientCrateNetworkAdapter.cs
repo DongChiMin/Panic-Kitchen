@@ -21,6 +21,11 @@ namespace PanicKitchen.Network.Gameplay
             base.OnNetworkSpawn();
 
             _networkId = NetworkObjectId;
+
+            // Đăng ký pool là việc của server (NetworkItemSpawner.RegisterPrefab là API server-only).
+            // Client không có NetworkItemSpawner.Instance trong scene Gameplay ở thời điểm này → NRE.
+            if (!IsServer) return;
+
             RegisterPrefabToPool();
         }
 

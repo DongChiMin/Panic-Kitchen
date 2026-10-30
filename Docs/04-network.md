@@ -8,7 +8,7 @@
 - `Bootstrap_Scene` GO `Bootstrap` — **bản chính thức production** (DontDestroyOnLoad, tồn tại suốt app).
 - `Gameplay.unity` GO `_______________NetworkManager_________________________` — bản debug để test thẳng scene Gameplay.
 
-**NetworkConfig:** topology ClientServer · `ConnectionApproval=1` · PlayerPrefab = `_Project/.../Player/Prefab/Player.prefab` (gồm `PlayerInputNetworkAdapter`, `PlayerActionNetworkAdapter`, `PlayerMover`, `PlayerSkin`, `ObjectDetector`, `NetworkTransform`, Rigidbody) · NetworkPrefabsList = `Assets/DefaultNetworkPrefabs.asset` (18 prefab — chi tiết [05](05-scenes-prefabs.md)) · TickRate 30 · EnableSceneManagement=1 · ForceSamePrefabs=1 · RecycleNetworkIds (120s) · SpawnTimeout 10s · LoadSceneTimeOut 120s.
+**NetworkConfig:** topology ClientServer · `ConnectionApproval=1` · PlayerPrefab = `_Project/.../Player/Prefab/Player.prefab` (gồm `PlayerInputNetworkAdapter`, `PlayerActionNetworkAdapter`, `PlayerMover`, `PlayerSkin`, `ObjectDetector`, `NetworkTransform`, Rigidbody) · NetworkPrefabsList = `Assets/DefaultNetworkPrefabs.asset` (22 prefab — chi tiết [05](05-scenes-prefabs.md)) · TickRate 30 · EnableSceneManagement=1 · ForceSamePrefabs=1 · RecycleNetworkIds (120s) · SpawnTimeout 10s · LoadSceneTimeOut 120s.
 
 **Connection approval** (`LobbyNetworkManager.ApprovalCheck`): từ chối khi host `_isStarting` hoặc lobby ≥ 4 người; nếu duyệt **`CreatePlayerObject = false`** → player spawn thủ công bởi `SpawnPlayerForClient`.
 
@@ -93,7 +93,8 @@ Struct network tự viết: `ProgressNet`, `IngredientRequirementNet` (`INetwork
 | Đối tượng | Ai spawn | Cách |
 |---|---|---|
 | Player | Server (`SpawnPlayerForClient`) | Instantiate tại spawn point slot → ẩn renderer + kinematic (chế độ lobby) → `SpawnWithOwnership(clientId)`. Player object **tồn tại xuyên suốt lobby → Gameplay** (chủ ý thiết kế), `HandleSceneLoaded` khôi phục khi vào Gameplay |
-| Stations | Đặt sẵn trong scene Gameplay (in-scene NetworkObjects, ownership Server) | 4× IngredientCrate, 6× CounterTop (1 cái bật PlateSpawner), ChoppingBoard, TrashCan, StoveStation, Sink... |
+| Stations của level | Server (`LevelLoader` + `LevelAnchor`) | Instantiate `LevelSO.levelPrefab` (layout = visual tĩnh + các `LevelAnchor`) → mỗi anchor `SpawnManager.InstantiateAndSpawn(stationPrefab)` từ **prefab gốc đã đăng ký**. Spawn **sau `OnLoadEventCompleted`** (§7), không đặt sẵn trong scene |
+| Stations còn lại (StoveStation, HoldPoint, `NetworkItemSpawner`...) | Đặt sẵn trong scene Gameplay (in-scene NetworkObjects, ownership Server) | Không thuộc layout — vẫn nằm trong `Gameplay.unity` |
 | Ingredient/Plate/Pot runtime | Server qua `NetworkItemSpawner` + `NetworkObjectPool` | Pool prefab (`RegisterPrefab`) → `Get()` dequeue + `Spawn(true)`; despawn = `Despawn(false)` rồi trả queue (không destroy) |
 | Dish visual (món trên đĩa/nồi) | **Local từng máy** (`LocalItemSpawner`) | Không qua mạng — client tự spawn visual từ NetworkList đồng bộ |
 
@@ -108,8 +109,9 @@ Struct network tự viết: `ProgressNet`, `IngredientRequirementNet` (`INetwork
 ## 7. Scene management + Pause
 
 - Host: `GameFlowManager.GoToGameplay()` → `NetworkManager.SceneManager.LoadScene("Gameplay", Single)` — client tự bị kéo. Offline: `SceneManager.LoadScene` thường.
+- **Thứ tự spawn station (quan trọng)**: `LevelLoader` là in-scene object nên `OnNetworkSpawn` chạy ngay khi scene **của host** load xong — lúc đó client còn đang async load scene. Vì vậy station chỉ được spawn sau `NetworkSceneManager.OnLoadEventCompleted` (mọi client đã load xong). Spawn sớm → client instantiate station vào scene cũ (MainMenu) rồi scene đó bị unload → `[Invalid Destroy] ... on a non-host client` + `MissingReferenceException`. Cờ `LevelLoader.IsCurrentLevelReady` cho biết map đã sẵn sàng (code cần collider station phải chờ cờ này).
 - Vào game = handshake 3 bước: `PrepareGameSessionAsync` (snapshot + chờ ACK đủ, timeout 10s) → `SetMapAsync` + SignalR `StartLobbyGameAsync` → Netcode scene load. Fail → broadcast `MSG_SESSION_CANCEL`.
-- Khi Gameplay load xong: `HandleSceneLoaded` restore player (bật renderer, un-kinematic, enable `PlayerMover`, set character); server tìm vị trí spawn trống (`FindClearGameplaySpawn` — capsule check tránh station).
+- Khi Gameplay load xong: `HandleSceneLoaded` restore player (bật renderer, un-kinematic, enable `PlayerMover`, set character); server tìm vị trí spawn trống (`FindClearGameplaySpawn` — capsule check tránh station, chờ `IsCurrentLevelReady` tối đa 5s).
 - **Pause toàn mạng**: `SettingController` (NetworkVariable) → `GamePauseEvent` → `PauseController` set `Time.timeScale=0` mọi máy; các bridge `PotNetworkPause`, `ChoppingBoardNetworkPause`, `SinkNetworkPause` lưu/khôi phục trạng thái nấu/thái/rửa khi pause/resume.
 
 ## 8. Debug
@@ -121,6 +123,6 @@ Struct network tự viết: `ProgressNet`, `IngredientRequirementNet` (`INetwork
 - `LobbyManager` (479 dòng) + `LobbyNetworkManager` (955 dòng) chồng lấn chức năng (cả 2 set ConnectionApproval) — đọc kỹ cả 2 trước khi sửa.
 - Lobby code (backend, 6 số) ≠ Relay join code (UGS) — `LobbyData` giữ cả hai.
 - Heartbeat lobby chạy 2 nơi (`LobbyManager` + `LobbyController`) → gửi gấp đôi mỗi 15s.
-- `StoveStation` là object thuần scene (có `StoveStationNetworkAdapter`) — không nằm trong NetworkPrefabs list.
+- `StoveStation` có **cả hai**: prefab đăng ký trong NetworkPrefabs list (dùng qua `LevelAnchor`) và object đặt sẵn trong `Gameplay.unity` (bản debug của scene).
 - `TimerManager` là shell rỗng (placeholder); `DishManager` local-only.
 - File cấu hình network: `Assets/DefaultNetworkPrefabs.asset`, `Assets/StreamingAssets/client.env`, `Assets/google-services.json`, `Packages/manifest.json`.

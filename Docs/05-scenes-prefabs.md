@@ -1,6 +1,7 @@
 # 05 — Scene & Prefab Inventory
 
 > Nguồn: đọc YAML scene/prefab + Unity MCP ngày 2026-10-29. Scene đang mở trong editor có thể khác.
+> Mục "NetworkPrefabs list" + "Layout level" cập nhật 2026-10-30 (sau khi tool convert chạy trên Layout_Tutorial).
 
 ## Scenes (3 scene trong build)
 
@@ -86,7 +87,7 @@
 
 ## NetworkPrefabs list (`Assets/DefaultNetworkPrefabs.asset`)
 
-18 prefab đăng ký (thứ tự trong file):
+22 prefab đăng ký (thứ tự trong file):
 
 1. `_Project/.../Player/Prefab/Player` ← player thật
 2. `Cabbage`, 3. `CounterTop`, 4. `IngredientCrate`, 5. `Tomato`
@@ -94,5 +95,18 @@
 9. `Cabbage_Chopped`, 10. `Tomato_Chopped`, 11. `Carrot`, 12. `Carrot_Chopped`
 13. `Root_Ingredient`, 14. `Plate`, 15. `PlateStation`
 16. `DeliveryCounter`, 17. `_Menu/Prefabs/Player/Player` (bản menu-side), 18. `Pot`
+19. `SinkStation`, 20. `StoveStation`
+21. `DeliveryCounter_scale` ← **variant do tool convert sinh** (scale của instance trong layout)
+22. `CounterTop_isSpawn_HoldPoint` ← **variant do tool convert sinh** (`_isSpawn` + HoldPoint)
 
-Lưu ý: `StoveStation` (có trong scene Gameplay) **không** nằm trong NetworkPrefabs list — script `StoveStation` + `StoveStationNetworkAdapter` nằm trên scene object.
+> Unity chỉ đồng bộ **position/rotation** khi spawn NetworkObject, **không sync scale**. Vì vậy instance trong layout bị đổi scale/field khác prefab gốc được tool sinh thành prefab variant riêng và đăng ký vào list này (xem §Layout level).
+
+## Layout level (`LevelSO.levelPrefab`)
+
+Server instantiate layout khi vào Gameplay, nhưng **layout không chứa NetworkObject nào** — chỉ visual tĩnh + `LevelAnchor`. Mỗi anchor giữ `stationPrefab` (+ `rotationOffset`); `LevelLoader` spawn station từ prefab gốc tại vị trí anchor.
+
+- Tooling: menu `PanicKitchen/Level Layout/` → *Phân tích* (dry-run) · *Convert layout đang chọn* · *Convert tất cả layout trong LevelSO* · *Kiểm tra layout* (validator).
+- Code: `_Project/Modules/F1_Gameplay/NetworkGameplay/Editor/` (`LevelAnchorConverter`, `LevelLayoutValidator`, `LevelLayoutMenu`, `NetworkPrefabRegistration`), assembly `PanicKitchen.Network.Gameplay.Editor`.
+- Layout hiện có: `F3_ItemData/Data/Level/Prefab/Layout_Tutorial.prefab` — 15 anchor, 0 NetworkObject.
+- Validator báo lỗi khi: còn NetworkObject trong layout · anchor chưa gán prefab · prefab không phải root / có hash 0 / chưa đăng ký list.
+- Lưu ý: client **không** instantiate layout → visual tĩnh đặt trong layout chỉ tồn tại trên server.

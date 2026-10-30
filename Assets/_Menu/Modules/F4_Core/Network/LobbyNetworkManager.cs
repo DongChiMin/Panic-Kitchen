@@ -190,11 +190,26 @@ namespace PanicKitchen.Menu.Core
 
         private IEnumerator PlacePlayerAfterGameplaySetup(GameObject player, Rigidbody body, Vector3 preferredPosition)
         {
-            // Gameplay stations are created during their Start methods, after sceneLoaded.
-            // Wait until their colliders exist before choosing a clear ground position.
+            // Gameplay stations are spawned by the server after the scene load event completes
+            // (see LevelLoader). Wait until their colliders exist before choosing a clear ground position.
             yield return null;
+
+            // Station được server spawn sau NetworkSceneManager.OnLoadEventCompleted (xem LevelLoader),
+            // nên phải chờ cờ ready mới có collider để tránh. Hết thời gian chờ vẫn đặt để không treo game.
+            float deadline = Time.realtimeSinceStartup + 5f;
+            while (!PanicKitchen.Network.Gameplay.LevelLoader.IsCurrentLevelReady && Time.realtimeSinceStartup < deadline)
+            {
+                yield return null;
+            }
+
             yield return new WaitForFixedUpdate();
             if (player == null) yield break;
+
+            if (!PanicKitchen.Network.Gameplay.LevelLoader.IsCurrentLevelReady)
+            {
+                Debug.LogWarning("[LobbyNetworkManager] Level chưa spawn xong sau 5s — đặt người chơi theo vị trí mặc định, " +
+                                 "có thể trùng station.");
+            }
 
             Vector3 spawnPosition = FindClearGameplaySpawn(preferredPosition);
             player.transform.SetPositionAndRotation(spawnPosition, Quaternion.identity);
