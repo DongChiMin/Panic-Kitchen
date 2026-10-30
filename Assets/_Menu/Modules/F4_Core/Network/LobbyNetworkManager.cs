@@ -73,8 +73,11 @@ namespace PanicKitchen.Menu.Core
         public event Action                         OnDisconnected;
 
         private readonly List<PlayerLobbyState> _lobbyPlayers = new List<PlayerLobbyState>();
+        /// <summary>
+        /// Player gameplay do server spawn khi vào scene Gameplay và despawn khi về lobby.
+        /// Lobby KHÔNG giữ NetworkObject player nào — UI lobby dựng từ <see cref="_lobbyPlayers"/>.
+        /// </summary>
         private readonly Dictionary<ulong, NetworkObject> _spawnedPlayerObjects = new Dictionary<ulong, NetworkObject>();
-        private Transform[] _spawnPoints;
         private bool _callbacksBound = false;
         private bool _intentionalShutdown;
         private bool _isStarting;
@@ -87,11 +90,6 @@ namespace PanicKitchen.Menu.Core
         public IReadOnlyList<PlayerLobbyState> LobbyPlayers => _lobbyPlayers;
         public bool IsHost => NetworkManager.Singleton != null && NetworkManager.Singleton.IsHost;
         public bool IsPreparingGame => _isStarting;
-
-        public void SetSpawnPoints(Transform[] points)
-        {
-            _spawnPoints = points;
-        }
 
         private void Awake()
         {
@@ -133,6 +131,8 @@ namespace PanicKitchen.Menu.Core
             // để lobby UI/flow hoạt động lại như trước lúc start.
             if (string.Equals(scene.name, "MainMenu_Scene", StringComparison.OrdinalIgnoreCase))
             {
+                bool returnedFromGameplay = _isStarting;
+
                 if (_isStarting)
                 {
                     _isStarting = false;
@@ -141,84 +141,210 @@ namespace PanicKitchen.Menu.Core
                     GameplayLevelSelection.Clear();
                     Debug.Log("[LobbyNetworkManager] Returned to MainMenu from gameplay — lobby state reset.");
                 }
+
+                // Player gameplay không thuộc lobby: ẩn + đóng băng ngay trên mọi máy để không thấy
+                // nhân vật gameplay đứng trong lobby vài frame trước khi server destroy xong.
+                FreezeGameplayPlayersLocally();
+
+                // Kết nối vẫn giữ nên đích đến là lobby ghép trận, không phải menu chính.
+                // Scene vừa load xong nên LobbyUIController.OnEnable đã đăng ký listener —
+                // không cần chờ frame, nhưng vẫn defer 1 frame cho chắc (panel cũ đang fade out).
+                if (returnedFromGameplay && LobbyManager.HasActiveLobbySession())
+                {
+                    StartCoroutine(ReopenLobbyNextFrame());
+                }
+
                 return;
             }
 
             if (!string.Equals(scene.name, "Gameplay", StringComparison.OrdinalIgnoreCase)) return;
 
-            Debug.Log("[LobbyNetworkManager] Gameplay scene loaded. Restoring player objects and physics.");
+            // KHÔNG spawn player ngay tại đây: scene mới load xong trên server nhưng client có thể còn
+            // đang async load. Spawn sớm → CreateObjectMessage tới client giữa lúc load, object rơi vào
+            // scene cũ rồi bị unload → "[Invalid Destroy] ... on a non-host client". Cùng lý do với
+            // LevelLoader: chờ NetworkSceneManager.OnLoadEventCompleted mới spawn.
+            // Fallback: luồng lobby đã gắn sẵn từ PrepareGameSessionAsync; gắn lại ở đây cho luồng
+            // không đi qua lobby và cho Retry / Next Level (load lại scene Gameplay).
+            ArmGameplayPlayerSpawn();
+        }
 
-            // The same network player is used in lobby and gameplay. Lobby intentionally
-            // hides its renderer and freezes physics; restore both when the gameplay scene loads.
-            PlayerSkin[] skins = FindObjectsByType<PlayerSkin>(FindObjectsInactive.Include, FindObjectsSortMode.None);
-            for (int i = 0; i < skins.Length; i++)
+        /// <summary>
+        /// Gắn handler spawn player gameplay. Gọi TRƯỚC khi scene load bắt đầu (PrepareGameSessionAsync)
+        /// vì <see cref="HandleSceneLoaded"/> chỉ chạy khi scene của server đã load xong — không đảm bảo
+        /// luôn sớm hơn OnLoadEventCompleted. Gỡ trước khi gắn để không trùng handler.
+        /// </summary>
+        private void ArmGameplayPlayerSpawn()
+        {
+            var sceneManager = NetworkManager.Singleton != null ? NetworkManager.Singleton.SceneManager : null;
+            if (sceneManager == null) return;
+
+            sceneManager.OnLoadEventCompleted -= HandleSceneLoadEventCompleted;
+            sceneManager.OnLoadEventCompleted += HandleSceneLoadEventCompleted;
+        }
+
+        /// <summary>
+        /// Mọi client đã load xong scene → ranh giới an toàn để spawn/despawn NetworkObject.
+        /// Vào Gameplay: server spawn player gameplay. Về lobby: server despawn hết player gameplay.
+        /// </summary>
+        private void HandleSceneLoadEventCompleted(string sceneName, LoadSceneMode mode, List<ulong> clientsCompleted, List<ulong> clientsTimedOut)
+        {
+            if (NetworkManager.Singleton == null || !NetworkManager.Singleton.IsServer) return;
+
+            if (string.Equals(sceneName, "Gameplay", StringComparison.OrdinalIgnoreCase))
             {
-                PlayerSkin skin = skins[i];
-                if (skin == null) continue;
+                StartCoroutine(SpawnGameplayPlayersWhenLevelReady());
+                return;
+            }
 
-                GameObject player = skin.gameObject;
-                player.SetActive(true);
-                NetworkObject networkObject = player.GetComponent<NetworkObject>();
-                ulong clientId = networkObject != null ? networkObject.OwnerClientId : 0;
-                var inputAdapter = player.GetComponent<PlayerInputNetworkAdapter>();
-                if (inputAdapter != null) skin.SetCharacter(inputAdapter.CharacterIndex);
-                skin.SetVisible(true);
-
-                Rigidbody body = player.GetComponent<Rigidbody>();
-                if (body != null)
-                {
-                    body.isKinematic = false;
-                    body.useGravity = true;
-                }
-
-                if (player.TryGetComponent<PlayerMover>(out PlayerMover mover))
-                {
-                    mover.enabled = true;
-                }
-
-                if (NetworkManager.Singleton != null && NetworkManager.Singleton.IsServer)
-                {
-                    int slot = Mathf.Max(0, _lobbyPlayers.FindIndex(p => p.ClientId == clientId));
-                    int playerCount = Mathf.Max(1, _lobbyPlayers.Count);
-                    float centeredSlot = slot - (playerCount - 1) * 0.5f;
-                    if (body != null) body.isKinematic = true;
-                    StartCoroutine(PlacePlayerAfterGameplaySetup(
-                        player, body, new Vector3(centeredSlot * 1.5f, 0f, 0f)));
-                }
+            if (string.Equals(sceneName, "MainMenu_Scene", StringComparison.OrdinalIgnoreCase))
+            {
+                // Rời ván: player gameplay bị hủy hoàn toàn. Quay lại ván sau thì spawn mới.
+                DespawnAllPlayers();
             }
         }
 
-        private IEnumerator PlacePlayerAfterGameplaySetup(GameObject player, Rigidbody body, Vector3 preferredPosition)
+        /// <summary>
+        /// Spawn player gameplay cho từng người trong lobby.
+        /// LevelLoader cũng spawn station ngay trong event load (handler chạy cùng lúc, chưa chắc trước ta)
+        /// nên chờ 1 frame + cờ <see cref="LevelLoader.IsCurrentLevelReady"/>
+        /// để có collider station trước khi chọn chỗ đặt người chơi.
+        /// </summary>
+        private IEnumerator SpawnGameplayPlayersWhenLevelReady()
         {
-            // Gameplay stations are spawned by the server after the scene load event completes
-            // (see LevelLoader). Wait until their colliders exist before choosing a clear ground position.
             yield return null;
 
-            // Station được server spawn sau NetworkSceneManager.OnLoadEventCompleted (xem LevelLoader),
-            // nên phải chờ cờ ready mới có collider để tránh. Hết thời gian chờ vẫn đặt để không treo game.
             float deadline = Time.realtimeSinceStartup + 5f;
-            while (!PanicKitchen.Network.Gameplay.LevelLoader.IsCurrentLevelReady && Time.realtimeSinceStartup < deadline)
+            while (!LevelLoader.IsCurrentLevelReady &&
+                   Time.realtimeSinceStartup < deadline)
             {
                 yield return null;
             }
 
             yield return new WaitForFixedUpdate();
-            if (player == null) yield break;
 
-            if (!PanicKitchen.Network.Gameplay.LevelLoader.IsCurrentLevelReady)
+            if (NetworkManager.Singleton == null || !NetworkManager.Singleton.IsServer) yield break;
+
+            if (!LevelLoader.IsCurrentLevelReady)
             {
-                Debug.LogWarning("[LobbyNetworkManager] Level chưa spawn xong sau 5s — đặt người chơi theo vị trí mặc định, " +
-                                 "có thể trùng station.");
+                Debug.LogWarning("[LobbyNetworkManager] Level chưa spawn xong sau 5s — vẫn spawn player, " +
+                                 "có thể đứng trùng station.");
             }
 
-            Vector3 spawnPosition = FindClearGameplaySpawn(preferredPosition);
-            player.transform.SetPositionAndRotation(spawnPosition, Quaternion.identity);
-            if (body != null)
+            for (int i = 0; i < _lobbyPlayers.Count; i++)
+            {
+                SpawnGameplayPlayerForClient(_lobbyPlayers[i].ClientId, i);
+            }
+        }
+
+        /// <summary>
+        /// Mở lại UI lobby sau khi MainMenu_Scene load xong (Return to Room từ Level Summary).
+        /// Defer 1 frame để chắc chắn mọi UIController của scene mới đã OnEnable/đăng ký listener,
+        /// tránh raise event vào lúc chưa có ai nghe.
+        /// </summary>
+        private IEnumerator ReopenLobbyNextFrame()
+        {
+            yield return null;
+
+            if (!LobbyManager.HasActiveLobbySession()) yield break;
+
+            LobbyManager.NotifyReturnedToLobby();
+        }
+
+        /// <summary>
+        /// Server spawn player gameplay cho 1 client. Player gameplay CHỈ tồn tại trong scene Gameplay:
+        /// vào Gameplay spawn (sau khi mọi client load xong), về lobby thì despawn hẳn.
+        /// </summary>
+        private void SpawnGameplayPlayerForClient(ulong clientId, int slotIndex)
+        {
+            if (NetworkManager.Singleton == null || !NetworkManager.Singleton.IsServer) return;
+
+            // Retry / Next Level: NGO migrate spawned object qua DDOL khi đổi scene nên player cũ còn sống.
+            // Chỉ đặt lại vị trí, tuyệt đối không spawn thêm con thứ 2.
+            if (_spawnedPlayerObjects.TryGetValue(clientId, out var existing) && existing != null && existing.IsSpawned)
+            {
+                PlaceGameplayPlayer(existing, slotIndex);
+                return;
+            }
+
+            var prefab = NetworkManager.Singleton.NetworkConfig != null
+                ? NetworkManager.Singleton.NetworkConfig.PlayerPrefab
+                : null;
+            if (prefab == null)
+            {
+                Debug.LogError("[LobbyNetworkManager] NetworkConfig.PlayerPrefab chưa được gán — không spawn được player gameplay.");
+                return;
+            }
+
+            Vector3 spawnPosition = FindClearGameplaySpawn(PreferredGameplayPosition(slotIndex));
+            GameObject instance = Instantiate(prefab, spawnPosition, Quaternion.identity);
+
+            if (!instance.TryGetComponent<NetworkObject>(out var netObj))
+            {
+                Debug.LogError("[LobbyNetworkManager] Player prefab thiếu NetworkObject — không spawn được.");
+                Destroy(instance);
+                return;
+            }
+
+            // PlayerInputNetworkAdapter.OnNetworkSpawn tự bật skin/mover (vì scene đang là Gameplay)
+            // và server tự ghi _characterIndex từ GameplaySessionData.Snapshot.
+            netObj.SpawnWithOwnership(clientId);
+            _spawnedPlayerObjects[clientId] = netObj;
+        }
+
+        /// <summary>
+        /// Đặt player đã spawn vào vị trí an toàn trong level hiện tại (dùng cho player vừa spawn
+        /// hoặc player sống sót qua lần load scene Retry/Next Level).
+        /// </summary>
+        private void PlaceGameplayPlayer(NetworkObject playerObject, int slotIndex)
+        {
+            if (playerObject == null) return;
+
+            playerObject.transform.SetPositionAndRotation(
+                FindClearGameplaySpawn(PreferredGameplayPosition(slotIndex)), Quaternion.identity);
+
+            if (playerObject.TryGetComponent<Rigidbody>(out var body))
             {
                 body.linearVelocity = Vector3.zero;
                 body.angularVelocity = Vector3.zero;
                 body.isKinematic = false;
                 body.useGravity = true;
+            }
+
+            if (playerObject.TryGetComponent<PlayerMover>(out var mover)) mover.enabled = true;
+        }
+
+        /// <summary>
+        /// Xếp người chơi thành hàng ngang quanh tâm map, đúng thứ tự slot trong lobby.
+        /// </summary>
+        private Vector3 PreferredGameplayPosition(int slotIndex)
+        {
+            int playerCount = Mathf.Max(1, _lobbyPlayers.Count);
+            int slot = Mathf.Clamp(slotIndex, 0, playerCount - 1);
+            float centeredSlot = slot - (playerCount - 1) * 0.5f;
+            return new Vector3(centeredSlot * 1.5f, 0f, 0f);
+        }
+
+        /// <summary>
+        /// Ẩn + đóng băng mọi player gameplay còn sót trên máy này (chạy ở cả host lẫn client)
+        /// trong lúc chờ server despawn, để nhân vật gameplay không hiện trong scene lobby.
+        /// </summary>
+        private static void FreezeGameplayPlayersLocally()
+        {
+            PlayerSkin[] skins = FindObjectsByType<PlayerSkin>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            foreach (PlayerSkin skin in skins)
+            {
+                if (skin == null) continue;
+
+                skin.SetVisible(false);
+
+                if (skin.TryGetComponent<Rigidbody>(out var body))
+                {
+                    body.linearVelocity = Vector3.zero;
+                    body.angularVelocity = Vector3.zero;
+                    body.isKinematic = true;
+                }
+
+                if (skin.TryGetComponent<PlayerMover>(out var mover)) mover.enabled = false;
             }
         }
 
@@ -309,7 +435,7 @@ namespace PanicKitchen.Menu.Core
                 });
             }
 
-            SpawnPlayerForClient(NetworkManager.Singleton.LocalClientId, 0);
+            // Lobby không giữ NetworkObject player nào — player gameplay được spawn khi vào scene Gameplay.
             BroadcastLobbyState();
             return true;
         }
@@ -355,7 +481,6 @@ namespace PanicKitchen.Menu.Core
                 });
             }
 
-            SpawnPlayerForClient(NetworkManager.Singleton.LocalClientId, 0);
             BroadcastLobbyState();
         }
 
@@ -434,6 +559,11 @@ namespace PanicKitchen.Menu.Core
 
         private void UnbindNetworkCallbacks()
         {
+            if (NetworkManager.Singleton != null && NetworkManager.Singleton.SceneManager != null)
+            {
+                NetworkManager.Singleton.SceneManager.OnLoadEventCompleted -= HandleSceneLoadEventCompleted;
+            }
+
             if (NetworkManager.Singleton == null || !_callbacksBound) return;
             _callbacksBound = false;
             NetworkManager.Singleton.OnClientConnectedCallback  -= OnClientConnected;
@@ -479,12 +609,7 @@ namespace PanicKitchen.Menu.Core
             if (_lobbyPlayers.Find(p => p.ClientId == clientId) == null)
                 _lobbyPlayers.Add(new PlayerLobbyState { ClientId = clientId, IsReady = false, PlayerName = string.Empty });
 
-            int slotIndex = _lobbyPlayers.FindIndex(p => p.ClientId == clientId);
-            if (slotIndex >= 0)
-            {
-                SpawnPlayerForClient(clientId, slotIndex);
-            }
-
+            // Lobby không spawn player object: client mới chỉ cần có mặt trong danh sách lobby.
             BroadcastLobbyState();
         }
 
@@ -571,8 +696,9 @@ namespace PanicKitchen.Menu.Core
                 var p = _lobbyPlayers.Find(x => x.ClientId == NetworkManager.Singleton.LocalClientId);
                 if (p != null)
                 {
+                    // Nhân vật chỉ được ghi vào player object lúc spawn ở Gameplay (qua snapshot),
+                    // nên ở lobby chỉ cần cập nhật danh sách.
                     p.CharacterIndex = characterIndex;
-                    ApplyPlayerCharacter(p.ClientId, characterIndex);
                     BroadcastLobbyState();
                 }
             }
@@ -599,6 +725,11 @@ namespace PanicKitchen.Menu.Core
 
             _isStarting = true;
             _sessionInvalid = false;
+
+            // Chuẩn bị handler spawn player gameplay TRƯỚC khi scene Gameplay được load
+            // (LobbyController gọi LoadScene ngay sau hàm này).
+            ArmGameplayPlayerSpawn();
+
             var snapshot = new GameSessionSnapshot
             {
                 Version = ++_sessionVersion,
@@ -619,7 +750,6 @@ namespace PanicKitchen.Menu.Core
                     CharacterIndex = player.CharacterIndex,
                     IsReady = player.IsReady
                 };
-                ApplyPlayerCharacter(player.ClientId, player.CharacterIndex);
                 if (player.ClientId != NetworkManager.ServerClientId)
                     _pendingSnapshotAcks.Add(player.ClientId);
             }
@@ -737,8 +867,8 @@ namespace PanicKitchen.Menu.Core
             var p = _lobbyPlayers.Find(x => x.ClientId == senderId);
             if (p != null)
             {
+                // Chỉ lưu vào danh sách lobby; player object nhận nhân vật lúc spawn ở Gameplay.
                 p.CharacterIndex = characterIndex;
-                ApplyPlayerCharacter(senderId, characterIndex);
                 BroadcastLobbyState();
             }
         }
@@ -865,58 +995,6 @@ namespace PanicKitchen.Menu.Core
             GameplayLevelSelection.Clear();
         }
 
-        private void ApplyPlayerCharacter(ulong clientId, int characterIndex)
-        {
-            if (_spawnedPlayerObjects.TryGetValue(clientId, out var player) && player != null &&
-                player.TryGetComponent<PlayerInputNetworkAdapter>(out var input))
-                input.SetCharacterIndex(characterIndex);
-        }
-
-        private void SpawnPlayerForClient(ulong clientId, int slotIndex)
-        {
-            if (NetworkManager.Singleton == null || !NetworkManager.Singleton.IsServer) return;
-            if (_spawnedPlayerObjects.ContainsKey(clientId)) return;
-
-            var prefab = NetworkManager.Singleton.NetworkConfig?.PlayerPrefab;
-            if (prefab == null) return;
-
-            Vector3 spawnPos = Vector3.zero;
-            Quaternion spawnRot = Quaternion.identity;
-
-            if (_spawnPoints != null && slotIndex >= 0 && slotIndex < _spawnPoints.Length && _spawnPoints[slotIndex] != null)
-            {
-                spawnPos = _spawnPoints[slotIndex].position;
-                spawnRot = _spawnPoints[slotIndex].rotation;
-            }
-
-            var instance = Instantiate(prefab, spawnPos, spawnRot);
-
-            var playerUi = instance.transform.Find("Player_UI");
-            if (playerUi != null)
-            {
-                playerUi.gameObject.SetActive(false);
-            }
-
-            // In lobby, hide placeholder capsule renderers so they do not block 3D character models
-            foreach (var r in instance.GetComponentsInChildren<Renderer>(true))
-            {
-                r.enabled = false;
-            }
-
-            if (instance.TryGetComponent<Rigidbody>(out var rb))
-            {
-                rb.isKinematic = true;
-            }
-
-            if (instance.TryGetComponent<NetworkObject>(out var netObj))
-            {
-                netObj.SpawnWithOwnership(clientId);
-                _spawnedPlayerObjects[clientId] = netObj;
-                var state = _lobbyPlayers.Find(p => p.ClientId == clientId);
-                if (state != null) ApplyPlayerCharacter(clientId, state.CharacterIndex);
-            }
-        }
-
         private void DespawnPlayerForClient(ulong clientId)
         {
             if (NetworkManager.Singleton == null || !NetworkManager.Singleton.IsServer) return;
@@ -941,45 +1019,6 @@ namespace PanicKitchen.Menu.Core
                 }
             }
             _spawnedPlayerObjects.Clear();
-        }
-
-        public void UpdateAllPlayers3DNames(List<PlayerLobbyState> players)
-        {
-            if (players == null) return;
-            for (int i = 0; i < players.Count; i++)
-            {
-                var p = players[i];
-                UpdatePlayer3DName(p.ClientId, p.PlayerName, i);
-            }
-        }
-
-        public void UpdatePlayer3DName(ulong clientId, string playerName, int slotIndex = -1)
-        {
-            var netObjects = FindObjectsByType<NetworkObject>(FindObjectsSortMode.None);
-            foreach (var no in netObjects)
-            {
-                if (no != null && no.IsSpawned && no.OwnerClientId == clientId)
-                {
-                    var playerUi = no.transform.Find("Player_UI");
-                    if (playerUi != null)
-                    {
-                        playerUi.gameObject.SetActive(false);
-                    }
-
-                    if (no.TryGetComponent<Rigidbody>(out var rb))
-                    {
-                        rb.isKinematic = true;
-                        rb.useGravity = false;
-                    }
-
-                    if (_spawnPoints != null && slotIndex >= 0 && slotIndex < _spawnPoints.Length && _spawnPoints[slotIndex] != null)
-                    {
-                        no.transform.position = _spawnPoints[slotIndex].position;
-                        no.transform.rotation = _spawnPoints[slotIndex].rotation;
-                    }
-                    break;
-                }
-            }
         }
     }
 }

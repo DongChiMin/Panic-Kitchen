@@ -64,8 +64,9 @@ namespace PanicKitchen.Network.Gameplay
             _playerSkin.SetMovementSpeed(_movementSpeed.Value);
             _playerSkin.SetInteracting(_isInteracting.Value);
 
-            // Lobby uses LobbyCharacterVisualManager as its single character preview.
-            // Keep the network gameplay skin hidden until the gameplay scene is active.
+            // Lobby dùng LobbyCharacterVisualManager làm nơi xem trước nhân vật duy nhất.
+            // Player gameplay chỉ được spawn khi scene Gameplay đã sẵn sàng, nên cả 2 cờ dưới đây
+            // luôn bật; giữ lại để một object lỡ spawn ngoài Gameplay không hiện hình / không di chuyển.
             bool isGameplayScene = string.Equals(
                 SceneManager.GetActiveScene().name,
                 "Gameplay",

@@ -41,7 +41,7 @@ namespace PanicKitchen.Menu.Runtime
                             profile.AvatarUrl
                         );
 
-                        menuPanelEvent?.Raise(new MenuPanelCommand(MenuPanelAction.Open));
+                        OpenEntryPanel();
                         return;
                     }
 
@@ -50,7 +50,7 @@ namespace PanicKitchen.Menu.Runtime
                     if (refreshed)
                     {
                         Debug.Log("[AutoLoginController] Refresh succeeded. Opening MainMenu.");
-                        menuPanelEvent?.Raise(new MenuPanelCommand(MenuPanelAction.Open));
+                        OpenEntryPanel();
                         return;
                     }
                 }
@@ -64,6 +64,25 @@ namespace PanicKitchen.Menu.Runtime
 
             Debug.Log("[AutoLoginController] Raising loginPanelEvent Open command.");
             loginPanelEvent?.Raise(new MenuPanelCommand(MenuPanelAction.Open));
+        }
+
+        /// <summary>
+        /// Mở panel đầu tiên sau khi MainMenu_Scene load xong.
+        ///
+        /// Khi quay về từ Gameplay (Return to Room ở Level Summary) thì phiên lobby vẫn còn sống:
+        /// đích đến phải là lobby ghép trận, và panel đó đã được LobbyNetworkManager mở lại lúc
+        /// scene load xong. Mở thêm menu chính ở đây sẽ chồng lên trên lobby → người chơi thấy
+        /// mình bị trả về menu dù vẫn đang trong phòng.
+        /// </summary>
+        private void OpenEntryPanel()
+        {
+            if (LobbyManager.HasActiveLobbySession())
+            {
+                Debug.Log("[AutoLoginController] Phiên lobby còn sống — giữ nguyên lobby, không mở menu chính.");
+                return;
+            }
+
+            menuPanelEvent?.Raise(new MenuPanelCommand(MenuPanelAction.Open));
         }
     }
 }

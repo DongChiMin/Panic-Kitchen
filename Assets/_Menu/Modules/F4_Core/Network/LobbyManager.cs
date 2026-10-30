@@ -41,6 +41,60 @@ namespace PanicKitchen.Menu.Core
             return Instance;
         }
 
+        /// <summary>
+        /// Còn phiên lobby đang mở không: đã tạo/đã join lobby VÀ kết nối Netcode vẫn đang chạy.
+        /// Dùng để quyết định mở UI nào sau khi MainMenu_Scene load xong — từ Gameplay quay về thì
+        /// vào lại lobby ghép trận, còn lại (kể cả khi chủ phòng đã ngắt kết nối) thì vào menu chính.
+        /// </summary>
+        public static bool HasActiveLobbySession()
+        {
+            var lobbyData = LobbyData.Instance;
+            if (lobbyData == null || string.IsNullOrEmpty(lobbyData.LobbyCode)) return false;
+
+            NetworkManager networkManager = NetworkManager.Singleton;
+            if (networkManager == null || !networkManager.IsListening) return false;
+
+            return networkManager.IsServer || networkManager.IsConnectedClient;
+        }
+
+        /// <summary>
+        /// Quay về lobby đang mở (Return to Room từ Level Summary): phiên lobby vẫn nguyên vẹn nên
+        /// chỉ cần mở lại UI ghép trận — dùng chung đường event với lúc tạo/join lobby để
+        /// LobbyUIController + LobbyController dựng lại đúng trạng thái.
+        /// Event chỉ raise được từ trong class này nên phải đi qua helper.
+        /// </summary>
+        public static void NotifyReturnedToLobby()
+        {
+            Debug.Log("[LobbyManager] Quay về lobby đang mở — mở lại UI ghép trận.");
+            ReopenBackendLobbyAfterGame();
+            EnteredLobby?.Invoke();
+        }
+
+        /// <summary>
+        /// Ván đã chạy xong nên backend đang giữ lobby ở trạng thái Playing: ở trạng thái đó
+        /// SetMapAsync ("Map selection is closed after the game starts."), SetReadyAsync
+        /// ("You are not a member of an open lobby.") và StartGameAsync ("Lobby is not pending.")
+        /// đều bị từ chối → quay về lobby xong nhưng không start được ván thứ 2.
+        /// Chỉ host gọi (endpoint kiểm tra HostUserId), chạy nền — lỗi chỉ log warning vì UI lobby
+        /// vẫn mở được bình thường.
+        /// </summary>
+        private static void ReopenBackendLobbyAfterGame()
+        {
+            var lobbyData = LobbyData.Instance;
+            if (lobbyData == null || !lobbyData.IsHost || string.IsNullOrEmpty(lobbyData.LobbyCode)) return;
+
+            _endGameTask = LobbyApiClient.EndGameAsync(lobbyData.LobbyCode);
+        }
+
+        private static Task _endGameTask = Task.CompletedTask;
+
+        /// <summary>
+        /// Task mở lại lobby ở backend (xem <see cref="ReopenBackendLobbyAfterGame"/>). LobbyController
+        /// chờ task này trước khi SetMap/Start để một cú click Start quá nhanh sau khi quay về không
+        /// đua với request end-game.
+        /// </summary>
+        public static Task WhenBackendLobbyReopenedAsync() => _endGameTask ?? Task.CompletedTask;
+
         private Task _ugsInitTask;
 
         protected override void Awake()

@@ -11,7 +11,7 @@
 5. **Chế biến** — `IngredientCrate` spawn nguyên liệu Raw → đặt lên `ChoppingBoard` giữ Interact để thái (xong despawn Raw → spawn Chopped) → bỏ vào `Pot` (nguyên liệu nấu được phải thái trước) → đặt pot lên `StoveStation` nấu (`ProgressNet` neo ServerTime, client nội suy; thêm nguyên liệu giữa chừng → progress ×0.5; xong state `Cooked`). `PotDishDetector` tìm công thức khớp.
 6. **Ghép & phục vụ** — `PlateNetworkAdapter` giữ NetworkList nguyên liệu, tự tính `MatchingRecipe`; trút Pot→Plate khi `IsAllIngredientsCooked && MatchingRecipe != null`. Đặt đĩa lên `DeliveryCounter` → `OnPlateDelivered` → `OrderManager` kiểm tra đúng đơn → đúng: xóa đơn + `ScoreManager` cộng `DishSO.BaseScore`; sai: chỉ log (TODO effect).
 7. **Vòng đời đĩa** — đĩa giao bị despawn → `PlateStation` respawn đĩa **bẩn** sau 5s → cầm đĩa bẩn bỏ vào `Sink` giữ Interact rửa → `SinkPlateDropper` spawn đĩa **sạch** xếp chồng.
-8. **Kết thúc ván** — `LevelTimerUIController` hết giờ raise `OnLevelTimeOut` — ⚠️ **KHÔNG có listener**: UI kết quả (`LevelSummary`/`TimesUp`/`Stars`/`Btn_Retry`/`Btn_NextLevel`) đã dựng sẵn trong scene nhưng **không gắn script nào** → thắng/thua/sao **chưa hoàn chỉnh**. Ngưỡng sao trong `LevelSO` chưa được đọc.
+8. **Kết thúc ván** — hết giờ → `LevelTimerUIController` raise `OnLevelTimeOut` → `LevelEndController` (pause cả mạng + cờ static `HasLevelEnded` chặn resume) → **server** `LevelSummaryController.Server_BuildAndBroadcast()` tính số đơn/điểm + **sao đọc từ `LevelSO`** (one/two/threeStarScore) → `ClientRpc` → `LevelSummaryEvent` → UI `LevelSummaryUIController`. 3 nút panel summary do `LevelSummaryButtonController` (host-only, load scene qua NGO): Retry/Next Level = load lại `Gameplay`, **Return to Room = load `MainMenu_Scene` nhưng giữ kết nối → quay về lobby**, đồng thời player gameplay bị server despawn hẳn (xem [02 §1](02-modules-menu.md), [04 §7](04-network.md)).
 9. **Pause toàn cục** — `SettingController` (NetworkVariable) → `GamePauseEvent` → `PauseController` set timeScale; 3 bridge `*NetworkPause` lưu/khôi phục trạng thái đang tương tác.
 
 **Bộ não dispatch**: `PlayerInputNetworkAdapter.RequestPickDropServerRpc` — ~250 dòng if-else phân loại mọi cặp item/carrier (pick/thả/ghép/trút/bỏ rác/đặt counter).
@@ -72,7 +72,8 @@ Interface hệ cầm đồ: `ICarrier` (giữ đồ), `IHoldable` (được cầ
 | `IngredientCrateNetworkAdapter` · `CounterTopNetworkAdapter` · `StoveStationNetworkAdapter` (chỉ nhận Pot; `Invoke("PotCook", 0.1f)` — magic delay) · `ChoppingBoardNetworkAdapter` · `DeliveryCounterNetworkAdapter` [S] · `PlateStationNetworkAdapter` (respawn đĩa bẩn 5s) · `PlateSpawnerNetworkAdapter` · `SinkNetworkAdapter` · `SinkPlateDropperNetworkAdapter` · `TrashCanNetworkAdapter` | Adapter network của từng station |
 | `ChoppingBoardNetworkPause`/`PotNetworkPause`/`SinkNetworkPause` | Lưu/khôi phục tương tác khi pause |
 | `LevelLoader` + `LevelAnchor` ⭐ | Load layout của `LevelSO.levelPrefab` + spawn station tại anchor (server-only, sau `OnLoadEventCompleted`); `LevelLoader.IsCurrentLevelReady` = map đã sẵn sàng |
-| `LevelSummaryButtonController` | Nút Retry/Next/Return của màn summary (host load lại scene qua NGO) |
+| `LevelEndController` + `LevelSummaryController` | Cuối ván: pause toàn mạng, server tính kết quả + sao (theo `LevelSO`) rồi `ClientRpc` → `LevelSummaryEvent` cho UI |
+| `LevelSummaryButtonController` | Nút Retry/Next/Return của màn summary (host-only, load scene qua NGO; Return to Room giữ kết nối → về lobby) |
 | Struct `IngredientRequirementNet`, `ProgressNet` | INetworkSerializable |
 
 **Editor-only** (`Editor/`, assembly `PanicKitchen.Network.Gameplay.Editor`): `LevelAnchorConverter` (layout → LevelAnchor + prefab variant), `LevelLayoutValidator`, `LevelLayoutMenu` (menu `PanicKitchen/Level Layout/`), `NetworkPrefabRegistration`.
@@ -89,7 +90,7 @@ Không tồn tại class `GameController` (grep 0 kết quả); thư mục `Game
 
 ## 4. Thực thể runtime
 
-- **Player prefab** (= NetworkConfig.PlayerPrefab): `NetworkObject`+`NetworkTransform`+`PlayerInputNetworkAdapter`+`PlayerActionNetworkAdapter`+`ObjectDetector`+`PlayerInputHandler`+`PlayerMover`+`PlayerSkin`+`PlayerAction`(💀). Owner đọc input → `SubmitMovementServerRpc` mỗi frame → server `PlayerMover` FixedUpdate → `_movementSpeed` sync → mọi máy animation.
+- **Player prefab** (= NetworkConfig.PlayerPrefab, `_Project/.../Player/Prefab/Player.prefab`): `NetworkObject`+`NetworkTransform`+`PlayerInputNetworkAdapter`+`PlayerActionNetworkAdapter`+`ObjectDetector`+`PlayerInputHandler`+`PlayerMover`+`PlayerSkin`+`PlayerAction`(💀). Owner đọc input → `SubmitMovementServerRpc` mỗi frame → server `PlayerMover` FixedUpdate → `_movementSpeed` sync → mọi máy animation. Prefab này **chỉ được spawn trong scene Gameplay** (server, `LobbyNetworkManager`) và bị despawn khi về lobby — lobby không có NetworkObject player nào.
 - **2 hệ pool song song**: `NetworkItemSpawner` (server, network thật) và `LocalItemSpawner` (máy cục bộ, chỉ visual Dish).
 - **Pattern adapter**: thân local (Stations/Holdable) + NetworkAdapter (Network.Gameplay). Điểm khớp công thức: sort recipes theo số nguyên liệu giảm dần rồi `IsContainAny` lấy match đầu.
 
@@ -109,7 +110,7 @@ Không tồn tại class `GameController` (grep 0 kết quả); thư mục `Game
 ## 6. Dọn dẹp đề xuất (nếu có dịp)
 
 1. Tách if-else 250 dòng `RequestPickDropServerRpc` thành strategy từng cặp item/carrier.
-2. Viết logic kết thúc ván (listener `OnLevelTimeOut` + gắn script cho UI LevelSummary/Stars/Btn_Retry/Btn_NextLevel + đọc ngưỡng sao).
+2. Convert nốt các layout level còn lại sang `LevelAnchor` rồi tắt `LevelLoader._allowLegacyLayoutObjects` (xem [05 §Layout level](05-scenes-prefabs.md)).
 3. Xoá ~12 file dead code (5 Zone + 5 Debug + TimerManager + SceneObjectPooling + PlayerAction).
 4. Thống nhất naming: `LabDiner.LocalObjectSpawner` → PanicKitchen, `DishSO1.cs` → `DishDatabaseSO.cs`, `PotDishDectector` → Detector, asmdef `Player` → `PanicKitchen.Player`.
 5. Di chuyển `SettingPanel.prefab`/`ReportPanel.prefab` ra khỏi thư mục `Script/`.
