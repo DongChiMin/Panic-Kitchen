@@ -1,0 +1,40 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_PrefabParentObject: {fileID: 0}
+  m_PrefabInternal: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d7c45801d396cac93dced065fd1beb5c, type: 3}
+  m_Name: Pancake_Mushroom
+  m_EditorClassIdentifier:
+  m_orderGuiDescription:
+  - m_tileDefinition:
+      m_mainPictures:
+      - {fileID: 21300000, guid: 0c4af659092957f48b9845ac1258c049, type: 2}
+      m_modifierPictures: []
+      m_largeIcon: 1
+      m_backgroundTop: 1
+    m_children: 01000000
+  - m_tileDefinition:
+      m_mainPictures:
+      - {fileID: 21300000, guid: cc5da4aeb2c414e40a3efcdddbd995a1, type: 2}
+      - {fileID: 21300000, guid: 8904a52bc5e64bb43a43e46c4f292c5a, type: 2}
+      - {fileID: 21300000, guid: d2b711ab9eb978944a49824df49c07e9, type: 2}
+      m_modifierPictures:
+      - {fileID: 21300000, guid: b21eb6c9c89c6bf4b8519c716e57664f, type: 2}
+      - {fileID: 21300000, guid: c8e341ad874abd44bb2b9e939be063a6, type: 2}
+      m_largeIcon: 0
+      m_backgroundTop: 1
+    m_children:
+  m_platingStep: {fileID: 11400000, guid: 72580653b688a2944b756dc96c2a99a0, type: 2}
+  m_platingPrefab: {fileID: 1709254077376921, guid: c5df8ce3ec1fe024994cf60ad5aa4901, type: 2}
+  m_uID: 30992
+  m_composition:
+  - {fileID: 11400000, guid: 6b259de2ec6934a4ea75ee8d9728c051, type: 2}
+  m_optional: []
+  m_cookingStep: {fileID: 11400000, guid: dff4534af6bde5048b3a014f76542f78, type: 2}
+  m_progress: 1

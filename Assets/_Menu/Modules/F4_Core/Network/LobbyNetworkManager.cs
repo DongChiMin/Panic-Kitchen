@@ -43,7 +43,11 @@ namespace PanicKitchen.Menu.Core
         {
             get
             {
-                if (_isApplicationQuitting && !Application.isPlaying) return null;
+                // Never resurrect the persistent singleton while Unity is tearing Play Mode down.
+                // Application.isPlaying can still be true during OnApplicationQuit/OnDestroy, so
+                // combining both conditions allowed a new LobbyNetworkManager to be created and
+                // left behind after the scene had closed.
+                if (_isApplicationQuitting) return null;
 
                 if (_instance == null)
                 {

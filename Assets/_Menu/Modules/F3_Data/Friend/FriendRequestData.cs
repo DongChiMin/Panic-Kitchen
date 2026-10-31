@@ -9,6 +9,7 @@ namespace PanicKitchen.Menu.Data
 {
     public class FriendRequestData : Singleton<FriendRequestData>
     {
+        private static bool _isApplicationQuitting;
         private readonly List<FriendRequestDto> _requests = new();
         private int _newRequestCount;
 
@@ -16,6 +17,11 @@ namespace PanicKitchen.Menu.Data
         public int NewRequestCount => _newRequestCount;
         public event Action OnRequestsChanged;
         public event Action<int> OnNewRequestCountChanged;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStaticState() => _isApplicationQuitting = false;
+
+        private void OnApplicationQuit() => _isApplicationQuitting = true;
 
         protected override void Awake()
         {
@@ -30,6 +36,7 @@ namespace PanicKitchen.Menu.Data
 
         public static FriendRequestData EnsureInstance()
         {
+            if (_isApplicationQuitting) return null;
             if (Singleton<FriendRequestData>.Instance != null) return Singleton<FriendRequestData>.Instance;
             var existing = FindAnyObjectByType<FriendRequestData>(FindObjectsInactive.Include);
             if (existing != null) return existing;

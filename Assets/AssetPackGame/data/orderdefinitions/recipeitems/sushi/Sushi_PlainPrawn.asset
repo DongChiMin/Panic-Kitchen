@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_PrefabParentObject: {fileID: 0}
+  m_PrefabInternal: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 467ef805542c613927b185f474ca97b8, type: 3}
+  m_Name: Sushi_PlainPrawn
+  m_EditorClassIdentifier:
+  m_orderGuiDescription:
+  - m_tileDefinition:
+      m_mainPictures:
+      - {fileID: 21300000, guid: d788d82fa66a8354aa65002787c9a492, type: 2}
+      m_modifierPictures: []
+      m_largeIcon: 0
+      m_backgroundTop: 1
+    m_children: 01000000
+  - m_tileDefinition:
+      m_mainPictures:
+      - {fileID: 21300000, guid: 75a3b32784eb1bb4c890758a970fa361, type: 2}
+      m_modifierPictures: []
+      m_largeIcon: 0
+      m_backgroundTop: 1
+    m_children:
+  m_platingStep: {fileID: 11400000, guid: 72580653b688a2944b756dc96c2a99a0, type: 2}
+  m_platingPrefab: {fileID: 1709254077376921, guid: 03034597f3366a24e8c17eb43ee12060, type: 2}
+  m_uID: 32748
+  m_composition:
+  - {fileID: 11400000, guid: 728e26ec13f6ecc44992fbc19c5dd3df, type: 2}
+  m_optional: []
