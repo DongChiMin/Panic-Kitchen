@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_PrefabParentObject: {fileID: 0}
+  m_PrefabInternal: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 06ea41c99af4161b351e9d83194824c6, type: 3}
+  m_Name: BurgerLevel
+  m_EditorClassIdentifier:
+  m_recipes:
+  - m_order: {fileID: 11400000, guid: 3a3cee97052dae64aa54523e0b5c79ad, type: 2}
+    m_weight: 1
+    m_scoreForMeal: 40
+  - m_order: {fileID: 11400000, guid: f22adebf5c6879d4c8850652bf297dee, type: 2}
+    m_weight: 1
+    m_scoreForMeal: 60
+  - m_order: {fileID: 11400000, guid: 607cd851ab44126428d2fb33451319da, type: 2}
+    m_weight: 1
+    m_scoreForMeal: 80
+  - m_order: {fileID: 11400000, guid: 61ea218bd176b3b4ea7d62418df179b8, type: 2}
+    m_weight: 1
+    m_scoreForMeal: 80
+  m_freestyle: []

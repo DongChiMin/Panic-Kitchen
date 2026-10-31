@@ -12,6 +12,11 @@ namespace PanicKitchen.Stations
         [Header("Data")]
         [SerializeField] private IngredientSO _ingredientData;
 
+        public void ConfigureIngredient(IngredientSO ingredientData)
+        {
+            _ingredientData = ingredientData;
+        }
+
         void Awake()
         {
             _propBlock = new MaterialPropertyBlock();
