@@ -7,6 +7,8 @@ using GameBackend.Application.Interfaces;
 using GameBackend.Domain.Enums;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
+using GameBackend.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
 
 namespace GameBackend.API.Hubs;
 
@@ -17,13 +19,15 @@ public class PresenceHub : Hub
     private readonly IPresenceTracker _tracker;
     private readonly ILobbyService _lobbyService;
     private readonly ILobbyInviteService _lobbyInviteService;
+    private readonly GameDbContext _db;
 
     // SignalR Hub cũng dùng Dependency Injection giống hệt Controller
-    public PresenceHub(IPresenceTracker tracker, ILobbyService lobbyService, ILobbyInviteService lobbyInviteService)
+    public PresenceHub(IPresenceTracker tracker, ILobbyService lobbyService, ILobbyInviteService lobbyInviteService, GameDbContext db)
     {
         _tracker = tracker;
         _lobbyService = lobbyService;
         _lobbyInviteService = lobbyInviteService;
+        _db = db;
     }
 
     // Hàm này TỰ ĐỘNG CHẠY khi Unity gọi lệnh Connect thành công
@@ -34,6 +38,13 @@ public class PresenceHub : Hub
 
         if (userId != null)
         {
+            var session = Context.User?.FindFirst("login_session")?.Value;
+            if (!Guid.TryParse(userId, out var connectedUserId) || !Guid.TryParse(session, out var sessionId) ||
+                !await _db.Users.AsNoTracking().AnyAsync(u => u.Id == connectedUserId && u.CurrentLoginSessionId == sessionId))
+            {
+                Context.Abort();
+                return;
+            }
             // 2. Lưu vào Tracker (bộ nhớ RAM)
             // Context.ConnectionId là 1 chuỗi string ngẫu nhiên duy nhất cho mỗi thiết bị
             bool isNewOnline = await _tracker.UserConnected(userId, Context.ConnectionId);
@@ -54,6 +65,14 @@ public class PresenceHub : Hub
     public override async Task OnDisconnectedAsync(Exception? exception)
     {
         var userId = Context.User?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        var rawSession = Context.User?.FindFirst("login_session")?.Value;
+        if (!Guid.TryParse(userId, out var disconnectedUserId) ||
+            !Guid.TryParse(rawSession, out var disconnectedSessionId) ||
+            !await _db.Users.AsNoTracking().AnyAsync(u => u.Id == disconnectedUserId && u.CurrentLoginSessionId == disconnectedSessionId))
+        {
+            await base.OnDisconnectedAsync(exception);
+            return;
+        }
         if (userId != null)
         {
             bool isOffline = await _tracker.UserDisconnected(userId, Context.ConnectionId);

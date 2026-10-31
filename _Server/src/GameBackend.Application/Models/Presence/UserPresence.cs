@@ -43,7 +43,7 @@ public class UserPresence
     {
         lock (_lock)
         {
-            Connections.TryRemove(connectionId, out _);
+            if (!Connections.TryRemove(connectionId, out _)) return false;
 
             if (Connections.IsEmpty)
             {
@@ -53,6 +53,16 @@ public class UserPresence
             }
             
             return false; // Vẫn còn connection khác
+        }
+    }
+
+    public void ReplaceConnections()
+    {
+        lock (_lock)
+        {
+            Connections.Clear();
+            Status = UserStatus.Offline;
+            CurrentRoomId = null;
         }
     }
 

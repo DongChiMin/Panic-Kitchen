@@ -92,6 +92,21 @@ namespace PanicKitchen.Menu.Runtime
         {
             UserSession.CreateSession(response.AccessToken, response.RefreshToken, response.UserId, response.Username, response.Email, response.AvatarUrl);
             NavigateToMainMenu();
+            _ = CheckLobbyRecoveryAsync();
+        }
+
+        private static async Task CheckLobbyRecoveryAsync()
+        {
+            try
+            {
+                var lobby = await LobbyApiClient.GetCurrentLobbyAsync();
+                if (lobby == null) return;
+                await ServerNotificationController.OfferLobbyRecoveryAsync(lobby);
+            }
+            catch (System.Exception ex)
+            {
+                Debug.LogWarning($"[LoginController] Lobby recovery lookup failed: {ex.Message}");
+            }
         }
 
         private void NavigateToMainMenu()

@@ -19,6 +19,7 @@ namespace PanicKitchen.Menu.Data
 
         private static Task<bool> _refreshTask;
         private static int _sessionGeneration;
+        public static event Action OnSessionRevoked;
 
         private static string GetKey(string key)
         {
@@ -110,6 +111,10 @@ namespace PanicKitchen.Menu.Data
                     );
                     return true;
                 }
+            }
+            catch (ApiRequestException ex) when (ex.StatusCode == 401)
+            {
+                OnSessionRevoked?.Invoke();
             }
             catch (Exception ex)
             {

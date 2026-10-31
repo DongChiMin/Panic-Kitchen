@@ -14,7 +14,10 @@ namespace PanicKitchen.Menu.Data
         PresenceUnavailable = 3,
         BackendUnreachable = 4,
         BackendServerError = 5,
-        GameHostDisconnected = 7
+        GameHostDisconnected = 7,
+        SignedInElsewhere = 8,
+        ResumeLobby = 9,
+        LobbyRecoveryUnavailable = 10
     }
 
     [Serializable]

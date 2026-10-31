@@ -14,6 +14,9 @@ public class User
     public int TotalStars { get; set; } = 0;   // Tổng số sao
     public DateTime CreateAt { get; set; } = DateTime.UtcNow;
     public bool IsActive { get; set; } = true;
+    public Guid CurrentLoginSessionId { get; set; }
+    public string? RecoveryLobbyCode { get; set; }
+    public DateTime? RecoveryExpiresAt { get; set; }
 
     [System.ComponentModel.DataAnnotations.Schema.NotMapped]
     public GameBackend.Domain.Enums.UserStatus Status { get; set; } = GameBackend.Domain.Enums.UserStatus.Offline;
