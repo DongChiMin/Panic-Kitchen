@@ -1,3 +1,4 @@
+using PanicKitchen.Core;
 using UnityEngine;
 
 namespace PanicKitchen.Player
@@ -5,7 +6,7 @@ namespace PanicKitchen.Player
     public class PlayerSkin : MonoBehaviour
     {
         [SerializeField] private Renderer _renderer;
-        [Tooltip("Các model visual con của Player (ví dụ: [0] Chef_Visual, [1] Elf_Visual)")]
+        [Tooltip("Các model visual con của Player, thứ tự khớp CharacterDatabase (index = CharacterIndex)")]
         [SerializeField] private GameObject[] _characterVisuals;
         [SerializeField] private Material[] _characterMaterials;
         [SerializeField] private float _characterDisplayHeight = 2.2f;
@@ -21,10 +22,12 @@ namespace PanicKitchen.Player
         private static readonly int RunningStateHash = Animator.StringToHash("Running");
         private static readonly int CarryingIdleStateHash = Animator.StringToHash("Carrying Idle");
         private static readonly int CarryingRunStateHash = Animator.StringToHash("Carrying Run");
-        private static readonly int InteractionStateHash = Animator.StringToHash("Interaction / Chopping");
+        private static readonly int ChoppingStateHash = Animator.StringToHash("Chopping");
+        private static readonly int WashingStateHash = Animator.StringToHash("Washing");
         private float _movementSpeed;
         private bool _isCarrying;
         private bool _isInteracting;
+        private PlayerInteractionType _interactionType;
         private int _currentAnimationState;
 
         private void Update()
@@ -167,9 +170,10 @@ namespace PanicKitchen.Player
             ApplyAnimationState();
         }
 
-        public void SetInteracting(bool isInteracting)
+        public void SetInteracting(bool isInteracting, PlayerInteractionType interactionType)
         {
             _isInteracting = isInteracting;
+            _interactionType = interactionType;
             ApplyAnimationState();
         }
 
@@ -183,7 +187,7 @@ namespace PanicKitchen.Player
             int targetState;
             if (_isInteracting)
             {
-                targetState = InteractionStateHash;
+                targetState = _interactionType == PlayerInteractionType.Wash ? WashingStateHash : ChoppingStateHash;
             }
             else if (_isCarrying)
             {

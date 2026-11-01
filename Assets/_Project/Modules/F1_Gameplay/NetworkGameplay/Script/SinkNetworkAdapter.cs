@@ -149,6 +149,7 @@ namespace PanicKitchen.Network.Gameplay
 
         #region IInteractable Implementation
         public bool IsInteracting => _isInteracting.Value;
+        public PlayerInteractionType InteractionType => PlayerInteractionType.Wash;
         public Transform GetTransform() => transform;
         
 

@@ -82,7 +82,7 @@
 | Prefab | Scripts |
 |---|---|
 | `_Project/F3_ItemData/Data/Dish/Prefab/Salad`, `Vegetable Soup` | Dish + LocalPoolableObject |
-| `_Shared/Characters/Prefabs/Chef_Visual`, `Elf_Visual` | (visual nhân vật, không script) |
+| `_Shared/Characters/Prefabs/Chef_<Skin>_Visual` (15 skin) | Visual nhân vật từ `Overcooked2_SelectedAssets` (CHR_Chef_01 + 1 skin, đã lọc còn Body/Head/Hand/Hat; Animator dùng `Animations/Controllers/AC_Overcooked_Chef`). Không script. Mỗi skin có 1 `Data/PlayerData_Chef_<Skin>` (thứ tự trong `CharacterDatabase`); `Player.prefab` (PlayerSkin) giữ 15 visual cùng thứ tự |
 | `Assets/Resources/ServerNotificationPanel` | ServerNotificationView/Controller/UIController + PopScaleEffect (load qua Resources) |
 
 ## NetworkPrefabs list (`Assets/DefaultNetworkPrefabs.asset`)

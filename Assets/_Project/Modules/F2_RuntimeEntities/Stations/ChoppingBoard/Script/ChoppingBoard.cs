@@ -108,6 +108,7 @@ namespace PanicKitchen.Stations
         #region IInteractable Implementation
 
         public bool IsInteracting => _isInteracting;
+        public PlayerInteractionType InteractionType => PlayerInteractionType.Chop;
         public Transform GetTransform() => transform;
         
 
