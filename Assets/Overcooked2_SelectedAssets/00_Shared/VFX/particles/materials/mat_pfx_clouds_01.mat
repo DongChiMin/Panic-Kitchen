@@ -1,0 +1,66 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 6
+  m_ObjectHideFlags: 0
+  m_PrefabParentObject: {fileID: 0}
+  m_PrefabInternal: {fileID: 0}
+  m_Name: mat_pfx_clouds_01
+  m_Shader: {fileID: 4800000, guid: 65a9bd00948bcd141bb5bc20add1fd0d, type: 3}
+  m_ShaderKeywords: _EMISSION
+  m_LightmapFlags: 1
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+      _Texture:
+        m_Texture: {fileID: 2800000, guid: e89e623b610b40744b574afb3d0c200a, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Floats:
+      _Brightness: 2
+      _BumpScale: 1
+      _Cutoff: 0.5
+      _DetailNormalMapScale: 1
+      _Disolve: 0.99
+      _DistortionAmount: 0.651
+      _DistortionClamp: 0.482
+      _DstBlend: 0
+      _EdgeMaskVOffset: 0
+      _GlossMapScale: 1
+      _Glossiness: 0.5
+      _GlossyReflections: 1
+      _LightFalloff: 0.79
+      _LightRange: 18
+      _Lightclamp: 19.3
+      _MaskOffset: 0.449
+      _Metallic: 0
+      _Mode: 0
+      _OcclusionStrength: 1
+      _Parallax: 0.02
+      _SmoothnessTextureChannel: 0
+      _SpecularHighlights: 1
+      _SrcBlend: 1
+      _UVSec: 0
+      _ZWrite: 1
+      _de_736969: 0.612
+      _node_4596: 0.232
+      _node_5677: 0
+      _node_570: -0.03
+      _node_686: 0.99
+      _node_7369: 0.2894172
+    m_Colors:
+      _Color: {r: 1, g: 0.5586207, b: 0, a: 1}
+      _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
+      _node_1194: {r: 1, g: 0, b: 0, a: 1}
+      _node_1896: {r: 1, g: 0.86764705, b: 0.86764705, a: 1}
+      _node_2663: {r: 1, g: 1, b: 1, a: 1}
+      _node_4251: {r: 0.2521135, g: 0.1235943, b: 0.9338235, a: 1}
+      _node_4295: {r: 1, g: 0, b: 0, a: 1}
+      _node_9506: {r: 1, g: 0.39310342, b: 0, a: 1}
+      _node_9617: {r: 0.9938134, g: 1, b: 0.5514706, a: 1}
