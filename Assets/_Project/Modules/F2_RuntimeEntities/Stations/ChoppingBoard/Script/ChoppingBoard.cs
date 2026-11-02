@@ -79,10 +79,28 @@ namespace PanicKitchen.Stations
         #endregion
 
 
+        [Header("Visual")]
+        [Tooltip("Mesh dao trên thớt: ẩn khi nhân vật đang chặt (dao trên tay), hiện lại khi không dùng")]
+        [SerializeField] private GameObject _knife;
+
         [Header("Debug")]
         public Action<ChoppingBoard> OnChopCompleted;
+        public Action<bool> OnInteractingChanged;
         private IChoppable _currentChoppableItem;
         [SerializeField] private bool _isInteracting = false;
+
+        public void SetKnifeVisible(bool visible)
+        {
+            if(_knife != null) _knife.SetActive(visible);
+        }
+
+        private void SetInteracting(bool isInteracting)
+        {
+            if(_isInteracting == isInteracting) return;
+
+            _isInteracting = isInteracting;
+            OnInteractingChanged?.Invoke(isInteracting);
+        }
 
         #region IInteractable Implementation
 
@@ -109,10 +127,10 @@ namespace PanicKitchen.Stations
             if(_currentChoppableItem != null && _currentChoppableItem.CanBeChopped)
             {
 
-                _isInteracting = true;
+                SetInteracting(true);
                 _currentChoppableItem.Server_Chop(() =>
                 {
-                    _isInteracting = false;
+                    SetInteracting(false);
                     OnChopCompleted?.Invoke(this);   //Gọi sự kiện OnChopCompleted của thùng
                 });   //Gọi hàm Server_Chop() của vật phẩm trên thùng
             }
@@ -122,7 +140,7 @@ namespace PanicKitchen.Stations
         {
             if(_currentChoppableItem != null)
             {
-                _isInteracting = false;
+                SetInteracting(false);
                 _currentChoppableItem.Server_StopChop();
             }
             //Vì chỉ stopInteract, vật phẩm vẫn còn nằm trên Board nên ko cần gán null

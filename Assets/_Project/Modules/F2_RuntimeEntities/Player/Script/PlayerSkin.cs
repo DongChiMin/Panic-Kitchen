@@ -150,9 +150,9 @@ namespace PanicKitchen.Player
             if (_activeVisual == null) return;
 
             bool showChopTools = _isInteracting && _interactionType == PlayerInteractionType.Chop;
-            bool showWashTools = _isInteracting && _interactionType == PlayerInteractionType.Wash;
             SetToolsActive(ChopToolNames, showChopTools);
-            SetToolsActive(WashToolNames, showWashTools);
+            // Khi rửa chỉ cần animation, không hiện mesh đĩa trên người chơi
+            SetToolsActive(WashToolNames, false);
         }
 
         private void SetToolsActive(string[] toolNames, bool active)

@@ -62,6 +62,15 @@ namespace PanicKitchen.Network.Gameplay
 
             _carrierRef.OnValueChanged += OnCarrierChanged;
             _isDirty.OnValueChanged += OnDirtyStateChanged;
+
+            // Plate lấy lại từ pool có thể còn _carrierRef cũ (Server_OnPickedUp bị gọi sau khi đã despawn).
+            // Reset để lần nhặt tiếp theo luôn đổi giá trị, rồi áp vật lý theo trạng thái hiện tại.
+            if (IsServer && IsPickedUp)
+            {
+                _carrierRef.Value = default;
+            }
+            ApplyCarriedPhysics(IsPickedUp);
+
             PlateManager.Instance.RegisterPlate(this);
 
             //Xử lý nguyên liệu
@@ -71,6 +80,12 @@ namespace PanicKitchen.Network.Gameplay
             if (!IsServer)
             {
                 UpdateDishVisualLocally();
+            }
+
+            // Giá trị dirty khởi tạo đến cùng lúc spawn nên OnValueChanged không nổ, áp visual thủ công
+            if (_isDirty.Value)
+            {
+                _plate.SetDirty();
             }
 
             _networkId = NetworkObjectId;
@@ -186,18 +201,15 @@ namespace PanicKitchen.Network.Gameplay
         private void OnCarrierChanged(NetworkObjectReference previousCarrier, NetworkObjectReference newCarrier)
         {
             //Nếu newCarrier khác null, -> vật phẩm được nhặt
-            if (!newCarrier.Equals(default))
-            {
-                // Nếu vật phẩm được nhặt, Tắt physics và collider
-                _plate.Rigidbody.isKinematic = true;
-                _plate.Collider.enabled = false;
-            }
-            else
-            {
-                // Nếu vật phẩm bị thả, bật physics và collider
-                _plate.Rigidbody.isKinematic = false;
-                _plate.Collider.enabled = true;
-            }
+            ApplyCarriedPhysics(!newCarrier.Equals(default));
+        }
+
+        // Nhặt: tắt physics và collider. Thả: bật lại (chỉ server mô phỏng vật lý).
+        // Gọi trực tiếp thay vì chỉ dựa vào OnValueChanged, vì ghi cùng giá trị _carrierRef sẽ không kích hoạt callback.
+        private void ApplyCarriedPhysics(bool isCarried)
+        {
+            _plate.Rigidbody.isKinematic = isCarried || !IsServer;
+            _plate.Collider.enabled = !isCarried;
         }
 
         private void OnDirtyStateChanged(bool previousValue, bool newValue)
@@ -328,6 +340,7 @@ namespace PanicKitchen.Network.Gameplay
         public void Server_OnDropped()
         {
             _carrierRef.Value = default;
+            ApplyCarriedPhysics(false);
         }
 
         public void Server_OnPickedUp(ICarrier newCarrier)
@@ -336,6 +349,7 @@ namespace PanicKitchen.Network.Gameplay
             if(NetworkManager.Singleton.SpawnManager.SpawnedObjects.TryGetValue(carrierId, out NetworkObject netObj))
             {
                 _carrierRef.Value = new NetworkObjectReference(netObj);
+                ApplyCarriedPhysics(true);
                 return;
             }
             Debug.LogError($"Cannot find NetworkObject for carrierId {carrierId}. Pickup failed.");

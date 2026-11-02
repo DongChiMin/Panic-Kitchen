@@ -18,7 +18,7 @@ namespace PanicKitchen.Network.Gameplay
     public class SinkNetworkAdapter : NetworkBehaviour, ICarrier, IInteractable
     {
         #region Properties and Fields
-        public static event Action OnWashCompleted;
+        public static event Action<SinkNetworkAdapter> OnWashCompleted;
 
         [SerializeField] private Sink _sink;
         [SerializeField] List<DirtyDishesPos> _dirtyPlatesPos;
@@ -86,7 +86,7 @@ namespace PanicKitchen.Network.Gameplay
             {
                 _sink.WashPlate(onWashCompleted: () =>
                 {
-                    OnWashCompleted?.Invoke();
+                    OnWashCompleted?.Invoke(this);
                     if(IsServer) _dirtyPlatesCount.Value = Mathf.Max(0, _dirtyPlatesCount.Value - 1);
                 });
             }
@@ -105,7 +105,7 @@ namespace PanicKitchen.Network.Gameplay
             {
                 _sink.WashPlate(onWashCompleted: () =>
                 {
-                    OnWashCompleted?.Invoke();
+                    OnWashCompleted?.Invoke(this);
                     if(IsServer) _dirtyPlatesCount.Value = Mathf.Max(0, _dirtyPlatesCount.Value - 1);
                 });
             }

@@ -27,11 +27,9 @@ namespace PanicKitchen.Stations
 
         public void WashPlate(Action onWashCompleted)
         {
-            //Thực hiện rửa đĩa
-            // if(washCoroutine != null)
-            // {
-            //     StopCoroutine(washCoroutine);
-            // }
+            //Đang rửa dở thì không chạy thêm coroutine thứ hai, vì chúng dùng chung _currentWashProgress
+            if(washCoroutine != null) return;
+
             washCoroutine = StartCoroutine(WashCoroutine(onWashCompleted));
         }
 
@@ -51,6 +49,9 @@ namespace PanicKitchen.Stations
             _currentWashProgress = 0f;
             slider.value = 0f;
             WashProgressCanvas.SetActive(false);
+
+            // Callback có thể bắt đầu lượt rửa kế tiếp ngay nên phải giải phóng coroutine trước
+            washCoroutine = null;
 
             // Khi hoàn thành, gọi callback
             onWashCompleted?.Invoke();

@@ -10,7 +10,7 @@ namespace PanicKitchen.Network.Gameplay
 {
     public class SinkPlateDropperNetworkAdapter : NetworkBehaviour, IDropper, ICarrier
     {
-        [SerializeField] private float _offsetPlatePos = 0.3f;
+        [SerializeField] private float _offsetPlatePos = 0.06f;
         [SerializeField] private Transform _holdPoint;
         [SerializeField] private PlateNetworkAdapter _platePrefab;
         private Stack<IHoldable> _carryingItem = new Stack<IHoldable>();
@@ -31,9 +31,12 @@ namespace PanicKitchen.Network.Gameplay
             SinkNetworkAdapter.OnWashCompleted -= HandleWashCompleted;
         }
 
-        private void HandleWashCompleted()
+        private void HandleWashCompleted(SinkNetworkAdapter sink)
         {
             if(!IsServer) return;
+
+            //Event là static nên chỉ xử lý khi bồn rửa vừa xong thuộc cùng SinkStation với carrier này
+            if(sink.NetworkObject != NetworkObject) return;
 
             Debug.Log("HandleWashCompleted called in SinkPlateDropperNetworkAdapter");
 
@@ -70,15 +73,18 @@ namespace PanicKitchen.Network.Gameplay
             int stackCount = _carryingItem.Count;
             float offset = _offsetPlatePos * (stackCount - 1);
 
-            holdable.GetTransform().SetParent(transform);
-            holdable.GetTransform().localPosition = Vector3.zero + _holdPoint.localPosition + offset * Vector3.up;
+            // NGO chỉ cho parent vào object có NetworkObject, mà PlateCarrier là object con của SinkStation
+            // nên gắn vào NetworkObject rồi đặt vị trí theo holdPoint.
+            Transform networkRoot = NetworkObject.transform;
+            holdable.GetTransform().SetParent(networkRoot);
+            holdable.GetTransform().localPosition = networkRoot.InverseTransformPoint(_holdPoint.position) + offset * Vector3.up;
             holdable.GetTransform().localRotation = Quaternion.identity;
         }
 
         #endregion
 
         #region IDropper Implementation
-        public bool CanDropItem => true;    //Thùng này có thể spawn vật phẩm
+        public bool CanDropItem => _carryingItem.Count > 0;    //Chỉ nhặt được khi đã có đĩa sạch
         public IHoldable ItemToDrop => _carryingItem.Count > 0 ? _carryingItem.Peek() : null;
 
         public void Server_DropItem()

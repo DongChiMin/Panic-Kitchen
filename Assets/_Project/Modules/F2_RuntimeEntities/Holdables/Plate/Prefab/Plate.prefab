@@ -284,9 +284,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   _rigidbody: {fileID: 4562006196043397719}
   _collider: {fileID: 4742775379811376420}
-  _dirtyColor: {r: 0.8962264, g: 0.5928948, b: 0.47770557, a: 1}
-  _cleanColor: {r: 1, g: 1, b: 1, a: 1}
-  _renderer: {fileID: 7757283372017902894}
+  _cleanMaterial: {fileID: 2100000, guid: 3fb8305efe6c66c4aaace2b6d6260451, type: 2}
+  _dirtyMaterial: {fileID: 2100000, guid: c915e704fc21f4043ad31ab6735b6bf6, type: 2}
+  _renderer: {fileID: 8527122241583680742}
 --- !u!114 &1602332835991633707
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -319,8 +319,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1d5d172c195cc6748b5fb343c8161e21, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  _highlightColor: {r: 1, g: 0.92156863, b: 0.015686275, a: 1}
+  _highlightColor: {r: 0.3137255, g: 0.3137255, b: 0, a: 1}
   _targets: []
+  _overlays: []
 --- !u!1 &2133332040155250965
 GameObject:
   m_ObjectHideFlags: 0

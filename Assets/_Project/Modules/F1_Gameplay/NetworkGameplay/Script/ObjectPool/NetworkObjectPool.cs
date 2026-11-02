@@ -16,10 +16,12 @@ namespace PanicKitchen.Network.Gameplay
 
             for (int i = 0; i < initialSize; i++)
             {
-                CreateNewInstance();
+                _inactivePool.Enqueue(CreateNewInstance());
             }
         }
 
+        // Chỉ tạo instance, không đưa vào hàng đợi: instance Get() giao đi mà vẫn nằm trong hàng đợi
+        // thì lần Get sau sẽ trả lại chính nó dù đang được dùng (vật bị dịch chuyển / xếp chồng lại).
         private NetworkPoolableObject CreateNewInstance()
         {
             GameObject go = Instantiate(_prefab, transform);
@@ -31,7 +33,6 @@ namespace PanicKitchen.Network.Gameplay
                 poolable = go.AddComponent<NetworkPoolableObject>();
             }
 
-            _inactivePool.Enqueue(poolable);
             return poolable;
         }
 

@@ -11,12 +11,18 @@ namespace PanicKitchen.Network.Gameplay
     {
         [SerializeField] private ChoppingBoard _choppingBoard;
 
+        // Trạng thái đang chặt chỉ đổi ở server, đồng bộ để mọi client ẩn/hiện dao trên thớt
+        private NetworkVariable<bool> _isChopping = new NetworkVariable<bool>(false, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+
         public override void OnNetworkSpawn()
         {
             base.OnNetworkSpawn();
 
             _choppingBoard.OnChopCompleted += OnChopCompleted;
+            _choppingBoard.OnInteractingChanged += HandleInteractingChanged;
+            _isChopping.OnValueChanged += HandleIsChoppingChanged;
             _choppingBoard.SetNetworkId(NetworkObjectId);
+            _choppingBoard.SetKnifeVisible(!_isChopping.Value);
         }
 
         public override void OnNetworkDespawn()
@@ -24,6 +30,18 @@ namespace PanicKitchen.Network.Gameplay
             base.OnNetworkDespawn();
 
             _choppingBoard.OnChopCompleted -= OnChopCompleted;
+            _choppingBoard.OnInteractingChanged -= HandleInteractingChanged;
+            _isChopping.OnValueChanged -= HandleIsChoppingChanged;
+        }
+
+        private void HandleInteractingChanged(bool isInteracting)
+        {
+            if (IsServer) _isChopping.Value = isInteracting;
+        }
+
+        private void HandleIsChoppingChanged(bool previousValue, bool newValue)
+        {
+            _choppingBoard.SetKnifeVisible(!newValue);
         }
 
         private void OnChopCompleted(ChoppingBoard board)

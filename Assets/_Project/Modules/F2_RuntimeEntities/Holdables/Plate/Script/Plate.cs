@@ -12,8 +12,8 @@ public class Plate : MonoBehaviour,  IHighlightable
     [SerializeField] private Collider _collider;
 
     [Header("Dirty State")]
-    [SerializeField] private Color _dirtyColor = Color.brown;
-    [SerializeField] private Color _cleanColor = Color.white;
+    [SerializeField] private Material _cleanMaterial;
+    [SerializeField] private Material _dirtyMaterial;
 
     [Header("Renderer")]
     [SerializeField] private Renderer _renderer;
@@ -28,12 +28,12 @@ public class Plate : MonoBehaviour,  IHighlightable
 
     public void SetDirty()
     {
-        _renderer.material.SetColor("_BaseColor", _dirtyColor);
+        _renderer.sharedMaterial = _dirtyMaterial;
     }
 
     public void SetClean()
     {
-        _renderer.material.SetColor("_BaseColor", _cleanColor);
+        _renderer.sharedMaterial = _cleanMaterial;
     }
 
     #region IHighlightable implementation

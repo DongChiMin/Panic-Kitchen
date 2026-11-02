@@ -71,7 +71,7 @@ Transform:
   m_GameObject: {fileID: 8462741183195678755}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 1.15, z: 0.55}
+  m_LocalPosition: {x: 0, y: 1.3590908, z: 0.65}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -197,9 +197,9 @@ CapsuleCollider:
   m_Enabled: 1
   serializedVersion: 2
   m_Radius: 0.5
-  m_Height: 2.2
+  m_Height: 2.6
   m_Direction: 1
-  m_Center: {x: 0, y: 1.1, z: 0}
+  m_Center: {x: 0, y: 1.3, z: 0}
 --- !u!54 &2984880163124641455
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -225,7 +225,7 @@ Rigidbody:
   m_UseGravity: 1
   m_IsKinematic: 0
   m_Interpolate: 1
-  m_Constraints: 84
+  m_Constraints: 116
   m_CollisionDetection: 1
 --- !u!114 &7780851033493141644
 MonoBehaviour:
@@ -390,7 +390,7 @@ MonoBehaviour:
   - {fileID: 3207300025634831315}
   - {fileID: 1446457884450547546}
   _characterMaterials: []
-  _characterDisplayHeight: 2.2
+  _characterDisplayHeight: 2.6
 --- !u!114 &945565871619398510
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -423,6 +423,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   _highlightColor: {r: 1, g: 0.92156863, b: 0.015686275, a: 1}
   _targets: []
+  _overlays: []
 --- !u!1 &9059661650407652243
 GameObject:
   m_ObjectHideFlags: 0

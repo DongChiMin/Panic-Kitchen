@@ -14,7 +14,7 @@ namespace PanicKitchen.Network.Gameplay
         [SerializeField] private LevelSO _levelSO;
         [SerializeField] private float _respawnTime = 5f;
         [SerializeField] private Transform _holdPoint;
-        [SerializeField] private float _offsetPlatePos = 0.3f;
+        [SerializeField] private float _offsetPlatePos = 0.06f;
 
         private bool _plateBeDirty = false;
         private ulong _networkId;
