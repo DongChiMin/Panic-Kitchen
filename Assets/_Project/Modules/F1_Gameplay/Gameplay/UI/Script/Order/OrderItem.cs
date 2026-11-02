@@ -15,15 +15,27 @@ namespace PanicKitchen.Gameplay.UI
         [Header("UI References")]
         [SerializeField] private Image _dishImage;
         [SerializeField] private RectTransform _cookGuideContainer;
+        [SerializeField] private Slider _timerSlider; // Optional: hiển thị thời gian còn lại (1 → 0)
         private DishSO _dishSO;
-        
+        private float _timeLimit;
+        private float _remainingTime;
+
+        private void Update()
+        {
+            // Chỉ là hiển thị; việc hết hạn do server quyết định (OrderManager.OnOrderExpired)
+            if (_timerSlider == null || _timeLimit <= 0f) return;
+
+            _remainingTime = Mathf.Max(0f, _remainingTime - Time.deltaTime);
+            _timerSlider.value = _remainingTime / _timeLimit;
+        }
+
         public void Setup(DishSO dishSO)
         {
             _dishSO = dishSO;
             _dishImage.sprite = dishSO.DishIcon;
 
-            //TODO: time limit
-            float timeLimit = dishSO.OrderTimeLimit;
+            _timeLimit = dishSO.OrderTimeLimit;
+            _remainingTime = _timeLimit;
 
             //Xóa các CookGuide cũ nếu có (TODO: về sau dùng Object Pooling)
             foreach (Transform child in _cookGuideContainer)

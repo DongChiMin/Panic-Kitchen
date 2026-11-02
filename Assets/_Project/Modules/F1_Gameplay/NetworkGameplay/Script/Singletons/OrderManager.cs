@@ -15,6 +15,11 @@ namespace PanicKitchen.Network.Gameplay
         public event Action <DishSO> OnCorrectOrderDelivered;
         public event Action OnWrongOrderDelivered;
         public event Action<DishSO> OnOrderSpawned;
+        /// <summary>Đơn hết thời gian mà chưa được giao (đã bị gỡ khỏi danh sách chờ).</summary>
+        public event Action<DishSO> OnOrderExpired;
+
+        /// <summary>Số đơn bị hết thời gian trong lượt chơi này (dùng cho panel tổng kết).</summary>
+        public int ExpiredOrderCount { get; private set; }
 
         /// <summary>Số đơn đã giao đúng trong lượt chơi này (server authority, dùng cho panel tổng kết).</summary>
         public int CompletedOrderCount => _completedOrders != null ? _completedOrders.Count : 0;
@@ -28,6 +33,13 @@ namespace PanicKitchen.Network.Gameplay
         private int _maxConcurrentOrders;       //Số lượng đơn tối đa có thể xuất hiện cùng lúc
         private List<DishSO> _currentOrders;        //Danh sách món đang chờ phục vụ
         private List<DishSO> _completedOrders;      //Danh sách món đã hoàn thành
+
+        private class PendingOrder
+        {
+            public DishSO Dish;
+            public float RemainingTime;
+        }
+        private readonly List<PendingOrder> _pendingOrders = new List<PendingOrder>();     //Chỉ server dùng: đếm ngược thời gian từng đơn (theo thứ tự spawn)
 
         private NetworkList<FixedString32Bytes> _currentOrdersNet = new NetworkList<FixedString32Bytes>(default, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
 
@@ -79,6 +91,23 @@ namespace PanicKitchen.Network.Gameplay
             _currentOrders = new List<DishSO>();
         }
 
+        private void Update()
+        {
+            if (!IsServer || !IsSpawned) return;
+
+            for (int i = _pendingOrders.Count - 1; i >= 0; i--)
+            {
+                PendingOrder pending = _pendingOrders[i];
+                pending.RemainingTime -= Time.deltaTime;
+                if (pending.RemainingTime > 0f) continue;
+
+                _pendingOrders.RemoveAt(i);
+                _currentOrdersNet.Remove(pending.Dish.DishID);
+                ExpiredOrderCount++;
+                ExpireOrderClientRPC(pending.Dish.DishID);
+            }
+        }
+
         private void StartSpawn()
         {
             StartCoroutine(SpawnOrders(_activeOrders, _maxConcurrentOrders));
@@ -94,6 +123,7 @@ namespace PanicKitchen.Network.Gameplay
                 {
                     DishSO newOrder = activeOrders[UnityEngine.Random.Range(0, activeOrders.Count)];
                     _currentOrdersNet.Add(newOrder.DishID);
+                    _pendingOrders.Add(new PendingOrder { Dish = newOrder, RemainingTime = newOrder.OrderTimeLimit });
                 }
                 yield return new WaitForSeconds(_spawnInterval); // Adjust the spawn interval as needed
             }
@@ -107,6 +137,10 @@ namespace PanicKitchen.Network.Gameplay
             //Người chơi giao đúng món ăn
             if (deliveredDish != null && deliveredDish.IsContainAll(deliveredIngredients) && _currentOrders.Contains(deliveredDish))
             {
+                //Gỡ đơn cũ nhất khớp món (khớp với NetworkList.Remove và UI) khỏi bộ đếm thời gian
+                int pendingIndex = _pendingOrders.FindIndex(p => p.Dish == deliveredDish);
+                if (pendingIndex >= 0) _pendingOrders.RemoveAt(pendingIndex);
+
                 _currentOrdersNet.Remove(deliveredDish.DishID);
                 DeliverCorrectOrderClientRPC(deliveredDish.DishID);
             }
@@ -120,10 +154,21 @@ namespace PanicKitchen.Network.Gameplay
         private void DeliverCorrectOrderClientRPC(FixedString32Bytes deliveredDishId)
         {
             DishSO deliveredDish = _dishDatabase.GetDishById(deliveredDishId.ToString());
+            _completedOrders.Add(deliveredDish);
             OnCorrectOrderDelivered?.Invoke(deliveredDish);
-            
+
             //TODO: xử lý effect khi người chơi giao đúng món ăn
-            
+
+        }
+
+        [ClientRpc]
+        private void ExpireOrderClientRPC(FixedString32Bytes expiredDishId)
+        {
+            DishSO expiredDish = _dishDatabase.GetDishById(expiredDishId.ToString());
+            if (expiredDish == null) return;
+
+            if (!IsServer) ExpiredOrderCount++;
+            OnOrderExpired?.Invoke(expiredDish);
         }
 
         [ClientRpc]
@@ -154,7 +199,6 @@ namespace PanicKitchen.Network.Gameplay
                     if (removedOrder != null)
                     {
                         _currentOrders.Remove(removedOrder);
-                        _completedOrders.Add(removedOrder);
                     }
                     else
                     {

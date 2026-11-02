@@ -16,6 +16,7 @@ namespace PanicKitchen.Gameplay.UI
             OrderManager.Instance.OnOrderSpawned += HandleOrderSpawned;
             OrderManager.Instance.OnCorrectOrderDelivered += HandleOrderDespawned;
             OrderManager.Instance.OnWrongOrderDelivered += HandleWrongOrderDelivered;
+            OrderManager.Instance.OnOrderExpired += HandleOrderExpired;
         }
 
         void OnDisable()
@@ -23,6 +24,13 @@ namespace PanicKitchen.Gameplay.UI
             OrderManager.Instance.OnOrderSpawned -= HandleOrderSpawned;
             OrderManager.Instance.OnCorrectOrderDelivered -= HandleOrderDespawned;
             OrderManager.Instance.OnWrongOrderDelivered -= HandleWrongOrderDelivered;
+            OrderManager.Instance.OnOrderExpired -= HandleOrderExpired;
+        }
+
+        private void HandleOrderExpired(DishSO expiredOrder)
+        {
+            // Server gỡ đơn cũ nhất khớp món, nên UI cũng gỡ OrderItem đầu tiên khớp
+            HandleOrderDespawned(expiredOrder);
         }
 
         private void HandleOrderSpawned(DishSO newOrder)
