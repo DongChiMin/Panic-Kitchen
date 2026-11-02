@@ -4,46 +4,26 @@ using UnityEngine;
 
 namespace PanicKitchen.Holdable
 {
+    [RequireComponent(typeof(HighlightEmission))]
     public class IngredientItem : MonoBehaviour, IHighlightable
     {
         public Rigidbody Rigidbody => _rigidbody;
         public Collider Collider => _collider;
- 
+
         [Header("Holdable Settings")]
         [SerializeField] private Rigidbody _rigidbody;
         [SerializeField] private Collider _collider;
 
-        [Header("Highlight")]
-        [SerializeField] private Renderer _renderer;
-        [SerializeField] private Color _highlightColor = Color.yellow;
-        private MaterialPropertyBlock _propBlock;
-        private static readonly int EmissionColorID = Shader.PropertyToID("_EmissionColor");
+        private HighlightEmission _highlight;
 
         void Awake()
         {
-            _propBlock = new MaterialPropertyBlock();
+            _highlight = GetComponent<HighlightEmission>();
         }
 
         #region IHighlightable implementation
-        public void OnHighlight()
-        {
-            _renderer.GetPropertyBlock(_propBlock);
-
-            Color emissionColor = _highlightColor;
-            _propBlock.SetColor(EmissionColorID, emissionColor);
-
-            _renderer.SetPropertyBlock(_propBlock);
-        }
-
-        public void OnUnhighlight()
-        {
-            _renderer.GetPropertyBlock(_propBlock);
-
-            Color emissionColor = Color.black;
-            _propBlock.SetColor(EmissionColorID, emissionColor);
-
-            _renderer.SetPropertyBlock(_propBlock);
-        }
+        public void OnHighlight() => _highlight.OnHighlight();
+        public void OnUnhighlight() => _highlight.OnUnhighlight();
         #endregion
     }
 }

@@ -229,6 +229,7 @@ GameObject:
   - component: {fileID: 1050619954985940468}
   - component: {fileID: 7668232848624970744}
   - component: {fileID: 9192342536004745414}
+  - component: {fileID: 7660079816192826141}
   m_Layer: 14
   m_Name: PlateStation
   m_TagString: Untagged
@@ -339,7 +340,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  GlobalObjectIdHash: 3849105375
+  GlobalObjectIdHash: 3445198664
   InScenePlacedSourceGlobalObjectIdHash: 0
   DeferredDespawnTick: 0
   Ownership: 1
@@ -364,8 +365,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bd9801625d780ff468c7c5d3a234e9c4, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  _renderer: {fileID: 6752894852659144997}
-  _highlightColor: {r: 1, g: 0.92156863, b: 0.015686275, a: 1}
 --- !u!114 &9192342536004745414
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -384,6 +383,21 @@ MonoBehaviour:
   _respawnTime: 1
   _holdPoint: {fileID: 4032106850360691067}
   _offsetPlatePos: 0.3
+--- !u!114 &7660079816192826141
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7564189181646152623}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1d5d172c195cc6748b5fb343c8161e21, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _highlightColor: {r: 0.3137255, g: 0.3137255, b: 0, a: 1}
+  _targets: []
+  _overlays: []
 --- !u!1 &9011597507400421515
 GameObject:
   m_ObjectHideFlags: 0

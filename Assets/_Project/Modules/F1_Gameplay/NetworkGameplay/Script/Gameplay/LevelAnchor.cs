@@ -33,6 +33,9 @@ namespace PanicKitchen.Network.Gameplay
         [Tooltip("Tên gợi nhớ cho anchor, dùng cho log/debug. Để trống thì lấy theo tên GameObject.")]
         [SerializeField] private string _anchorId;
 
+        [Tooltip("Vật phẩm đặt sẵn lên station ngay khi level bắt đầu (ví dụ Pot trên StoveStation). Để trống = không đặt gì.")]
+        [SerializeField] private GameObject _initialItemPrefab;
+
         /// <summary>Prefab station gốc sẽ được spawn tại anchor này.</summary>
         public NetworkObject StationPrefab => _stationPrefab;
 
@@ -83,6 +86,20 @@ namespace PanicKitchen.Network.Gameplay
 
             Debug.Log($"[LevelAnchor] '{AnchorId}' → spawn '{_stationPrefab.name}' " +
                       $"(prefabHash {_stationPrefab.PrefabIdHash}, NetworkObjectId {spawned.NetworkObjectId}).");
+
+            if (_initialItemPrefab != null)
+            {
+                StoveStationNetworkAdapter stove = spawned.GetComponent<StoveStationNetworkAdapter>();
+                if (stove == null)
+                {
+                    Debug.LogError($"[LevelAnchor] '{AnchorId}': '{_stationPrefab.name}' không hỗ trợ đặt vật phẩm sẵn — bỏ qua '{_initialItemPrefab.name}'.", this);
+                }
+                else
+                {
+                    stove.Server_SpawnInitialItem(_initialItemPrefab);
+                }
+            }
+
             return spawned;
         }
 

@@ -15,6 +15,7 @@ GameObject:
   - component: {fileID: 3153651953108970930}
   - component: {fileID: 8513397173314961923}
   - component: {fileID: 45826685486270971}
+  - component: {fileID: 2560274169790079676}
   m_Layer: 14
   m_Name: StoveStation
   m_TagString: Untagged
@@ -125,7 +126,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  GlobalObjectIdHash: 3876210160
+  GlobalObjectIdHash: 422225438
   InScenePlacedSourceGlobalObjectIdHash: 0
   DeferredDespawnTick: 0
   Ownership: 1
@@ -150,8 +151,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 04ff170a15017a5408ee5d67fd33fb18, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  _renderer: {fileID: 8085372133963861546}
-  _highlightColor: {r: 0.3, g: 0.25000003, b: 0, a: 1}
 --- !u!114 &45826685486270971
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -166,6 +165,22 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   ShowTopMostFoldoutHeaderGroup: 1
   _holdPoint: {fileID: 7892042731393162262}
+  _fireVisual: {fileID: 7605334420166462818}
+--- !u!114 &2560274169790079676
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3468739918034748603}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1d5d172c195cc6748b5fb343c8161e21, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _highlightColor: {r: 0.3137255, g: 0.3137255, b: 0, a: 1}
+  _targets: []
+  _overlays: []
 --- !u!1 &7604400522041364661
 GameObject:
   m_ObjectHideFlags: 0
@@ -399,7 +414,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &7602554431598199411
 Transform:
   m_ObjectHideFlags: 0
@@ -446,7 +461,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: d9a9859736d1f0646a66397b2cfefdcb, type: 2}
+  - {fileID: 2100000, guid: d9259c78f4534ac459ed7fb2c5f0445f, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0

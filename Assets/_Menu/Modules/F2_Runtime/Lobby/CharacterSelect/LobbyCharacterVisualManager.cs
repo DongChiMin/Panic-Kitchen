@@ -14,7 +14,6 @@ namespace PanicKitchen.Menu.Runtime
         [Header("Spawn Points")]
         [SerializeField] private Transform[] _spawnPoints = new Transform[4];
         [SerializeField] private bool _displayCharactersInFrontOfCamera = false;
-        [SerializeField] private float _characterDisplayHeight = 3.2f;
 
         [Header("View Link (Optional)")]
         [SerializeField] private LobbyView _lobbyView;
@@ -22,6 +21,9 @@ namespace PanicKitchen.Menu.Runtime
         [Header("Events (Optional)")]
         [SerializeField] private CharacterSelectEvent _characterSelectRequestedEvent;
         [SerializeField] private CharacterSelectEvent _characterSelectChangedEvent;
+
+        // Mesh vật cầm (dao, thớt, chậu rửa) — ẩn ở lobby vì nhân vật đứng yên
+        private static readonly string[] LobbyHeldItemNames = { "Cleaver", "Knife", "Hatchet", "m_Plate_wash" };
 
         // Cache 3D visual models for each slot to avoid runtime Instantiate/Destroy
         // Key: slotIndex, Value: dictionary mapping characterIndex -> GameObject instance
@@ -302,7 +304,8 @@ namespace PanicKitchen.Menu.Runtime
                 }
 
                 targetObj.transform.localRotation = Quaternion.identity;
-                SetWorldHeight(targetObj.transform, _characterDisplayHeight);
+                // Giữ scale của prefab (1), không co giãn theo chiều cao
+                targetObj.transform.localScale = Vector3.one;
 
                 // Face the camera in the kitchen
                 if (cam != null)
@@ -340,14 +343,17 @@ namespace PanicKitchen.Menu.Runtime
                 }
                 foreach (var r in renderers)
                 {
+                    // Lobby characters stand idle: show the open hands only (no held items), and keep each hand's own skin material.
+                    bool isHand = r.name.StartsWith("Hand_");
+                    bool isHeldItem = r.name.StartsWith("Hand_Grip_") || System.Array.IndexOf(LobbyHeldItemNames, r.name) >= 0;
                     r.gameObject.SetActive(true);
-                    r.enabled = true;
+                    r.enabled = !isHeldItem;
                     if (r is SkinnedMeshRenderer smr)
                     {
                         smr.updateWhenOffscreen = true;
                         smr.localBounds = new Bounds(Vector3.zero, Vector3.one * 10f);
                     }
-                    if (targetMat != null)
+                    if (targetMat != null && !isHand)
                     {
                         r.sharedMaterial = targetMat;
                     }
@@ -392,27 +398,6 @@ namespace PanicKitchen.Menu.Runtime
                 spawnPoint.position.x,
                 position.y + correction,
                 spawnPoint.position.z);
-        }
-
-        private void SetWorldHeight(Transform target, float worldHeight)
-        {
-            var renderers = target.GetComponentsInChildren<Renderer>(true);
-            if (renderers.Length == 0)
-            {
-                return;
-            }
-
-            Bounds bounds = renderers[0].bounds;
-            for (int i = 1; i < renderers.Length; i++)
-            {
-                bounds.Encapsulate(renderers[i].bounds);
-            }
-
-            if (bounds.size.y > 0.001f)
-            {
-                float factor = worldHeight / bounds.size.y;
-                target.localScale *= factor;
-            }
         }
 
         private void CreateOrUpdateIndicator(Transform spawnPoint, int slotIndex, Renderer[] characterRenderers)

@@ -4,17 +4,18 @@ using UnityEngine;
 
 namespace PanicKitchen.Stations
 {
+    [RequireComponent(typeof(HighlightEmission))]
     public class ChoppingBoard : MonoBehaviour, ICarrier, IDropper, IHighlightable, IInteractable
     {
         public void SetNetworkId(ulong networkId)
         {
             _networkId = networkId;
         }
-        
+
         void Awake()
         {
             _isInteracting = false;
-            _propBlock = new MaterialPropertyBlock();
+            _highlight = GetComponent<HighlightEmission>();
         }
 
         #region ICarrier Implementation
@@ -26,7 +27,7 @@ namespace PanicKitchen.Stations
         [SerializeField] private Transform _holdPoint;
         private IHoldable _carryingItem;
         private ulong _networkId;
-        
+
         public bool CanCarry(IHoldable holdable)
         {
             IChoppable choppable = holdable.GetTransform().GetComponent<IChoppable>();
@@ -71,32 +72,10 @@ namespace PanicKitchen.Stations
         #endregion
 
         #region IHighlightable Implementation
-        [Header("Highlight")]
-        [SerializeField] private Renderer _renderer;
-        [SerializeField] private Color _highlightColor = Color.yellow;
-        private MaterialPropertyBlock _propBlock;
-        private static readonly int EmissionColorID = Shader.PropertyToID("_EmissionColor");
+        private HighlightEmission _highlight;
 
-        public void OnHighlight()
-        {            
-            _renderer.GetPropertyBlock(_propBlock);
-
-            Color emissionColor = _highlightColor;
-            _propBlock.SetColor(EmissionColorID, emissionColor);
-
-            _renderer.SetPropertyBlock(_propBlock);
-        }
-
-        public void OnUnhighlight()
-        {
-            
-            _renderer.GetPropertyBlock(_propBlock);
-
-            Color emissionColor = Color.black;
-            _propBlock.SetColor(EmissionColorID, emissionColor);
-
-            _renderer.SetPropertyBlock(_propBlock);
-        }
+        public void OnHighlight() => _highlight.OnHighlight();
+        public void OnUnhighlight() => _highlight.OnUnhighlight();
         #endregion
 
 
@@ -110,12 +89,12 @@ namespace PanicKitchen.Stations
         public bool IsInteracting => _isInteracting;
         public PlayerInteractionType InteractionType => PlayerInteractionType.Chop;
         public Transform GetTransform() => transform;
-        
+
 
         public bool CanInteract(ulong clientId)
         {
             _currentChoppableItem = null;
-            
+
             if(_carryingItem == null) return false;
 
             _currentChoppableItem = _carryingItem.GetTransform().GetComponent<IChoppable>();
@@ -129,7 +108,7 @@ namespace PanicKitchen.Stations
         {
             if(_currentChoppableItem != null && _currentChoppableItem.CanBeChopped)
             {
-                
+
                 _isInteracting = true;
                 _currentChoppableItem.Server_Chop(() =>
                 {

@@ -17,6 +17,7 @@ GameObject:
   - component: {fileID: 5241838300484629881}
   - component: {fileID: 8887788032703633051}
   - component: {fileID: 7945945352619674686}
+  - component: {fileID: 4561292127714076959}
   m_Layer: 14
   m_Name: Carrot_Chopped
   m_TagString: Untagged
@@ -103,8 +104,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   _rigidbody: {fileID: 7846991309735266330}
   _collider: {fileID: 3314252674844968184}
-  _renderer: {fileID: 3078345724572123383}
-  _highlightColor: {r: 0.3, g: 0.25000003, b: 0, a: 1}
 --- !u!114 &3313544645248823311
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -224,6 +223,20 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   ShowTopMostFoldoutHeaderGroup: 1
+--- !u!114 &4561292127714076959
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1133984235717054252}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1d5d172c195cc6748b5fb343c8161e21, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _highlightColor: {r: 1, g: 0.92156863, b: 0.015686275, a: 1}
+  _targets: []
 --- !u!1 &1145006659053360763
 GameObject:
   m_ObjectHideFlags: 0
@@ -685,11 +698,6 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 2472d08e254d42d4cb3ecdefd90e899d, type: 3}
---- !u!23 &3078345724572123383 stripped
-MeshRenderer:
-  m_CorrespondingSourceObject: {fileID: -7511558181221131132, guid: 2472d08e254d42d4cb3ecdefd90e899d, type: 3}
-  m_PrefabInstance: {fileID: 4429833949037223027}
-  m_PrefabAsset: {fileID: 0}
 --- !u!4 &4247835617090157464 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 2472d08e254d42d4cb3ecdefd90e899d, type: 3}

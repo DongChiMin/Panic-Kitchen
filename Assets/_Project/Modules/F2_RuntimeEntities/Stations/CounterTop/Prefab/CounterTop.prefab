@@ -47,6 +47,7 @@ GameObject:
   - component: {fileID: 552086954021253711}
   - component: {fileID: 3524004819513125042}
   - component: {fileID: 7607767898368768384}
+  - component: {fileID: 7791140807718651362}
   m_Layer: 14
   m_Name: CounterTop
   m_TagString: Untagged
@@ -182,8 +183,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1c059bb72d6b6a640bd5a2ddfcde47d6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  _renderer: {fileID: 6018611490165004141}
-  _highlightColor: {r: 0.3, g: 0.24705885, b: 0, a: 1}
 --- !u!114 &3524004819513125042
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -213,6 +212,21 @@ MonoBehaviour:
   ShowTopMostFoldoutHeaderGroup: 1
   _isSpawn: 1
   _platePrefab: {fileID: 1602332835991633707, guid: 8f3836e7f3381734ba2c6588b1afe132, type: 3}
+--- !u!114 &7791140807718651362
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3980179496706407268}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1d5d172c195cc6748b5fb343c8161e21, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _highlightColor: {r: 0.3137255, g: 0.3137255, b: 0, a: 1}
+  _targets: []
+  _overlays: []
 --- !u!1 &6702558978898805705
 GameObject:
   m_ObjectHideFlags: 0

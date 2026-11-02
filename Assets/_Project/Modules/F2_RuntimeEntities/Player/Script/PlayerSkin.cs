@@ -11,9 +11,15 @@ namespace PanicKitchen.Player
         [SerializeField] private Material[] _characterMaterials;
         [SerializeField] private float _characterDisplayHeight = 2.2f;
 
+        private const string HandPrefix = "Hand_";
+        private const string OpenHandPrefix = "Hand_Open_";
+        private const string GripHandPrefix = "Hand_Grip_";
+
         private GameObject _indicator;
         private GameObject _activeVisual;
         private Animator _activeAnimator;
+        private Renderer[] _openHands = System.Array.Empty<Renderer>();
+        private Renderer[] _gripHands = System.Array.Empty<Renderer>();
 
         private static readonly int SpeedHash = Animator.StringToHash("Speed");
         private static readonly int IsCarryingHash = Animator.StringToHash("IsCarrying");
@@ -22,6 +28,9 @@ namespace PanicKitchen.Player
         private static readonly int RunningStateHash = Animator.StringToHash("Running");
         private static readonly int CarryingIdleStateHash = Animator.StringToHash("Carrying Idle");
         private static readonly int CarryingRunStateHash = Animator.StringToHash("Carrying Run");
+        // Tên mesh tool trong visual (xem Overcooked CHR_Chef_01): bật theo hành động tương ứng
+        private static readonly string[] ChopToolNames = { "Cleaver", "Knife", "Hatchet" };
+        private static readonly string[] WashToolNames = { "m_Plate_wash" };
         private static readonly int ChoppingStateHash = Animator.StringToHash("Chopping");
         private static readonly int WashingStateHash = Animator.StringToHash("Washing");
         private float _movementSpeed;
@@ -77,6 +86,8 @@ namespace PanicKitchen.Player
                             ? _characterMaterials[index]
                             : null;
                         PrepareVisual(_activeVisual, characterMaterial);
+                        CacheHands(_activeVisual);
+                        ApplyHandVisibility();
                         _activeAnimator = _activeVisual.GetComponentInChildren<Animator>(true);
                         if (_activeAnimator != null)
                         {
@@ -134,6 +145,27 @@ namespace PanicKitchen.Player
             }
         }
 
+        private void UpdateToolVisibility()
+        {
+            if (_activeVisual == null) return;
+
+            bool showChopTools = _isInteracting && _interactionType == PlayerInteractionType.Chop;
+            bool showWashTools = _isInteracting && _interactionType == PlayerInteractionType.Wash;
+            SetToolsActive(ChopToolNames, showChopTools);
+            SetToolsActive(WashToolNames, showWashTools);
+        }
+
+        private void SetToolsActive(string[] toolNames, bool active)
+        {
+            foreach (SkinnedMeshRenderer toolRenderer in _activeVisual.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                if (System.Array.IndexOf(toolNames, toolRenderer.gameObject.name) >= 0)
+                {
+                    toolRenderer.gameObject.SetActive(active);
+                }
+            }
+        }
+
         private static void PrepareVisual(GameObject visual, Material characterMaterial)
         {
             visual.SetActive(true);
@@ -144,11 +176,16 @@ namespace PanicKitchen.Player
 
             foreach (Renderer visualRenderer in visual.GetComponentsInChildren<Renderer>(true))
             {
+                // Hand meshes (open/grip) are toggled by ApplyHandVisibility, not forced on here.
+                bool isHand = visualRenderer.name.StartsWith(HandPrefix);
                 visualRenderer.gameObject.SetActive(true);
-                visualRenderer.enabled = true;
-                if (characterMaterial != null)
+                if (!isHand)
                 {
-                    visualRenderer.sharedMaterial = characterMaterial;
+                    visualRenderer.enabled = true;
+                    if (characterMaterial != null)
+                    {
+                        visualRenderer.sharedMaterial = characterMaterial;
+                    }
                 }
                 if (visualRenderer is SkinnedMeshRenderer skinnedRenderer)
                 {
@@ -167,7 +204,36 @@ namespace PanicKitchen.Player
         public void SetCarrying(bool isCarrying)
         {
             _isCarrying = isCarrying;
+            ApplyHandVisibility();
             ApplyAnimationState();
+        }
+
+        private void CacheHands(GameObject visual)
+        {
+            var open = new System.Collections.Generic.List<Renderer>();
+            var grip = new System.Collections.Generic.List<Renderer>();
+            foreach (Renderer handRenderer in visual.GetComponentsInChildren<Renderer>(true))
+            {
+                if (handRenderer.name.StartsWith(OpenHandPrefix)) open.Add(handRenderer);
+                else if (handRenderer.name.StartsWith(GripHandPrefix)) grip.Add(handRenderer);
+            }
+
+            _openHands = open.ToArray();
+            _gripHands = grip.ToArray();
+        }
+
+        // Open hands while empty-handed, grip hands while carrying; never both at once.
+        private void ApplyHandVisibility()
+        {
+            foreach (Renderer hand in _openHands)
+            {
+                if (hand != null) hand.enabled = !_isCarrying;
+            }
+
+            foreach (Renderer hand in _gripHands)
+            {
+                if (hand != null) hand.enabled = _isCarrying;
+            }
         }
 
         public void SetInteracting(bool isInteracting, PlayerInteractionType interactionType)
@@ -179,6 +245,7 @@ namespace PanicKitchen.Player
 
         private void ApplyAnimationState()
         {
+            UpdateToolVisibility();
             if (_activeAnimator == null) return;
             _activeAnimator.SetFloat(SpeedHash, _movementSpeed, 0.1f, Time.deltaTime);
             _activeAnimator.SetBool(IsCarryingHash, _isCarrying);

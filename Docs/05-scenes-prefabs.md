@@ -103,7 +103,7 @@
 
 ## Layout level (`LevelSO.levelPrefab`)
 
-Server instantiate layout khi vào Gameplay, nhưng **layout không chứa NetworkObject nào** — chỉ visual tĩnh + `LevelAnchor`. Mỗi anchor giữ `stationPrefab` (+ `rotationOffset`); `LevelLoader` spawn station từ prefab gốc tại vị trí anchor.
+Server instantiate layout khi vào Gameplay, nhưng **layout không chứa NetworkObject nào** — chỉ visual tĩnh + `LevelAnchor`. Mỗi anchor giữ `stationPrefab` (+ `rotationOffset`, + `initialItemPrefab` tùy chọn — vật phẩm đặt sẵn lên station khi bắt đầu, hiện dùng cho Pot trên StoveStation ở `Layout_Tutorial`); `LevelLoader` spawn station từ prefab gốc tại vị trí anchor. `StoveStation` mặc định tắt lửa (`_fireVisual`), chỉ bật khi nồi trên bếp đang nấu.
 
 - Tooling: menu `PanicKitchen/Level Layout/` → *Phân tích* (dry-run) · *Convert layout đang chọn* · *Convert tất cả layout trong LevelSO* · *Kiểm tra layout* (validator).
 - Code: `_Project/Modules/F1_Gameplay/NetworkGameplay/Editor/` (`LevelAnchorConverter`, `LevelLayoutValidator`, `LevelLayoutMenu`, `NetworkPrefabRegistration`), assembly `PanicKitchen.Network.Gameplay.Editor`.

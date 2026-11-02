@@ -15,6 +15,7 @@ GameObject:
   - component: {fileID: 2354003430556746920}
   - component: {fileID: 1335275487100320129}
   - component: {fileID: 1418506417008239309}
+  - component: {fileID: 2065851547555977161}
   m_Layer: 14
   m_Name: IngredientCrate
   m_TagString: Untagged
@@ -126,8 +127,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   _ingredientData: {fileID: 11400000, guid: beb91573f77232c4e913f5a4d56a700c, type: 2}
-  _renderer: {fileID: 4004705405032020204}
-  _highlightColor: {r: 0.3, g: 0.25000003, b: 0, a: 1}
 --- !u!114 &1335275487100320129
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -169,6 +168,21 @@ MonoBehaviour:
   _ingredientCrate: {fileID: 2354003430556746920}
   _initialPoolSize: 10
   _holdPoint: {fileID: 5706920582062382302}
+--- !u!114 &2065851547555977161
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2107718115572099022}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1d5d172c195cc6748b5fb343c8161e21, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _highlightColor: {r: 0.3137255, g: 0.3137255, b: 0, a: 1}
+  _targets: []
+  _overlays: []
 --- !u!1 &8011455318403271576
 GameObject:
   m_ObjectHideFlags: 0

@@ -2,6 +2,7 @@ using System;
 using PanicKitchen.Core;
 using UnityEngine;
 
+[RequireComponent(typeof(HighlightEmission))]
 public class Plate : MonoBehaviour,  IHighlightable
 {
     public Rigidbody Rigidbody => _rigidbody;
@@ -14,17 +15,15 @@ public class Plate : MonoBehaviour,  IHighlightable
     [SerializeField] private Color _dirtyColor = Color.brown;
     [SerializeField] private Color _cleanColor = Color.white;
 
-
-    [Header("Highlight")]
+    [Header("Renderer")]
     [SerializeField] private Renderer _renderer;
-    [SerializeField] private Color _highlightColor = Color.yellow;
-    private MaterialPropertyBlock _propBlock;
-    private static readonly int EmissionColorID = Shader.PropertyToID("_EmissionColor");
+
+    private HighlightEmission _highlight;
 
     public bool IsPickedUp => throw new NotImplementedException();
     void Awake()
     {
-        _propBlock = new MaterialPropertyBlock();
+        _highlight = GetComponent<HighlightEmission>();
     }
 
     public void SetDirty()
@@ -38,24 +37,7 @@ public class Plate : MonoBehaviour,  IHighlightable
     }
 
     #region IHighlightable implementation
-    public void OnHighlight()
-    {
-        _renderer.GetPropertyBlock(_propBlock);
-
-        Color emissionColor = _highlightColor;
-        _propBlock.SetColor(EmissionColorID, emissionColor);
-
-        _renderer.SetPropertyBlock(_propBlock);
-    }
-
-    public void OnUnhighlight()
-    {
-        _renderer.GetPropertyBlock(_propBlock);
-
-        Color emissionColor = Color.black;
-        _propBlock.SetColor(EmissionColorID, emissionColor);
-
-        _renderer.SetPropertyBlock(_propBlock);
-    }
+    public void OnHighlight() => _highlight.OnHighlight();
+    public void OnUnhighlight() => _highlight.OnUnhighlight();
     #endregion
 }

@@ -411,6 +411,7 @@ GameObject:
   - component: {fileID: 1871772542624956527}
   - component: {fileID: 5706729639988736222}
   - component: {fileID: 7777646236456340449}
+  - component: {fileID: 3012086267455018390}
   m_Layer: 0
   m_Name: Root_Ingredient
   m_TagString: Untagged
@@ -549,8 +550,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   _rigidbody: {fileID: 166055532348296952}
   _collider: {fileID: 1999551394092717256}
-  _renderer: {fileID: 3227305895656330540}
-  _highlightColor: {r: 0.3, g: 0.25000003, b: 0, a: 1}
 --- !u!114 &4000526912139417323
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -670,3 +669,17 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   ShowTopMostFoldoutHeaderGroup: 1
+--- !u!114 &3012086267455018390
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8764618698727668394}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1d5d172c195cc6748b5fb343c8161e21, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _highlightColor: {r: 1, g: 0.92156863, b: 0.015686275, a: 1}
+  _targets: []

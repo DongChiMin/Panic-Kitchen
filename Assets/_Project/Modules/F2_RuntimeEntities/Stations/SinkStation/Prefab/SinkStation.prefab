@@ -89,6 +89,7 @@ GameObject:
   - component: {fileID: 5510015988998373252}
   - component: {fileID: 1289542239166400050}
   - component: {fileID: 8217725974716747705}
+  - component: {fileID: 6128099710696647385}
   m_Layer: 14
   m_Name: PlateCarrier
   m_TagString: Untagged
@@ -198,8 +199,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3c25697a62ecc874ab725299b0378f02, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  _renderer: {fileID: 6921048077681889371}
-  _highlightColor: {r: 1, g: 0.92156863, b: 0.015686275, a: 1}
 --- !u!114 &8217725974716747705
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -216,6 +215,22 @@ MonoBehaviour:
   _offsetPlatePos: 0.3
   _holdPoint: {fileID: 1183941813301273277}
   _platePrefab: {fileID: 1602332835991633707, guid: 8f3836e7f3381734ba2c6588b1afe132, type: 3}
+--- !u!114 &6128099710696647385
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 972802959687180486}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1d5d172c195cc6748b5fb343c8161e21, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _highlightColor: {r: 0.3137255, g: 0.3137255, b: 0, a: 1}
+  _targets:
+  - {fileID: 7853001079636589389}
+  _overlays: []
 --- !u!1 &2237395257180603529
 GameObject:
   m_ObjectHideFlags: 0
@@ -231,6 +246,7 @@ GameObject:
   - component: {fileID: 7442121049868602058}
   - component: {fileID: 5844361157524099031}
   - component: {fileID: 5038153066807706446}
+  - component: {fileID: 4764557163602150109}
   m_Layer: 14
   m_Name: Sink
   m_TagString: Untagged
@@ -346,8 +362,6 @@ MonoBehaviour:
   WashProgressCanvas: {fileID: 6305300330590899038}
   slider: {fileID: 4197902282803594371}
   _washTime: 3
-  _renderer: {fileID: 516414838851849890}
-  _highlightColor: {r: 0.3, g: 0.25000003, b: 0, a: 1}
 --- !u!114 &5844361157524099031
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -385,6 +399,22 @@ MonoBehaviour:
   _sinkNetworkAdapter: {fileID: 5844361157524099031}
   _gamePauseEvent: {fileID: 11400000, guid: f285df91fdc2a1b468b92bdc872b5617, type: 2}
   _gameResumeEvent: {fileID: 11400000, guid: f9d5a1f038c70934290bb1b043f59beb, type: 2}
+--- !u!114 &4764557163602150109
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2237395257180603529}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1d5d172c195cc6748b5fb343c8161e21, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _highlightColor: {r: 0.3137255, g: 0.3137255, b: 0, a: 1}
+  _targets:
+  - {fileID: 7853001079636589389}
+  _overlays: []
 --- !u!1 &3125183220360880987
 GameObject:
   m_ObjectHideFlags: 0
@@ -549,7 +579,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  GlobalObjectIdHash: 959930673
+  GlobalObjectIdHash: 13388757
   InScenePlacedSourceGlobalObjectIdHash: 0
   DeferredDespawnTick: 0
   Ownership: 1

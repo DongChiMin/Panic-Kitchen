@@ -105,6 +105,7 @@ GameObject:
   - component: {fileID: 4562006196043397719}
   - component: {fileID: 3898187719585810377}
   - component: {fileID: 1602332835991633707}
+  - component: {fileID: 3834408577826185453}
   m_Layer: 14
   m_Name: Plate
   m_TagString: Untagged
@@ -286,7 +287,6 @@ MonoBehaviour:
   _dirtyColor: {r: 0.8962264, g: 0.5928948, b: 0.47770557, a: 1}
   _cleanColor: {r: 1, g: 1, b: 1, a: 1}
   _renderer: {fileID: 7757283372017902894}
-  _highlightColor: {r: 0.3, g: 0.25000003, b: 0, a: 1}
 --- !u!114 &1602332835991633707
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -307,6 +307,20 @@ MonoBehaviour:
   _availableRecipes: []
   _dishVisual: {fileID: 0}
   _carryingItemsLocal: []
+--- !u!114 &3834408577826185453
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1338130984469261794}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1d5d172c195cc6748b5fb343c8161e21, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _highlightColor: {r: 1, g: 0.92156863, b: 0.015686275, a: 1}
+  _targets: []
 --- !u!1 &2133332040155250965
 GameObject:
   m_ObjectHideFlags: 0

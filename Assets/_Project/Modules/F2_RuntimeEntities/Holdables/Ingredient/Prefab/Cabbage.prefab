@@ -19,6 +19,7 @@ GameObject:
   - component: {fileID: 4201872228519802486}
   - component: {fileID: 5939777187856194352}
   - component: {fileID: 628288479003749381}
+  - component: {fileID: 391238022463871547}
   m_Layer: 14
   m_Name: Cabbage
   m_TagString: Untagged
@@ -158,8 +159,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   _rigidbody: {fileID: 4175113463208933260}
   _collider: {fileID: 5568613175070890224}
-  _renderer: {fileID: 5457844814676827432}
-  _highlightColor: {r: 0.3, g: 0.25000003, b: 0, a: 1}
 --- !u!114 &979836252411443805
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -279,6 +278,20 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   ShowTopMostFoldoutHeaderGroup: 1
+--- !u!114 &391238022463871547
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 291474880762180476}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1d5d172c195cc6748b5fb343c8161e21, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _highlightColor: {r: 1, g: 0.92156863, b: 0.015686275, a: 1}
+  _targets: []
 --- !u!1 &414410755161642727
 GameObject:
   m_ObjectHideFlags: 0

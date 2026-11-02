@@ -9,14 +9,86 @@ namespace PanicKitchen.Network.Gameplay
     public class StoveStationNetworkAdapter : NetworkBehaviour, ICarrier, IDropper
     {
         [SerializeField] private Transform _holdPoint;
+        [Tooltip("Object lửa của bếp (PFX_PanFire). Mặc định tắt, chỉ bật khi nồi trên bếp đang nấu.")]
+        [SerializeField] private GameObject _fireVisual;
+
         private ulong _networkId;
         private IHoldable _carryingItem;
+
+        // Server ghi, client đọc: lửa bật khi nồi trên bếp đang nấu
+        private readonly NetworkVariable<bool> _isFireOn = new NetworkVariable<bool>(false, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
 
         public override void OnNetworkSpawn()
         {
             base.OnNetworkSpawn();
 
             _networkId = NetworkObjectId;
+            _isFireOn.OnValueChanged += OnFireChanged;
+            SetFireVisible(_isFireOn.Value);
+        }
+
+        public override void OnNetworkDespawn()
+        {
+            base.OnNetworkDespawn();
+
+            _isFireOn.OnValueChanged -= OnFireChanged;
+        }
+
+        private void Update()
+        {
+            if (!IsServer) return;
+
+            bool isHeating = IsPotCooking();
+            if (_isFireOn.Value != isHeating)
+            {
+                _isFireOn.Value = isHeating;
+            }
+        }
+
+        private bool IsPotCooking()
+        {
+            PotNetworkAdapter carryingPot = _carryingItem?.GetTransform().GetComponent<PotNetworkAdapter>();
+            return carryingPot != null && carryingPot.IsCooking;
+        }
+
+        private void OnFireChanged(bool previousValue, bool newValue)
+        {
+            SetFireVisible(newValue);
+        }
+
+        private void SetFireVisible(bool isVisible)
+        {
+            if (_fireVisual != null)
+            {
+                _fireVisual.SetActive(isVisible);
+            }
+        }
+
+        /// <summary>
+        /// Đặt vật phẩm có sẵn lên bếp ngay khi level bắt đầu (ví dụ Pot). Chỉ server gọi, qua LevelAnchor.
+        /// </summary>
+        public void Server_SpawnInitialItem(GameObject itemPrefab)
+        {
+            if (!IsServer || itemPrefab == null) return;
+
+            // Đăng ký prefab trước (async), sau đó mới spawn lên bếp
+            NetworkItemSpawner.Instance.RegisterPrefab(itemPrefab, 1, () => SpawnInitialItem(itemPrefab));
+        }
+
+        private void SpawnInitialItem(GameObject itemPrefab)
+        {
+            if (_carryingItem != null) return;
+
+            GameObject itemInstance = NetworkItemSpawner.Instance.Server_SpawnItem(itemPrefab, transform.position, transform.rotation);
+            IHoldable item = itemInstance != null ? itemInstance.GetComponent<IHoldable>() : null;
+            if (item == null)
+            {
+                Debug.LogError($"StoveStationNetworkAdapter: '{itemPrefab.name}' không có IHoldable — không đặt được lên bếp.", this);
+                return;
+            }
+
+            Server_CarryItem(item);
+            item.Server_OnPickedUp(this);
         }
 
         #region ICarrier Implementation

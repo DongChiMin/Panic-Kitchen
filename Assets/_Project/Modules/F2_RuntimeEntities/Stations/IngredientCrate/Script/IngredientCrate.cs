@@ -5,12 +5,15 @@ using UnityEngine;
 
 namespace PanicKitchen.Stations
 {
+    [RequireComponent(typeof(HighlightEmission))]
     public class IngredientCrate : MonoBehaviour, IHighlightable
     {
         public IngredientSO IngredientData => _ingredientData;
 
         [Header("Data")]
         [SerializeField] private IngredientSO _ingredientData;
+
+        private HighlightEmission _highlight;
 
         public void ConfigureIngredient(IngredientSO ingredientData)
         {
@@ -19,36 +22,12 @@ namespace PanicKitchen.Stations
 
         void Awake()
         {
-            _propBlock = new MaterialPropertyBlock();
+            _highlight = GetComponent<HighlightEmission>();
         }
 
         #region IHighlightable Implementation
-        [Header("Highlight")]
-        [SerializeField] private Renderer _renderer;
-        [SerializeField] private Color _highlightColor = Color.yellow;
-        private MaterialPropertyBlock _propBlock;
-        private static readonly int EmissionColorID = Shader.PropertyToID("_EmissionColor");
-
-        public void OnHighlight()
-        {            
-            _renderer.GetPropertyBlock(_propBlock);
-
-            Color emissionColor = _highlightColor;
-            _propBlock.SetColor(EmissionColorID, emissionColor);
-
-            _renderer.SetPropertyBlock(_propBlock);
-        }
-
-        public void OnUnhighlight()
-        {
-            
-            _renderer.GetPropertyBlock(_propBlock);
-
-            Color emissionColor = Color.black;
-            _propBlock.SetColor(EmissionColorID, emissionColor);
-
-            _renderer.SetPropertyBlock(_propBlock);
-        }
+        public void OnHighlight() => _highlight.OnHighlight();
+        public void OnUnhighlight() => _highlight.OnUnhighlight();
         #endregion
     }
 }

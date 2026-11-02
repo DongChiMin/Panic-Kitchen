@@ -15,6 +15,7 @@ GameObject:
   - component: {fileID: 5416030879035300758}
   - component: {fileID: 4370936754417100106}
   - component: {fileID: 7048002014129455481}
+  - component: {fileID: 3903389464778195398}
   m_Layer: 14
   m_Name: DeliveryCounter
   m_TagString: Untagged
@@ -125,8 +126,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 83806294189c0a94cb68cf3f5fe0f812, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  _renderer: {fileID: 9116397112452407711}
-  _highlightColor: {r: 1, g: 0.92156863, b: 0.015686275, a: 1}
 --- !u!114 &4370936754417100106
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -139,7 +138,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  GlobalObjectIdHash: 346456364
+  GlobalObjectIdHash: 2105618486
   InScenePlacedSourceGlobalObjectIdHash: 0
   DeferredDespawnTick: 0
   Ownership: 1
@@ -166,6 +165,24 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   ShowTopMostFoldoutHeaderGroup: 1
   _holdPoint: {fileID: 6290938617082200640}
+--- !u!114 &3903389464778195398
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2310033807076631079}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1d5d172c195cc6748b5fb343c8161e21, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _highlightColor: {r: 0.3137255, g: 0.3137255, b: 0, a: 1}
+  _targets: []
+  _overlays:
+  - Source: {fileID: 9116397112452407711}
+    Submesh: 1
+    Material: {fileID: 2100000, guid: 6346155bdc539354fa2eb6d922304c98, type: 2}
 --- !u!1 &3429348639147965445
 GameObject:
   m_ObjectHideFlags: 0
@@ -2861,7 +2878,6 @@ ParticleSystemRenderer:
   m_RendererPriority: 0
   m_Materials:
   - {fileID: 2100000, guid: 129455facceb3cb4da9958592ce959bc, type: 2}
-  - {fileID: 2100000, guid: d4dc7364ead6af5488e37ea0a21c8527, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0

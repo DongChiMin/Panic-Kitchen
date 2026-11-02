@@ -4,20 +4,18 @@ using UnityEngine;
 
 namespace PanicKitchen.Stations
 {
+    [RequireComponent(typeof(HighlightEmission))]
     public class TrashCan : MonoBehaviour, IHighlightable, ICarrier
     {
         public event Action<IHoldable> ItemReceived;
 
-        [SerializeField] private Renderer _renderer;
-        [SerializeField] private Color _highlightColor = Color.yellow;
         [SerializeField] private Transform _holdPoint;
-        private MaterialPropertyBlock _propBlock;
-        private static readonly int EmissionColorID = Shader.PropertyToID("_EmissionColor");
+        private HighlightEmission _highlight;
         private ulong _networkId;
 
         private void Awake()
         {
-            _propBlock = new MaterialPropertyBlock();
+            _highlight = GetComponent<HighlightEmission>();
         }
 
         public void SetNetworkId(ulong networkId)
@@ -26,26 +24,8 @@ namespace PanicKitchen.Stations
         }
 
         #region IHighlightable Implementation
-        public void OnHighlight()
-        {            
-            _renderer.GetPropertyBlock(_propBlock);
-
-            Color emissionColor = _highlightColor;
-            _propBlock.SetColor(EmissionColorID, emissionColor);
-
-            _renderer.SetPropertyBlock(_propBlock);
-        }
-
-        public void OnUnhighlight()
-        {
-            
-            _renderer.GetPropertyBlock(_propBlock);
-
-            Color emissionColor = Color.black;
-            _propBlock.SetColor(EmissionColorID, emissionColor);
-
-            _renderer.SetPropertyBlock(_propBlock);
-        }
+        public void OnHighlight() => _highlight.OnHighlight();
+        public void OnUnhighlight() => _highlight.OnUnhighlight();
         #endregion
 
 

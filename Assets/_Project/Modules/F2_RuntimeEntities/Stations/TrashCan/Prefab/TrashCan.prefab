@@ -15,6 +15,7 @@ GameObject:
   - component: {fileID: 3512668940422184936}
   - component: {fileID: 4894702945829823484}
   - component: {fileID: 1424201809761231791}
+  - component: {fileID: 7664669338898997053}
   m_Layer: 14
   m_Name: TrashCan
   m_TagString: Untagged
@@ -149,8 +150,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c9b43f9b538438141acc59af836ec546, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  _renderer: {fileID: 6738204651474041324}
-  _highlightColor: {r: 0.3, g: 0.25000003, b: 0, a: 1}
   _holdPoint: {fileID: 8468607883581696202}
 --- !u!114 &1424201809761231791
 MonoBehaviour:
@@ -166,6 +165,21 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   ShowTopMostFoldoutHeaderGroup: 1
   _trashCan: {fileID: 4894702945829823484}
+--- !u!114 &7664669338898997053
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 432186819285225715}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1d5d172c195cc6748b5fb343c8161e21, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _highlightColor: {r: 0.3137255, g: 0.3137255, b: 0, a: 1}
+  _targets: []
+  _overlays: []
 --- !u!1 &7423297938089863156
 GameObject:
   m_ObjectHideFlags: 0

@@ -98,6 +98,7 @@ GameObject:
   - component: {fileID: 7566808359510179986}
   - component: {fileID: 4045199622694326635}
   - component: {fileID: 945565871619398510}
+  - component: {fileID: 4413484968796259501}
   m_Layer: 0
   m_Name: Player
   m_TagString: Untagged
@@ -313,8 +314,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5881575cb64de0d449f526e66383cba9, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  _renderer: {fileID: 1148051508100868426}
-  _highlightColor: {r: 0.3, g: 0.25000003, b: 0, a: 1}
 --- !u!114 &7566808359510179986
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -410,6 +409,20 @@ MonoBehaviour:
   _isOwner: 0
   _isCarrying: 0
   _carryingObject: {fileID: 0}
+--- !u!114 &4413484968796259501
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8880929024753081398}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1d5d172c195cc6748b5fb343c8161e21, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  _highlightColor: {r: 1, g: 0.92156863, b: 0.015686275, a: 1}
+  _targets: []
 --- !u!1 &9059661650407652243
 GameObject:
   m_ObjectHideFlags: 0
