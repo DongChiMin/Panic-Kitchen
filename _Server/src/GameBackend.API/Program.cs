@@ -6,10 +6,39 @@ using Microsoft.AspNetCore.SignalR;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
 using System.Security.Claims;
+using System.Threading.RateLimiting;
+using GameBackend.Infrastructure.Services;
+using Microsoft.AspNetCore.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Configuration.AddEnvironmentVariables();
+
+builder.Services.AddSingleton<RecoveryEmailSender>();
+builder.Services.AddSingleton<AccountRecoveryStore>();
+builder.Services.AddHostedService(provider => provider.GetRequiredService<AccountRecoveryStore>());
+builder.Services.AddSingleton<RecoveryEmailQueue>();
+builder.Services.AddHostedService(provider => provider.GetRequiredService<RecoveryEmailQueue>());
+builder.Services.AddScoped<AccountRecoveryService>();
+builder.Services.AddRateLimiter(options =>
+{
+    options.AddPolicy("account-recovery", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 10, Window = TimeSpan.FromMinutes(1), QueueLimit = 0,
+            AutoReplenishment = true
+        }));
+    options.OnRejected = async (context, ct) =>
+    {
+        context.HttpContext.Response.StatusCode = 429;
+        context.HttpContext.Response.Headers.RetryAfter = "60";
+        await context.HttpContext.Response.WriteAsJsonAsync(new
+        {
+            message = "Too many requests. Please try again later.", retryAfterSeconds = 60
+        }, ct);
+    };
+});
 
 // Cloudinary
 var cloudinaryAccount = new Account(
@@ -132,6 +161,8 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseCors("AllowAll");
+
+app.UseRateLimiter();
 
 app.UseAuthentication();
 app.UseAuthorization();
