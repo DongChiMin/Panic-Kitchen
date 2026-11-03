@@ -12,7 +12,7 @@ using System.Collections;
 namespace PanicKitchen.Network.Gameplay
 {
     [RequireComponent(typeof(Rigidbody))]
-    public class IngredientNetworkAdapter : NetworkBehaviour, IHoldable, IChoppable
+    public class IngredientNetworkAdapter : NetworkBehaviour, IHoldable, IChoppable, IThrowable
     {
         public IngredientSO IngredientData => _data;
         public PreparationState IngredientState => _itemState;
@@ -86,6 +86,19 @@ namespace PanicKitchen.Network.Gameplay
             return transform;
         }
 
+        #endregion
+
+        #region IThrowable implementation
+        public bool CanThrow => !_isChopping.Value;
+
+
+        public void Server_OnThrown(Vector3 velocity)
+        {
+            // Đã được thả qua Server_OnDropped; đảm bảo physics bật rồi phóng đi, giữ nguyên thông số Rigidbody của prefab
+            _item.Rigidbody.isKinematic = false;
+            _item.Collider.enabled = true;
+            _item.Rigidbody.linearVelocity = velocity;
+        }
         #endregion
         #endregion
 

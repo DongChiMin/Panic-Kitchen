@@ -1,3 +1,4 @@
+using System.Collections;
 using PanicKitchen.Core;
 using PanicKitchen.Player;
 using Unity.Netcode;
@@ -21,6 +22,14 @@ namespace PanicKitchen.Network.Gameplay
         private readonly NetworkVariable<float> _movementSpeed = new NetworkVariable<float>(0f, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
         private readonly NetworkVariable<bool> _isInteracting = new NetworkVariable<bool>(false, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
         private readonly NetworkVariable<PlayerInteractionType> _interactionType = new NetworkVariable<PlayerInteractionType>(PlayerInteractionType.None, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+
+        private readonly NetworkVariable<bool> _isDashing = new NetworkVariable<bool>(false, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+
+        [Header("Throw Settings")]
+        [SerializeField] private float _throwSpeed = 11f;
+        [SerializeField] private float _throwUpFactor = 0.35f;
+        [SerializeField] private float _throwReleaseDelay = 0.12f;
+        private bool _isThrowing;
 
         private Vector3 currentMoveDirection;
         private IInteractable _currentInteractable;
@@ -46,8 +55,11 @@ namespace PanicKitchen.Network.Gameplay
                 // Đăng ký nhận sự kiện bấm nút từ Input Handler local
                 inputHandler.OnInteractPressed += HandleInteractInput;
                 inputHandler.OnPickDropPressed += HandlePickDropInput;
+                inputHandler.OnDashPressed += HandleDashInput;
+                inputHandler.OnThrowPressed += HandleThrowInput;
             }
 
+            _isDashing.OnValueChanged += OnDashingChanged;
             _isCarrying.OnValueChanged += OnCarryStateChange;
             _movementSpeed.OnValueChanged += OnMovementSpeedChanged;
             _isInteracting.OnValueChanged += OnInteractingChanged;
@@ -114,8 +126,11 @@ namespace PanicKitchen.Network.Gameplay
             {
                 inputHandler.OnInteractPressed -= HandleInteractInput;
                 inputHandler.OnPickDropPressed -= HandlePickDropInput;
+                inputHandler.OnDashPressed -= HandleDashInput;
+                inputHandler.OnThrowPressed -= HandleThrowInput;
             }
 
+            _isDashing.OnValueChanged -= OnDashingChanged;
             _playerColor.OnValueChanged -= OnSkinChanged;
             _characterIndex.OnValueChanged -= OnCharacterChanged;
             _isCarrying.OnValueChanged -= OnCarryStateChange;
@@ -143,6 +158,7 @@ namespace PanicKitchen.Network.Gameplay
             {
                 playerMover.SetMoveDirection(currentMoveDirection);
                 _movementSpeed.Value = Mathf.Clamp01(currentMoveDirection.magnitude);
+                _isDashing.Value = playerMover.IsDashing;
 
                 if (_currentInteractable != null && !_currentInteractable.IsInteracting)
                 {
@@ -162,6 +178,69 @@ namespace PanicKitchen.Network.Gameplay
             {
                 Server_TryStopInteract();
             }
+        }
+        #endregion
+
+        #region RPCs - Dash & Throw
+        private void HandleDashInput()
+        {
+            RequestDashServerRpc();
+        }
+
+        private void HandleThrowInput()
+        {
+            RequestThrowServerRpc();
+        }
+
+        [ServerRpc]
+        private void RequestDashServerRpc()
+        {
+            if (playerMover.TryStartDash())
+            {
+                Server_TryStopInteract();
+            }
+        }
+
+        [ServerRpc]
+        private void RequestThrowServerRpc()
+        {
+            IHoldable carryingItem = _playerActionNetwork.CarryingItem;
+            if (carryingItem == null) return;
+
+            // Chỉ Ingredient được ném (Plate/Pot không implement IThrowable)
+            if (!carryingItem.GetTransform().TryGetComponent(out IThrowable throwable) || !throwable.CanThrow) return;
+
+            if (_isThrowing) return;
+
+            Server_TryStopInteract();
+
+            // Phát anim ngay, đồ rời tay sau một nhịp để khớp khoảnh khắc tung tay
+            PlayThrowClientRpc();
+            StartCoroutine(ThrowReleaseRoutine(carryingItem, throwable));
+        }
+
+        private IEnumerator ThrowReleaseRoutine(IHoldable item, IThrowable throwable)
+        {
+            _isThrowing = true;
+            yield return new WaitForSeconds(_throwReleaseDelay);
+            _isThrowing = false;
+
+            // Trong lúc chờ, đồ có thể đã bị thả/đổi bằng thao tác khác
+            if (_playerActionNetwork.CarryingItem != item) yield break;
+
+            // Thả đồ khỏi tay giống nhánh "thả đồ" của PickDrop
+            item.Server_OnDropped();
+            _playerActionNetwork.Server_DropItem();
+            _isCarrying.Value = false;
+
+            Vector3 direction = (transform.forward + Vector3.up * _throwUpFactor).normalized;
+            throwable.Server_OnThrown(direction * _throwSpeed);
+        }
+
+        [ClientRpc]
+        private void PlayThrowClientRpc()
+        {
+            _playerSkin.TriggerThrow();
         }
         #endregion
 
@@ -445,6 +524,11 @@ namespace PanicKitchen.Network.Gameplay
         {
             _playerActionNetwork.SetCarryingState(newValue);
             _playerSkin.SetCarrying(newValue);
+        }
+
+        private void OnDashingChanged(bool previousValue, bool newValue)
+        {
+            _playerSkin.SetDashing(newValue);
         }
 
         private void OnMovementSpeedChanged(float previousValue, float newValue)

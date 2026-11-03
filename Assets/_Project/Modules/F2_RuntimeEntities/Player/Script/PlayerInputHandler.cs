@@ -9,8 +9,10 @@ namespace PanicKitchen.Player
         public Vector2 MovementInput { get; private set; }
         public event Action OnInteractPressed;
         public event Action OnPickDropPressed;
+        public event Action OnDashPressed;
+        public event Action OnThrowPressed;
 
-        
+
         PlayerInputActions inputActions;
 
         private void Awake()
@@ -27,6 +29,8 @@ namespace PanicKitchen.Player
 
             inputActions.Player.Interact.performed += OnInteractPerformed;
             inputActions.Player.PickDrop.performed += OnPickDropPerformed;
+            inputActions.Player.Dash.performed += OnDashPerformed;
+            inputActions.Player.Throw.performed += OnThrowPerformed;
         }
 
         private void OnDisable()
@@ -36,6 +40,8 @@ namespace PanicKitchen.Player
 
             inputActions.Player.Interact.performed -= OnInteractPerformed;
             inputActions.Player.PickDrop.performed -= OnPickDropPerformed;
+            inputActions.Player.Dash.performed -= OnDashPerformed;
+            inputActions.Player.Throw.performed -= OnThrowPerformed;
 
             inputActions.Disable();
         }
@@ -45,6 +51,8 @@ namespace PanicKitchen.Player
 
         private void OnInteractPerformed(InputAction.CallbackContext ctx) => OnInteractPressed?.Invoke();
         private void OnPickDropPerformed(InputAction.CallbackContext ctx) => OnPickDropPressed?.Invoke();
+        private void OnDashPerformed(InputAction.CallbackContext ctx) => OnDashPressed?.Invoke();
+        private void OnThrowPerformed(InputAction.CallbackContext ctx) => OnThrowPressed?.Invoke();
     }
 }
 

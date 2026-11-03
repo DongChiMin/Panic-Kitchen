@@ -33,7 +33,14 @@ namespace PanicKitchen.Player
         private static readonly string[] WashToolNames = { "m_Plate_wash" };
         private static readonly int ChoppingStateHash = Animator.StringToHash("Chopping");
         private static readonly int WashingStateHash = Animator.StringToHash("Washing");
+        private static readonly int ThrowStateHash = Animator.StringToHash("Throw");
+        private const float ThrowDuration = 0.42f;   // độ dài clip New_Chef@Throw
+        private float _throwEndTime;
+        [Header("Dash VFX")]
+        [SerializeField] private ParticleSystem _dashParticles;
+        [SerializeField] private int _dashBurstCount = 12;
         private float _movementSpeed;
+        private bool _isDashing;
         private bool _isCarrying;
         private bool _isInteracting;
         private PlayerInteractionType _interactionType;
@@ -41,6 +48,12 @@ namespace PanicKitchen.Player
 
         private void Update()
         {
+            if (_currentAnimationState == ThrowStateHash && Time.time >= _throwEndTime)
+            {
+                _currentAnimationState = 0;
+                ApplyAnimationState();
+            }
+
             RepeatIdleIfFinished();
         }
 
@@ -236,6 +249,34 @@ namespace PanicKitchen.Player
             }
         }
 
+        // Controller chạy theo state (CrossFade) chứ không có transition, nên ném cũng phát state trực tiếp
+        public void TriggerThrow()
+        {
+            if (_activeAnimator == null || !_activeAnimator.HasState(0, ThrowStateHash)) return;
+            _activeAnimator.CrossFadeInFixedTime(ThrowStateHash, 0.05f, 0);
+            _currentAnimationState = ThrowStateHash;
+            _throwEndTime = Time.time + ThrowDuration;
+        }
+
+        // Dash chưa có clip anim nên chỉ có VFX bụi dưới chân
+        public void SetDashing(bool isDashing)
+        {
+            if (_isDashing == isDashing) return;
+            _isDashing = isDashing;
+
+            if (_dashParticles == null) return;
+
+            if (isDashing)
+            {
+                _dashParticles.Emit(_dashBurstCount);
+                _dashParticles.Play();
+            }
+            else
+            {
+                _dashParticles.Stop(false, ParticleSystemStopBehavior.StopEmitting);
+            }
+        }
+
         public void SetInteracting(bool isInteracting, PlayerInteractionType interactionType)
         {
             _isInteracting = isInteracting;
@@ -250,6 +291,9 @@ namespace PanicKitchen.Player
             _activeAnimator.SetFloat(SpeedHash, _movementSpeed, 0.1f, Time.deltaTime);
             _activeAnimator.SetBool(IsCarryingHash, _isCarrying);
             _activeAnimator.SetBool(IsInteractingHash, _isInteracting);
+
+            // Đang phát anim ném thì không cho state khác chen vào
+            if (_currentAnimationState == ThrowStateHash) return;
 
             int targetState;
             if (_isInteracting)
