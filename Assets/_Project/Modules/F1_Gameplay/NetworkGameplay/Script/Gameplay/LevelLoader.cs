@@ -52,8 +52,28 @@ namespace PanicKitchen.Network.Gameplay
         /// </summary>
         public static bool IsCurrentLevelReady { get; private set; }
 
+        private GameObject _spawnedEnvironment;
+
+        /// <summary>
+        /// Môi trường theme của world (sàn, trang trí) — thuần visual, không NetworkObject nên mọi máy
+        /// (host lẫn client) tự instantiate cục bộ từ cùng LevelSO, không đi qua network.
+        /// </summary>
+        private void SpawnEnvironmentLocally()
+        {
+            if (_spawnedEnvironment != null) return;
+
+            LevelSO level = GameplayLevelSelection.Resolve(_fallbackLevel);
+            GameObject prefab = level != null && level.world != null ? level.world.environmentPrefab : null;
+            if (prefab == null) return;
+
+            _spawnedEnvironment = Instantiate(prefab);
+            SceneManager.MoveGameObjectToScene(_spawnedEnvironment, gameObject.scene);
+        }
+
         public override void OnNetworkSpawn()
         {
+            SpawnEnvironmentLocally();
+
             if (!IsServer) return;
 
             _level = GameplayLevelSelection.Resolve(_fallbackLevel);
@@ -143,6 +163,12 @@ namespace PanicKitchen.Network.Gameplay
         public override void OnNetworkDespawn()
         {
             UnsubscribeFromLoadEvent();
+
+            if (_spawnedEnvironment != null)
+            {
+                Destroy(_spawnedEnvironment);
+                _spawnedEnvironment = null;
+            }
 
             if (IsServer) IsCurrentLevelReady = false;
 

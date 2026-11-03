@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using PanicKitchen.Core;
+using PanicKitchen.Feel;
 using PanicKitchen.Holdable;
 using PanicKitchen.Item;
 using PanicKitchen.Player;
@@ -161,6 +162,7 @@ namespace PanicKitchen.Network.Gameplay
             //Nếu công thức khớp và tất cả nguyên liệu đều ở trạng thái Cooked -> nấu xong
             if(_matchingRecipe != null && _potDishDectector.IsAllIngredientsCooked)
             {
+                if (!_isAllIngredientCooked) GameFeelEvents.Raise(FeelEvent.CookDone, transform.position, GetInstanceID());
                 _isAllIngredientCooked = true;
             }
         }
@@ -168,6 +170,7 @@ namespace PanicKitchen.Network.Gameplay
         private void HandleCookingStateChanged(ProgressNet previousValue, ProgressNet newValue)
         {
             _isCooking = newValue.IsStarted;
+            GameFeelEvents.Raise(_isCooking ? FeelEvent.CookStart : FeelEvent.CookStop, transform.position, GetInstanceID());
 
             if (_isCooking)
             {

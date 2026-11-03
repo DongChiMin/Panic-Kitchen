@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using PanicKitchen.Core;
+using PanicKitchen.Feel;
 using PanicKitchen.Player;
 using PanicKitchen.Stations;
 using Unity.Netcode;
@@ -87,6 +88,7 @@ namespace PanicKitchen.Network.Gameplay
                 _sink.WashPlate(onWashCompleted: () =>
                 {
                     OnWashCompleted?.Invoke(this);
+                    GameFeelEvents.Raise(FeelEvent.PlateWashed, transform.position, GetInstanceID());
                     if(IsServer) _dirtyPlatesCount.Value = Mathf.Max(0, _dirtyPlatesCount.Value - 1);
                 });
             }
@@ -101,11 +103,13 @@ namespace PanicKitchen.Network.Gameplay
 
         private void HandleIsInteractingChanged(bool previousValue, bool newValue)
         {
+            GameFeelEvents.Raise(newValue && _dirtyPlatesCount.Value > 0 ? FeelEvent.WashStart : FeelEvent.WashStop, transform.position, GetInstanceID());
             if(newValue && _dirtyPlatesCount.Value > 0)
             {
                 _sink.WashPlate(onWashCompleted: () =>
                 {
                     OnWashCompleted?.Invoke(this);
+                    GameFeelEvents.Raise(FeelEvent.PlateWashed, transform.position, GetInstanceID());
                     if(IsServer) _dirtyPlatesCount.Value = Mathf.Max(0, _dirtyPlatesCount.Value - 1);
                 });
             }

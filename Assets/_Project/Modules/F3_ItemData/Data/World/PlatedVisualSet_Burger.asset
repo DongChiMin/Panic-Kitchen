@@ -1,0 +1,187 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 08bad329dc38770468280d0084b5963d, type: 3}
+  m_Name: PlatedVisualSet_Burger
+  m_EditorClassIdentifier: 
+  stages:
+  - label: Salad_LT
+    set:
+    - ingredient: {fileID: 11400000, guid: 38709b7b29d7aa3499e535fe3de3e328, type: 2}
+      requiredState: 1
+    - ingredient: {fileID: 11400000, guid: beb91573f77232c4e913f5a4d56a700c, type: 2}
+      requiredState: 1
+    visual: {fileID: 4398566686608194000, guid: 87aa587359f520a4185d2954827b8612, type: 3}
+  - label: Salad_LTC
+    set:
+    - ingredient: {fileID: 11400000, guid: 38709b7b29d7aa3499e535fe3de3e328, type: 2}
+      requiredState: 1
+    - ingredient: {fileID: 11400000, guid: beb91573f77232c4e913f5a4d56a700c, type: 2}
+      requiredState: 1
+    - ingredient: {fileID: 11400000, guid: 2cd568c47bc44b442b2378546447f76d, type: 2}
+      requiredState: 1
+    visual: {fileID: 3285779292435568551, guid: 35e7c28a39a41c54eb596a6e55b9f636, type: 3}
+  - label: Burger_Plain
+    set:
+    - ingredient: {fileID: 11400000, guid: 8dbbad03f9086504fb7b9a82ecc959a9, type: 2}
+      requiredState: 0
+    - ingredient: {fileID: 11400000, guid: cb7a0213341b49843ac170ada9ebd0d5, type: 2}
+      requiredState: 2
+    visual: {fileID: 3704221165310859468, guid: 7ef9710d45647154087adc7f335b63a9, type: 3}
+  - label: Burger_Cheese
+    set:
+    - ingredient: {fileID: 11400000, guid: 8dbbad03f9086504fb7b9a82ecc959a9, type: 2}
+      requiredState: 0
+    - ingredient: {fileID: 11400000, guid: cb7a0213341b49843ac170ada9ebd0d5, type: 2}
+      requiredState: 2
+    - ingredient: {fileID: 11400000, guid: dd88b4224427f0746ad13b344d68e8c3, type: 2}
+      requiredState: 1
+    visual: {fileID: 673563321931228671, guid: 7c2160d336ca41740a0cd0ad85cc3838, type: 3}
+  - label: Burger_CheeseLettuce
+    set:
+    - ingredient: {fileID: 11400000, guid: 8dbbad03f9086504fb7b9a82ecc959a9, type: 2}
+      requiredState: 0
+    - ingredient: {fileID: 11400000, guid: cb7a0213341b49843ac170ada9ebd0d5, type: 2}
+      requiredState: 2
+    - ingredient: {fileID: 11400000, guid: dd88b4224427f0746ad13b344d68e8c3, type: 2}
+      requiredState: 1
+    - ingredient: {fileID: 11400000, guid: 38709b7b29d7aa3499e535fe3de3e328, type: 2}
+      requiredState: 1
+    visual: {fileID: 6282270859354350961, guid: 83ab1cd703a4a52429da601ee55d9b43, type: 3}
+  - label: Bun
+    set:
+    - ingredient: {fileID: 11400000, guid: 8dbbad03f9086504fb7b9a82ecc959a9, type: 2}
+      requiredState: 0
+    visual: {fileID: 3035941377157845229, guid: aa0e514d32bf0b14b8ec92b66e5a9201, type: 3}
+  - label: Lettuce
+    set:
+    - ingredient: {fileID: 11400000, guid: 38709b7b29d7aa3499e535fe3de3e328, type: 2}
+      requiredState: 1
+    visual: {fileID: 4905917781229906849, guid: 50eb7916f31695d40a62101aa69b4653, type: 3}
+  - label: Meat
+    set:
+    - ingredient: {fileID: 11400000, guid: cb7a0213341b49843ac170ada9ebd0d5, type: 2}
+      requiredState: 2
+    visual: {fileID: 2613118734461031798, guid: 84b4294ad2dc1cb42a791395d7629a56, type: 3}
+  - label: Tomato
+    set:
+    - ingredient: {fileID: 11400000, guid: beb91573f77232c4e913f5a4d56a700c, type: 2}
+      requiredState: 1
+    visual: {fileID: 7361032856625885956, guid: f3e8d6c0250d9584092a09ce3b31a9ac, type: 3}
+  - label: Cucumber
+    set:
+    - ingredient: {fileID: 11400000, guid: 2cd568c47bc44b442b2378546447f76d, type: 2}
+      requiredState: 1
+    visual: {fileID: 2194011192467621098, guid: 226e52c2c14229447917267236412dac, type: 3}
+  - label: Cheese
+    set:
+    - ingredient: {fileID: 11400000, guid: dd88b4224427f0746ad13b344d68e8c3, type: 2}
+      requiredState: 1
+    visual: {fileID: 367860396690126216, guid: 269f3afee19da274fba8df9a35ac4c1a, type: 3}
+  - label: Bun_Cheese
+    set:
+    - ingredient: {fileID: 11400000, guid: 8dbbad03f9086504fb7b9a82ecc959a9, type: 2}
+      requiredState: 0
+    - ingredient: {fileID: 11400000, guid: dd88b4224427f0746ad13b344d68e8c3, type: 2}
+      requiredState: 1
+    visual: {fileID: 1431644551051451033, guid: 83c3c0642d7a9ee4ebc008134de95678, type: 3}
+  - label: Bun_Lettuce
+    set:
+    - ingredient: {fileID: 11400000, guid: 8dbbad03f9086504fb7b9a82ecc959a9, type: 2}
+      requiredState: 0
+    - ingredient: {fileID: 11400000, guid: 38709b7b29d7aa3499e535fe3de3e328, type: 2}
+      requiredState: 1
+    visual: {fileID: 3720998436467071052, guid: 6672c02965bed8d4fb249d3d6595cf23, type: 3}
+  - label: Bun_Tomato
+    set:
+    - ingredient: {fileID: 11400000, guid: 8dbbad03f9086504fb7b9a82ecc959a9, type: 2}
+      requiredState: 0
+    - ingredient: {fileID: 11400000, guid: beb91573f77232c4e913f5a4d56a700c, type: 2}
+      requiredState: 1
+    visual: {fileID: 8456692141823473209, guid: 01ad8a5fe235ed643bf799136fc9c7e7, type: 3}
+  - label: Cheese_Lettuce
+    set:
+    - ingredient: {fileID: 11400000, guid: dd88b4224427f0746ad13b344d68e8c3, type: 2}
+      requiredState: 1
+    - ingredient: {fileID: 11400000, guid: 38709b7b29d7aa3499e535fe3de3e328, type: 2}
+      requiredState: 1
+    visual: {fileID: 1826564793515150402, guid: 0619bd6ecc7f9e147ad21b41a6d3147a, type: 3}
+  - label: Lettuce_Cucumber
+    set:
+    - ingredient: {fileID: 11400000, guid: 38709b7b29d7aa3499e535fe3de3e328, type: 2}
+      requiredState: 1
+    - ingredient: {fileID: 11400000, guid: 2cd568c47bc44b442b2378546447f76d, type: 2}
+      requiredState: 1
+    visual: {fileID: 7251401045958381478, guid: f5b315c40aa29fc46a3a278ec204116e, type: 3}
+  - label: Cucumber_Tomato
+    set:
+    - ingredient: {fileID: 11400000, guid: 2cd568c47bc44b442b2378546447f76d, type: 2}
+      requiredState: 1
+    - ingredient: {fileID: 11400000, guid: beb91573f77232c4e913f5a4d56a700c, type: 2}
+      requiredState: 1
+    visual: {fileID: 2066002385195418575, guid: 5ce1041e88aff8b488f48b7a8f0b66e1, type: 3}
+  - label: Meat_Cheese
+    set:
+    - ingredient: {fileID: 11400000, guid: cb7a0213341b49843ac170ada9ebd0d5, type: 2}
+      requiredState: 2
+    - ingredient: {fileID: 11400000, guid: dd88b4224427f0746ad13b344d68e8c3, type: 2}
+      requiredState: 1
+    visual: {fileID: 5186005149413311476, guid: 2d8bf3f24e47b4f408010a911cb5f017, type: 3}
+  - label: Meat_Lettuce
+    set:
+    - ingredient: {fileID: 11400000, guid: cb7a0213341b49843ac170ada9ebd0d5, type: 2}
+      requiredState: 2
+    - ingredient: {fileID: 11400000, guid: 38709b7b29d7aa3499e535fe3de3e328, type: 2}
+      requiredState: 1
+    visual: {fileID: 537359865920605098, guid: 23eccd75c037e714d84e2fc564700352, type: 3}
+  - label: Meat_Tomato
+    set:
+    - ingredient: {fileID: 11400000, guid: cb7a0213341b49843ac170ada9ebd0d5, type: 2}
+      requiredState: 2
+    - ingredient: {fileID: 11400000, guid: beb91573f77232c4e913f5a4d56a700c, type: 2}
+      requiredState: 1
+    visual: {fileID: 1481849974213434667, guid: 6d5b4ab6d8c3f284c93899c76f95f9cf, type: 3}
+  - label: Bun_Meat_Lettuce
+    set:
+    - ingredient: {fileID: 11400000, guid: 8dbbad03f9086504fb7b9a82ecc959a9, type: 2}
+      requiredState: 0
+    - ingredient: {fileID: 11400000, guid: cb7a0213341b49843ac170ada9ebd0d5, type: 2}
+      requiredState: 2
+    - ingredient: {fileID: 11400000, guid: 38709b7b29d7aa3499e535fe3de3e328, type: 2}
+      requiredState: 1
+    visual: {fileID: 4904602999255203529, guid: 11a8e55bfa12b53459fcbd836c1618c6, type: 3}
+  - label: Bun_Meat_Tomato
+    set:
+    - ingredient: {fileID: 11400000, guid: 8dbbad03f9086504fb7b9a82ecc959a9, type: 2}
+      requiredState: 0
+    - ingredient: {fileID: 11400000, guid: cb7a0213341b49843ac170ada9ebd0d5, type: 2}
+      requiredState: 2
+    - ingredient: {fileID: 11400000, guid: beb91573f77232c4e913f5a4d56a700c, type: 2}
+      requiredState: 1
+    visual: {fileID: 2107753616855896260, guid: d79261064452aee4bb3bfec595da38ed, type: 3}
+  - label: Meat_Cheese_Lettuce
+    set:
+    - ingredient: {fileID: 11400000, guid: cb7a0213341b49843ac170ada9ebd0d5, type: 2}
+      requiredState: 2
+    - ingredient: {fileID: 11400000, guid: dd88b4224427f0746ad13b344d68e8c3, type: 2}
+      requiredState: 1
+    - ingredient: {fileID: 11400000, guid: 38709b7b29d7aa3499e535fe3de3e328, type: 2}
+      requiredState: 1
+    visual: {fileID: 4167442512002694157, guid: 756970d991068744485e72e305380fd9, type: 3}
+  - label: Meat_Tomato_Lettuce
+    set:
+    - ingredient: {fileID: 11400000, guid: cb7a0213341b49843ac170ada9ebd0d5, type: 2}
+      requiredState: 2
+    - ingredient: {fileID: 11400000, guid: beb91573f77232c4e913f5a4d56a700c, type: 2}
+      requiredState: 1
+    - ingredient: {fileID: 11400000, guid: 38709b7b29d7aa3499e535fe3de3e328, type: 2}
+      requiredState: 1
+    visual: {fileID: 5125882508503497632, guid: beb3ba2cf5ccce34c909d45e0da68af7, type: 3}

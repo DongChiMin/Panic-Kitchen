@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using DG.Tweening;
+using PanicKitchen.Feel;
 using PanicKitchen.Network.Gameplay;
 using TMPro;
 using UnityEngine;
@@ -168,8 +169,9 @@ namespace PanicKitchen.Gameplay.UI
 
                 if (i < starCount)
                 {
+                    int starIndex = i;
                     star.localScale = Vector3.zero;
-                    _sequence.AppendCallback(() => SetStarAlpha(star, 1f));
+                    _sequence.AppendCallback(() => { SetStarAlpha(star, 1f); GameFeelEvents.Raise(FeelEvent.StarEarned, Vector3.zero, starIndex); });
                     _sequence.Append(star.DOScale(1f, _starBurstDuration).SetEase(Ease.OutBack));
                     _sequence.AppendInterval(_starInterval);
                 }

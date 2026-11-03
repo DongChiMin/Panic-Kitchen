@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4c2fe98158961aa4499001adb7b8fb4d, type: 3}
+  m_Name: Level_W1_2
+  m_EditorClassIdentifier: 
+  ID: w1_2
+  levelName: Level 2
+  levelDuration: 150
+  PlateBeDirty: 1
+  isDebug: 0
+  isTutorial: 0
+  world: {fileID: 11400000, guid: c0d082f62ab64ef49bc2226ae88404ba, type: 2}
+  levelPrefab: {fileID: 3848409477628728223, guid: 9ce90c960e4d0e841b3c17ba781dd0c0, type: 3}
+  thumbnail: {fileID: 21300000, guid: 3d2b364bf76115840bd305e5548be60d, type: 3}
+  oneStarScore: 140
+  twoStarScore: 280
+  threeStarScore: 420
+  unlockOrder: 2
+  availableRecipes:
+  - {fileID: 11400000, guid: b8061e6686273c749ba024c31c31d0e2, type: 2}
+  - {fileID: 11400000, guid: 9a86a2c3e4db082498de98ca069f7b51, type: 2}
+  MaxConcurrentOrders: 2

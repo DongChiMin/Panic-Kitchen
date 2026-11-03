@@ -1,4 +1,5 @@
 using DG.Tweening;
+using PanicKitchen.Feel;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -129,6 +130,7 @@ namespace PanicKitchen.Gameplay.UI
             {
                 _lastDisplayedSeconds = displayedSeconds;
                 PlayTickPunch();
+                if (timeRemaining <= _criticalThreshold && timeRemaining > 0f) GameFeelEvents.Raise(FeelEvent.TimerTick, Vector3.zero);
             }
 
             if (_textTimer != null)

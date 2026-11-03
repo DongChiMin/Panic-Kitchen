@@ -25,6 +25,14 @@ namespace PanicKitchen.Gameplay
 
                 LocalItemSpawner.Instance.RegisterPrefab(dishPrefab.gameObject, 5);
             }
+
+            PlatedVisualSetSO platedSet = _levelData.world != null ? _levelData.world.platedVisualSet : null;
+            if (platedSet == null) return;
+            foreach (PlatedVisualSetSO.PlatedStage stage in platedSet.stages)
+            {
+                if (stage != null && stage.visual != null)
+                    LocalItemSpawner.Instance.RegisterPrefab(stage.visual.gameObject, 3);
+            }
         }
     }
 }

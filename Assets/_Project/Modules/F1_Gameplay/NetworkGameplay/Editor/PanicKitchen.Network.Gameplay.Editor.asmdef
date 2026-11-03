@@ -2,10 +2,13 @@
     "name": "PanicKitchen.Network.Gameplay.Editor",
     "rootNamespace": "PanicKitchen.Network.Gameplay.EditorTools",
     "references": [
+        "PanicKitchen.Feel",
         "PanicKitchen.Network.Gameplay",
         "PanicKitchen.Item",
         "PanicKitchen.Network.Core",
-        "Unity.Netcode.Runtime"
+        "Unity.Netcode.Runtime",
+        "LabDiner.LocalObjectSpawner",
+        "PanicKitchen.Stations"
     ],
     "includePlatforms": [
         "Editor"

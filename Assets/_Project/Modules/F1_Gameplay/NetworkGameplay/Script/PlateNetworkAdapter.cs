@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using PanicKitchen.Core;
+using PanicKitchen.Feel;
 using PanicKitchen.Holdable;
 using PanicKitchen.Item;
 using PanicKitchen.LocalObjectSpawner;
@@ -27,6 +28,8 @@ namespace PanicKitchen.Network.Gameplay
         [Header("Debug")]
         [SerializeField] private List<DishSO> _availableRecipes;
         [SerializeField] private Dish _dishVisual;
+        private PlatedVisualSetSO _platedVisualSet;
+        private Dish _dishVisualSource;
         [SerializeField] private List<IngredientRequirement> _carryingItemsLocal;
         
         private NetworkVariable<bool> _isDirty = new NetworkVariable<bool>(false, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
@@ -104,9 +107,11 @@ namespace PanicKitchen.Network.Gameplay
         public void Init(LevelSO levelData)
         {
             _availableRecipes = levelData.availableRecipes;
+            _platedVisualSet = levelData.world != null ? levelData.world.platedVisualSet : null;
             _availableRecipes.Sort((a, b) => b.requiredIngredients.Count.CompareTo(a.requiredIngredients.Count)); // Sắp xếp công thức theo số lượng nguyên liệu tăng dần
             _plateIngredientUI.gameObject.SetActive(true);
             _plateIngredientUI.Init(levelData);
+            if (_platedVisualSet != null && _carryingItemsLocal.Count > 0) UpdateDishVisualLocally();
         }
 
         public void SetDirty()
@@ -129,6 +134,17 @@ namespace PanicKitchen.Network.Gameplay
                 return null;
             }
 
+            // Ưu tiên công thức khớp ĐÚNG và ĐỦ: nếu không, món con (vd Salad 2 nguyên liệu) luôn bị món lớn hơn
+            // (Salad 3 nguyên liệu, đã sort lên trước) "nuốt" và giao hàng bị tính sai món.
+            foreach(DishSO recipe in _availableRecipes)
+            {
+                if(recipe.IsContainAll(ingredients))
+                {
+                    return recipe;
+                }
+            }
+
+            // Chưa đủ nguyên liệu: lấy công thức mà đĩa đang hướng tới
             foreach(DishSO recipe in _availableRecipes)
             {
                 if(recipe.IsContainAny(ingredients))
@@ -166,7 +182,15 @@ namespace PanicKitchen.Network.Gameplay
                     _plateIngredientUI.UpdateIngredientUI(_matchingRecipe, _carryingItemsLocal);
                     LocalItemSpawner.Instance.Local_DespawnItem(_dishVisual.gameObject);
                     _dishVisual = null;
+                    _dishVisualSource = null;
                 }
+                return;
+            }
+
+            // World có bảng plated: chọn visual theo bộ nguyên liệu (kể cả bước trung gian chưa thành món)
+            if (_platedVisualSet != null)
+            {
+                UpdatePlatedStageVisual();
                 return;
             }
 
@@ -198,8 +222,32 @@ namespace PanicKitchen.Network.Gameplay
             _dishVisual.RefreshVisual(_carryingItemsLocal);
         }
 
+        private void UpdatePlatedStageVisual()
+        {
+            _plateIngredientUI.UpdateIngredientUI(_matchingRecipe, _carryingItemsLocal);
+
+            PlatedVisualSetSO.PlatedStage stage = PlatedVisualResolver.Resolve(_platedVisualSet, _carryingItemsLocal);
+            Dish wanted = stage != null ? stage.visual : null;
+            if (wanted == _dishVisualSource && (wanted == null || _dishVisual != null)) return;
+
+            if (_dishVisual != null)
+            {
+                LocalItemSpawner.Instance.Local_DespawnItem(_dishVisual.gameObject);
+                _dishVisual = null;
+            }
+            _dishVisualSource = wanted;
+            if (wanted == null) return;
+
+            GameObject instance = LocalItemSpawner.Instance.Local_SpawnItem(wanted.gameObject, _holdPoint.position, _holdPoint.rotation);
+            instance.transform.SetParent(transform);
+            instance.transform.localPosition = _holdPoint.localPosition;
+            instance.transform.localRotation = Quaternion.identity;
+            _dishVisual = instance.GetComponent<Dish>();
+        }
+
         private void OnCarrierChanged(NetworkObjectReference previousCarrier, NetworkObjectReference newCarrier)
         {
+            GameFeelEvents.Raise(newCarrier.Equals(default) ? FeelEvent.PutDown : FeelEvent.PickUp, transform.position);
             //Nếu newCarrier khác null, -> vật phẩm được nhặt
             ApplyCarriedPhysics(!newCarrier.Equals(default));
         }

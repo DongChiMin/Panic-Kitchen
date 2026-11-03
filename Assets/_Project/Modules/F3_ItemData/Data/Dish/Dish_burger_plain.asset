@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: de340dd5d40497146bf9e05d58b18aa2, type: 3}
+  m_Name: Dish_burger_plain
+  m_EditorClassIdentifier: 
+  DishID: burger_plain
+  DishName: Plain Burger
+  DishIcon: {fileID: 21300000, guid: 0a32cb3f295c3a04384affa99359a7c4, type: 3}
+  BaseScore: 100
+  CookTime: 0
+  OrderTimeLimit: 70
+  requiredIngredients:
+  - ingredient: {fileID: 11400000, guid: 8dbbad03f9086504fb7b9a82ecc959a9, type: 2}
+    requiredState: 0
+  - ingredient: {fileID: 11400000, guid: cb7a0213341b49843ac170ada9ebd0d5, type: 2}
+    requiredState: 2
+  DishPrefab: {fileID: 3704221165310859468, guid: 7ef9710d45647154087adc7f335b63a9, type: 3}

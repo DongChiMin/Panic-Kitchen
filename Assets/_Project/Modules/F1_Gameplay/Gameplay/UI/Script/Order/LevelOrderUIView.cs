@@ -15,9 +15,15 @@ namespace PanicKitchen.Gameplay.UI
             return orderItem;
         }
 
-        public void RemoveOrderItem(OrderItem orderItem)
+        public void RemoveOrderItem(OrderItem orderItem, OrderItem.ExitKind kind)
         {
-            Destroy(orderItem.gameObject);
+            orderItem.PlayExit(kind);
+        }
+
+        /// <summary>Rung cả dải đơn hàng (giao sai món).</summary>
+        public void ShakeOrders()
+        {
+            HudFeedback.Shake(transform as RectTransform, 16f, 0.35f);
         }
     }
 }

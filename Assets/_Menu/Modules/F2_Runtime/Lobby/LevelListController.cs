@@ -104,11 +104,12 @@ namespace PanicKitchen.Menu.Runtime
             LevelChapter chapter = levelDatabase.GetChapter(_chapterIndex);
             view.SetChapter(chapter != null ? chapter.ChapterName : "NO CHAPTER", _chapterIndex, levelDatabase.ChapterCount);
 
+            var visible = VisibleLevels(chapter);
             LevelCardView[] cards = view.LevelCards;
             for (int i = 0; i < cards.Length; i++)
             {
                 if (cards[i] == null) continue;
-                LevelSO level = chapter != null && i < chapter.Levels.Count ? chapter.Levels[i] : null;
+                LevelSO level = i < visible.Count ? visible[i] : null;
                 if (level == null)
                 {
                     cards[i].Clear();
@@ -146,11 +147,23 @@ namespace PanicKitchen.Menu.Runtime
             Refresh();
         }
 
+        private static System.Collections.Generic.List<LevelSO> VisibleLevels(LevelChapter chapter)
+        {
+            var result = new System.Collections.Generic.List<LevelSO>();
+            if (chapter == null) return result;
+            bool showDebug = Application.isEditor || Debug.isDebugBuild;
+            foreach (LevelSO level in chapter.Levels)
+            {
+                if (level != null && (showDebug || !level.isDebug)) result.Add(level);
+            }
+            return result;
+        }
+
         private LevelSO FirstLevelInCurrentChapter()
         {
             LevelChapter chapter = levelDatabase.GetChapter(_chapterIndex);
             if (chapter == null) return null;
-            foreach (LevelSO level in chapter.Levels)
+            foreach (LevelSO level in VisibleLevels(chapter))
             {
                 if (level != null) return level;
             }

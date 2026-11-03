@@ -134,6 +134,15 @@ namespace PanicKitchen.Network.Gameplay
             DishSO deliveredDish = plateNet.MatchingRecipe;
             List<IngredientRequirement> deliveredIngredients = plateNet.CarryingItems;
 
+            // Đĩa khớp trọn một đơn đang chờ nhưng MatchingRecipe trỏ sang món khác (công thức lồng nhau) → dùng đơn đúng
+            if (deliveredDish == null || !deliveredDish.IsContainAll(deliveredIngredients))
+            {
+                foreach (DishSO order in _currentOrders)
+                {
+                    if (order != null && order.IsContainAll(deliveredIngredients)) { deliveredDish = order; break; }
+                }
+            }
+
             //Người chơi giao đúng món ăn
             if (deliveredDish != null && deliveredDish.IsContainAll(deliveredIngredients) && _currentOrders.Contains(deliveredDish))
             {

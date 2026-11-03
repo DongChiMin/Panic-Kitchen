@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4c2fe98158961aa4499001adb7b8fb4d, type: 3}
+  m_Name: Level_W1_5
+  m_EditorClassIdentifier: 
+  ID: w1_5
+  levelName: Level 5
+  levelDuration: 180
+  PlateBeDirty: 1
+  isDebug: 0
+  isTutorial: 0
+  world: {fileID: 11400000, guid: c0d082f62ab64ef49bc2226ae88404ba, type: 2}
+  levelPrefab: {fileID: 6227516238194807151, guid: a9b8b47a409ecb649bff619258f50aa1, type: 3}
+  thumbnail: {fileID: 21300000, guid: 3d2b364bf76115840bd305e5548be60d, type: 3}
+  oneStarScore: 360
+  twoStarScore: 640
+  threeStarScore: 920
+  unlockOrder: 5
+  availableRecipes:
+  - {fileID: 11400000, guid: 9a86a2c3e4db082498de98ca069f7b51, type: 2}
+  - {fileID: 11400000, guid: 45f00f29ea2675e43a5ab8b9bd4a2acb, type: 2}
+  - {fileID: 11400000, guid: b8061e6686273c749ba024c31c31d0e2, type: 2}
+  - {fileID: 11400000, guid: bf539df36f2e9ef48a1770deebb28c89, type: 2}
+  - {fileID: 11400000, guid: a3cb9023c9de93a4fb73dea84266e4f7, type: 2}
+  MaxConcurrentOrders: 4

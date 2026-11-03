@@ -12,6 +12,15 @@ namespace PanicKitchen.Item
         public float levelDuration = 180f;
         public bool PlateBeDirty = false;
 
+        [Tooltip("Level dùng để test mechanic: chỉ hiện trong Editor / Development Build, ẩn khỏi Level Select của người chơi.")]
+        public bool isDebug = false;
+
+        [Tooltip("Level hướng dẫn: bật TutorialDirector (prompt từng bước) khi vào level này.")]
+        public bool isTutorial = false;
+
+        [Tooltip("World (theme) chứa level này. Null = level không theo theme.")]
+        public WorldSO world;
+
         [Header("Level Layout")]
         [Tooltip("Prefab chứa toàn bộ layout map (stations, spawn points...). Server instantiate prefab này khi vào scene, client nhận spawn theo network.")]
         public GameObject levelPrefab;

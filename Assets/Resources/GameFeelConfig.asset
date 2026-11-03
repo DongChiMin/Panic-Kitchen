@@ -1,0 +1,269 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a361f98b4de574444a932518775d691d, type: 3}
+  m_Name: GameFeelConfig
+  m_EditorClassIdentifier: 
+  cues:
+  - name: Chop
+    trigger: 0
+    repeatUntilStop: 1
+    stopTrigger: 1
+    repeatInterval: 0.42
+    maxLoopSeconds: 20
+    clips:
+    - {fileID: 8300000, guid: 2dead501a7aa12a47ac778403c558541, type: 3}
+    clipBySourceId: 0
+    volume: 0.9
+    pitchRange: {x: 0.96, y: 1.04}
+    vfxPrefab: {fileID: 1709254077376921, guid: ef41c843dee151c499849a17398333ee, type: 3}
+    vfxOffset: {x: 0, y: 1, z: 0}
+    vfxLifetime: 1.2
+  - name: WashLoop
+    trigger: 2
+    repeatUntilStop: 1
+    stopTrigger: 3
+    repeatInterval: 1.3
+    maxLoopSeconds: 20
+    clips:
+    - {fileID: 8300000, guid: 6697f826394f2264a86ab9838cfa4000, type: 3}
+    clipBySourceId: 0
+    volume: 0.7
+    pitchRange: {x: 0.96, y: 1.04}
+    vfxPrefab: {fileID: 0}
+    vfxOffset: {x: 0, y: 1, z: 0}
+    vfxLifetime: 2
+  - name: PlateWashed
+    trigger: 4
+    repeatUntilStop: 0
+    stopTrigger: 0
+    repeatInterval: 0.5
+    maxLoopSeconds: 20
+    clips:
+    - {fileID: 8300000, guid: 51b700810f87a224db74e74cccd1af6f, type: 3}
+    clipBySourceId: 0
+    volume: 0.8
+    pitchRange: {x: 0.96, y: 1.04}
+    vfxPrefab: {fileID: 0}
+    vfxOffset: {x: 0, y: 1, z: 0}
+    vfxLifetime: 2
+  - name: CookStart
+    trigger: 5
+    repeatUntilStop: 0
+    stopTrigger: 0
+    repeatInterval: 0.5
+    maxLoopSeconds: 20
+    clips:
+    - {fileID: 8300000, guid: 67c3a933fc976cb408754aef0b4a146b, type: 3}
+    clipBySourceId: 0
+    volume: 0.7
+    pitchRange: {x: 0.96, y: 1.04}
+    vfxPrefab: {fileID: 0}
+    vfxOffset: {x: 0, y: 1, z: 0}
+    vfxLifetime: 2
+  - name: CookLoop
+    trigger: 5
+    repeatUntilStop: 1
+    stopTrigger: 6
+    repeatInterval: 3
+    maxLoopSeconds: 20
+    clips:
+    - {fileID: 8300000, guid: b54b4697c4ad80d4c87361a7c189043c, type: 3}
+    clipBySourceId: 0
+    volume: 0.5
+    pitchRange: {x: 0.96, y: 1.04}
+    vfxPrefab: {fileID: 0}
+    vfxOffset: {x: 0, y: 1, z: 0}
+    vfxLifetime: 2
+  - name: CookDone
+    trigger: 7
+    repeatUntilStop: 0
+    stopTrigger: 0
+    repeatInterval: 0.5
+    maxLoopSeconds: 20
+    clips:
+    - {fileID: 8300000, guid: cec2376906d81744b9c8371be7f9f98f, type: 3}
+    clipBySourceId: 0
+    volume: 0.8
+    pitchRange: {x: 0.96, y: 1.04}
+    vfxPrefab: {fileID: 1709254077376921, guid: 7d6fc6ea957b6924ebcacf4efc473b5c, type: 3}
+    vfxOffset: {x: 0, y: 1, z: 0}
+    vfxLifetime: 1.2
+  - name: FireOn
+    trigger: 8
+    repeatUntilStop: 0
+    stopTrigger: 0
+    repeatInterval: 0.5
+    maxLoopSeconds: 20
+    clips:
+    - {fileID: 8300000, guid: 5b9cd84bb66e6804d8294dba28c52325, type: 3}
+    clipBySourceId: 0
+    volume: 0.6
+    pitchRange: {x: 0.96, y: 1.04}
+    vfxPrefab: {fileID: 0}
+    vfxOffset: {x: 0, y: 1, z: 0}
+    vfxLifetime: 2
+  - name: PickUp
+    trigger: 10
+    repeatUntilStop: 0
+    stopTrigger: 0
+    repeatInterval: 0.5
+    maxLoopSeconds: 20
+    clips:
+    - {fileID: 8300000, guid: efc3c4bf1efceac40a48ce7c61335c20, type: 3}
+    - {fileID: 8300000, guid: 8eae10a315bf7974cac497e6a1f64f10, type: 3}
+    clipBySourceId: 0
+    volume: 0.6
+    pitchRange: {x: 0.96, y: 1.04}
+    vfxPrefab: {fileID: 0}
+    vfxOffset: {x: 0, y: 1, z: 0}
+    vfxLifetime: 2
+  - name: PutDown
+    trigger: 11
+    repeatUntilStop: 0
+    stopTrigger: 0
+    repeatInterval: 0.5
+    maxLoopSeconds: 20
+    clips:
+    - {fileID: 8300000, guid: bfc66f8d828e5ca40b8df48664d15b1e, type: 3}
+    - {fileID: 8300000, guid: c95cf0a3b9e5b2c42b820fddf5b880be, type: 3}
+    clipBySourceId: 0
+    volume: 0.6
+    pitchRange: {x: 0.96, y: 1.04}
+    vfxPrefab: {fileID: 0}
+    vfxOffset: {x: 0, y: 1, z: 0}
+    vfxLifetime: 2
+  - name: TimerTick
+    trigger: 12
+    repeatUntilStop: 0
+    stopTrigger: 0
+    repeatInterval: 0.5
+    maxLoopSeconds: 20
+    clips:
+    - {fileID: 8300000, guid: 8622013d0fb4f06469188675a540f68f, type: 3}
+    clipBySourceId: 0
+    volume: 0.7
+    pitchRange: {x: 0.96, y: 1.04}
+    vfxPrefab: {fileID: 0}
+    vfxOffset: {x: 0, y: 1, z: 0}
+    vfxLifetime: 2
+  - name: CountdownTick
+    trigger: 13
+    repeatUntilStop: 0
+    stopTrigger: 0
+    repeatInterval: 0.5
+    maxLoopSeconds: 20
+    clips:
+    - {fileID: 8300000, guid: a47802b11da93c54aba2b181d84df3f5, type: 3}
+    clipBySourceId: 0
+    volume: 0.8
+    pitchRange: {x: 0.96, y: 1.04}
+    vfxPrefab: {fileID: 0}
+    vfxOffset: {x: 0, y: 1, z: 0}
+    vfxLifetime: 2
+  - name: LevelGo
+    trigger: 14
+    repeatUntilStop: 0
+    stopTrigger: 0
+    repeatInterval: 0.5
+    maxLoopSeconds: 20
+    clips:
+    - {fileID: 8300000, guid: 25832d06bb37c494ca96143cd18dacef, type: 3}
+    clipBySourceId: 0
+    volume: 0.9
+    pitchRange: {x: 0.96, y: 1.04}
+    vfxPrefab: {fileID: 0}
+    vfxOffset: {x: 0, y: 1, z: 0}
+    vfxLifetime: 2
+  - name: StarEarned
+    trigger: 15
+    repeatUntilStop: 0
+    stopTrigger: 0
+    repeatInterval: 0.5
+    maxLoopSeconds: 20
+    clips:
+    - {fileID: 8300000, guid: 0177af5c7dc5f7a44b919a77d9860e96, type: 3}
+    - {fileID: 8300000, guid: 8fafa927ce2fa164c8bcf6d76ad18814, type: 3}
+    - {fileID: 8300000, guid: 495e28676a9850a448702f794430ca3e, type: 3}
+    clipBySourceId: 1
+    volume: 0.9
+    pitchRange: {x: 0.96, y: 1.04}
+    vfxPrefab: {fileID: 0}
+    vfxOffset: {x: 0, y: 1, z: 0}
+    vfxLifetime: 2
+  - name: OrderSpawned
+    trigger: 16
+    repeatUntilStop: 0
+    stopTrigger: 0
+    repeatInterval: 0.5
+    maxLoopSeconds: 20
+    clips:
+    - {fileID: 8300000, guid: 7e12ed7efd1f84f46a5ca53ead08ed5b, type: 3}
+    clipBySourceId: 0
+    volume: 0.7
+    pitchRange: {x: 0.96, y: 1.04}
+    vfxPrefab: {fileID: 0}
+    vfxOffset: {x: 0, y: 1, z: 0}
+    vfxLifetime: 2
+  - name: OrderDelivered
+    trigger: 17
+    repeatUntilStop: 0
+    stopTrigger: 0
+    repeatInterval: 0.5
+    maxLoopSeconds: 20
+    clips:
+    - {fileID: 8300000, guid: e3bf7f40948f6834d8916f24adae918b, type: 3}
+    clipBySourceId: 0
+    volume: 0.9
+    pitchRange: {x: 0.96, y: 1.04}
+    vfxPrefab: {fileID: 1709254077376921, guid: 19921e99252a46a4297e70597a72129e, type: 3}
+    vfxOffset: {x: 0, y: 1, z: 0}
+    vfxLifetime: 2
+  - name: OrderWrong
+    trigger: 18
+    repeatUntilStop: 0
+    stopTrigger: 0
+    repeatInterval: 0.5
+    maxLoopSeconds: 20
+    clips:
+    - {fileID: 8300000, guid: cd59127c7f9ca03469c4e0d74b2cbda3, type: 3}
+    clipBySourceId: 0
+    volume: 0.9
+    pitchRange: {x: 0.96, y: 1.04}
+    vfxPrefab: {fileID: 1709254077376921, guid: 089d332d2b93adf47bb23154b22f1de2, type: 3}
+    vfxOffset: {x: 0, y: 1, z: 0}
+    vfxLifetime: 1.5
+  - name: OrderExpired
+    trigger: 19
+    repeatUntilStop: 0
+    stopTrigger: 0
+    repeatInterval: 0.5
+    maxLoopSeconds: 20
+    clips:
+    - {fileID: 8300000, guid: 6e2173627edf49d4c8055691ffdd956d, type: 3}
+    clipBySourceId: 0
+    volume: 0.8
+    pitchRange: {x: 0.96, y: 1.04}
+    vfxPrefab: {fileID: 0}
+    vfxOffset: {x: 0, y: 1, z: 0}
+    vfxLifetime: 2
+  footsteps:
+  - {fileID: 8300000, guid: 2929b61f8bf00724e8293dfa2ffe380a, type: 3}
+  - {fileID: 8300000, guid: 849cdbff4f4105d4691822ae41b7e2ec, type: 3}
+  - {fileID: 8300000, guid: e128462325dc1494bb97185b7cc0ad7f, type: 3}
+  - {fileID: 8300000, guid: 086904c30725e1540b1142e40c7407d9, type: 3}
+  - {fileID: 8300000, guid: 7a1508b460d68a04e865b6d6d7d64ff0, type: 3}
+  - {fileID: 8300000, guid: 89da9d4b106a40e4da04f1a0f5b783b3, type: 3}
+  footstepVolume: 0.35
+  footstepInterval: 0.34
+  runPuffPrefab: {fileID: 1709254077376921, guid: 6003a441c3c59d74eb28f663f55560cc, type: 3}
+  runPuffInterval: 0.3
+  minRunSpeed: 0.8

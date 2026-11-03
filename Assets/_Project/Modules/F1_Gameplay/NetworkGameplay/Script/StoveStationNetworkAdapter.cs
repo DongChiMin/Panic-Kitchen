@@ -1,4 +1,5 @@
 using PanicKitchen.Core;
+using PanicKitchen.Feel;
 using PanicKitchen.Player;
 using PanicKitchen.Stations;
 using Unity.Netcode;
@@ -53,6 +54,7 @@ namespace PanicKitchen.Network.Gameplay
 
         private void OnFireChanged(bool previousValue, bool newValue)
         {
+            GameFeelEvents.Raise(newValue ? FeelEvent.FireOn : FeelEvent.FireOff, transform.position, GetInstanceID());
             SetFireVisible(newValue);
         }
 

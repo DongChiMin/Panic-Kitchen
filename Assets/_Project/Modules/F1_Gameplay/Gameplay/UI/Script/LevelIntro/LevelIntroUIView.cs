@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using DG.Tweening;
+using PanicKitchen.Feel;
 using DongChiMin.Shared;
 using TMPro;
 using UnityEngine;
@@ -153,7 +154,9 @@ namespace PanicKitchen.UI
             {
                 string countdownText = countdownTexts[i];
 
+                bool isFinal = i == countdownTexts.Count - 1;
                 sequence.AppendCallback(() => _textCountdown.text = countdownText);
+                sequence.AppendCallback(() => GameFeelEvents.Raise(isFinal ? FeelEvent.LevelGo : FeelEvent.CountdownTick, Vector3.zero));
                 sequence.Append(countdownTransform.DOScale(_countdownScale, _countdownPopDuration).SetEase(_countdownEase));
 
                 // Item cuối giữ nguyên trên màn hình, không fade out.

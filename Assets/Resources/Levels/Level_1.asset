@@ -12,17 +12,20 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4c2fe98158961aa4499001adb7b8fb4d, type: 3}
   m_Name: Level_1
   m_EditorClassIdentifier: 
-  ID: level_1
+  ID: w1_1
   levelName: Level 1
-  levelDuration: 180
+  levelDuration: 150
   PlateBeDirty: 1
-  levelPrefab: {fileID: 9104504224236717557, guid: bc5130ac4f202f44e9b4e74981f55118, type: 3}
+  isDebug: 0
+  isTutorial: 0
+  world: {fileID: 11400000, guid: c0d082f62ab64ef49bc2226ae88404ba, type: 2}
+  levelPrefab: {fileID: 3184870042497011578, guid: c5bede3be59f16e44a3eb97f71fec87a, type: 3}
   thumbnail: {fileID: 21300000, guid: 3d2b364bf76115840bd305e5548be60d, type: 3}
   oneStarScore: 100
-  twoStarScore: 200
-  threeStarScore: 300
+  twoStarScore: 220
+  threeStarScore: 340
   unlockOrder: 1
   availableRecipes:
-  - {fileID: 11400000, guid: 8d35d6fe040344243b0d4edad79189a0, type: 2}
-  - {fileID: 11400000, guid: b05f548e22f23b949abea98b93086821, type: 2}
-  MaxConcurrentOrders: 3
+  - {fileID: 11400000, guid: 9a86a2c3e4db082498de98ca069f7b51, type: 2}
+  - {fileID: 11400000, guid: 45f00f29ea2675e43a5ab8b9bd4a2acb, type: 2}
+  MaxConcurrentOrders: 2

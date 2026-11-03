@@ -216,6 +216,9 @@ namespace PanicKitchen.Menu.Core
             }
 
             Instance = this;
+
+            // SFX gameplay (PanicKitchen.Feel) dùng chung thanh âm lượng SFX của người chơi
+            PanicKitchen.Feel.GameFeelEvents.SfxVolumeProvider = () => Current != null ? Current.sfxVolume : 1f;
         }
 
         private void OnDestroy()

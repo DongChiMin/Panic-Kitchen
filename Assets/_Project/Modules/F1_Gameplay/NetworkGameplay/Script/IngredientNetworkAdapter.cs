@@ -1,3 +1,4 @@
+using PanicKitchen.Feel;
 using PanicKitchen.Player;
 using Unity.Netcode;
 using UnityEngine;
@@ -44,6 +45,8 @@ namespace PanicKitchen.Network.Gameplay
 
         private void OnCarrierChanged(NetworkObjectReference previousCarrier, NetworkObjectReference newCarrier)
         {
+            GameFeelEvents.Raise(newCarrier.Equals(default) ? FeelEvent.PutDown : FeelEvent.PickUp, transform.position);
+
             //Nếu newCarrier khác null, -> vật phẩm được nhặt
             if (!newCarrier.Equals(default))
             {
@@ -121,6 +124,8 @@ namespace PanicKitchen.Network.Gameplay
 
         private void OnChoppingChanged(bool previousValue, bool newValue)
         {
+            GameFeelEvents.Raise(newValue ? FeelEvent.ChopStart : FeelEvent.ChopStop, transform.position, GetInstanceID());
+
             if (newValue)
             {
                 if(chopCoroutine != null)
