@@ -146,8 +146,24 @@ namespace PanicKitchen.Network.Gameplay.EditorTools
             { 'b', "IngredientCrate_Bun" }, { 'm', "IngredientCrate_Meat" }, { 'h', "IngredientCrate_Cheese" },
         };
 
-        [MenuItem("PanicKitchen/World 1/Build Levels")]
+        static bool OverwriteLayouts;
+
+        [MenuItem("PanicKitchen/World 1/Build Levels (giữ layout đã có)")]
         public static void Build()
+        {
+            OverwriteLayouts = false;
+            BuildAll();
+        }
+
+        [MenuItem("PanicKitchen/World 1/Build Levels (ghi đè layout)")]
+        public static void BuildOverwrite()
+        {
+            if (!EditorUtility.DisplayDialog("Ghi đè layout", "Sinh lại toàn bộ Layout_*.prefab từ lưới ký tự — mọi chỉnh sửa tay trong prefab layout sẽ mất. Tiếp tục?", "Ghi đè", "Huỷ")) return;
+            OverwriteLayouts = true;
+            BuildAll();
+        }
+
+        static void BuildAll()
         {
             var world = EnsureWorld();
             if (world == null)
@@ -227,7 +243,9 @@ namespace PanicKitchen.Network.Gameplay.EditorTools
 
         static GameObject EnsureEnvironment()
         {
-            return KayKitEnvironmentBuilder.Build(WorldDir + "Env_World_Farmhouse.prefab");
+            string envPath = WorldDir + "Env_World_Farmhouse.prefab";
+            if (!OverwriteLayouts && File.Exists(envPath)) return AssetDatabase.LoadAssetAtPath<GameObject>(envPath);
+            return KayKitEnvironmentBuilder.Build(envPath);
         }
 
         static Bounds RendererBounds(GameObject go)
@@ -260,6 +278,8 @@ namespace PanicKitchen.Network.Gameplay.EditorTools
         static GameObject EnsureLayout(LevelDef def, Dictionary<string, NetworkObject> lookup)
         {
             string path = LayoutDir + "Layout_" + def.file.Substring("Level_".Length) + ".prefab";
+            // Layout đã có (có thể đã được chỉnh tay trong prefab) → giữ nguyên, trừ khi chạy "Build Levels (ghi đè layout)".
+            if (!OverwriteLayouts && File.Exists(path)) return AssetDatabase.LoadAssetAtPath<GameObject>(path);
             var pot = AssetDatabase.LoadAssetAtPath<GameObject>(PotPath);
 
             int rows = def.grid.Length;

@@ -34,19 +34,20 @@ namespace PanicKitchen.Network.Gameplay.EditorTools
             public Color color;
             public bool chop, cook;
             public float chopT = 1f, cookT = 5f;
+            public float scale = 1f;   // nhân với ItemScale — cân kích thước giữa các nguyên liệu (mesh KayKit không đồng cỡ)
         }
 
         static readonly IngDef[] Ingredients =
         {
-            new IngDef { id = "lettuce", name = "Lettuce", color = new Color(.45f, .8f, .3f), raw = "food_ingredient_lettuce", chopped = "food_ingredient_lettuce_chopped", crate = "crate_lettuce", chop = true },
-            new IngDef { id = "tomato", name = "Tomato", color = new Color(.85f, .2f, .15f), raw = "food_ingredient_tomato", chopped = "food_ingredient_tomato_slices", crate = "crate_tomatoes", chop = true },
-            new IngDef { id = "carrot", name = "Carrot", color = new Color(.95f, .55f, .1f), raw = "food_ingredient_carrot", chopped = "food_ingredient_carrot_chopped", crate = "crate_carrots", chop = true, cook = true, cookT = 6f },
-            new IngDef { id = "onion", name = "Onion", color = new Color(.9f, .8f, .6f), raw = "food_ingredient_onion", chopped = "food_ingredient_onion_chopped", crate = "crate_onions", chop = true, cook = true, cookT = 6f },
-            new IngDef { id = "potato", name = "Potato", color = new Color(.85f, .7f, .4f), raw = "food_ingredient_potato", chopped = "food_ingredient_potato_chopped", crate = "crate_potatoes", chop = true, cook = true, cookT = 6f },
+            new IngDef { id = "lettuce", scale = 1.2f, name = "Lettuce", color = new Color(.45f, .8f, .3f), raw = "food_ingredient_lettuce", chopped = "food_ingredient_lettuce_chopped", crate = "crate_lettuce", chop = true },
+            new IngDef { id = "tomato", scale = 1.4f, name = "Tomato", color = new Color(.85f, .2f, .15f), raw = "food_ingredient_tomato", chopped = "food_ingredient_tomato_slices", crate = "crate_tomatoes", chop = true },
+            new IngDef { id = "carrot", scale = 0.8f, name = "Carrot", color = new Color(.95f, .55f, .1f), raw = "food_ingredient_carrot", chopped = "food_ingredient_carrot_chopped", crate = "crate_carrots", chop = true, cook = true, cookT = 6f },
+            new IngDef { id = "onion", scale = 1.2f, name = "Onion", color = new Color(.9f, .8f, .6f), raw = "food_ingredient_onion", chopped = "food_ingredient_onion_chopped", crate = "crate_onions", chop = true, cook = true, cookT = 6f },
+            new IngDef { id = "potato", scale = 1.3f, name = "Potato", color = new Color(.85f, .7f, .4f), raw = "food_ingredient_potato", chopped = "food_ingredient_potato_chopped", crate = "crate_potatoes", chop = true, cook = true, cookT = 6f },
             new IngDef { id = "cheese", name = "Cheese", color = new Color(1f, .85f, .3f), raw = "food_ingredient_cheese", chopped = "food_ingredient_cheese_slice", crate = "crate_cheese", chop = true },
-            new IngDef { id = "bun", name = "Bun", color = new Color(.9f, .65f, .3f), raw = "food_ingredient_bun", crate = "crate_buns" },
+            new IngDef { id = "bun", scale = 1.3f, name = "Bun", color = new Color(.9f, .65f, .3f), raw = "food_ingredient_bun", crate = "crate_buns" },
             // Không có model steak chín: thịt = steak (raw) → patty (chopped) → patty chín khi nấu.
-            new IngDef { id = "meat", name = "Meat", color = new Color(.75f, .3f, .25f), raw = "food_ingredient_steak", chopped = "food_ingredient_burger_uncooked", crate = "crate_steak", chop = true, cook = true, chopT = 2f, cookT = 8f },
+            new IngDef { id = "meat", scale = 1.1f, name = "Meat", color = new Color(.75f, .3f, .25f), raw = "food_ingredient_steak", chopped = "food_ingredient_burger_uncooked", crate = "crate_steak", chop = true, cook = true, chopT = 2f, cookT = 8f },
         };
 
         // Món: ingredient:state (R raw, C chopped, K cooked). kind quyết định cách bày stage.
@@ -183,8 +184,8 @@ namespace PanicKitchen.Network.Gameplay.EditorTools
             so.canBeCooked = d.cook;
             so.defaultChopTime = d.chopT;
             so.defaultCookTime = d.cookT;
-            so.rawPrefab = EnsureHoldable(so, d.name, d.raw, true);
-            so.choppedPrefab = d.chop ? EnsureHoldable(so, d.name + "_Chopped", d.chopped, false) : null;
+            so.rawPrefab = EnsureHoldable(so, d.name, d.raw, true, d.scale);
+            so.choppedPrefab = d.chop ? EnsureHoldable(so, d.name + "_Chopped", d.chopped, false, d.scale) : null;
             so.cookedPrefab = d.cook ? so.choppedPrefab : null;
             so.burntPrefab = null;
             EditorUtility.SetDirty(so);
@@ -192,7 +193,7 @@ namespace PanicKitchen.Network.Gameplay.EditorTools
         }
 
         // Clone Tomato.prefab (đã có NetworkObject/Adapter/Canvas thái) rồi thay visual con bằng mesh KayKit.
-        static GameObject EnsureHoldable(IngredientSO so, string assetName, string fbxName, bool raw)
+        static GameObject EnsureHoldable(IngredientSO so, string assetName, string fbxName, bool raw, float scale)
         {
             string dst = HoldablePrefabDir + assetName + ".prefab";
             if (!File.Exists(dst) && !AssetDatabase.CopyAsset(HoldablePrefabDir + "Tomato.prefab", dst))
@@ -218,7 +219,7 @@ namespace PanicKitchen.Network.Gameplay.EditorTools
                 var inst = (GameObject)PrefabUtility.InstantiatePrefab(fbx, holder);
                 foreach (var c in inst.GetComponentsInChildren<Collider>(true)) Object.DestroyImmediate(c);
                 KayKitVisualSwapper.ApplyMaterial(inst);
-                holder.localScale = Vector3.one * K;
+                holder.localScale = Vector3.one * K * scale;
                 CenterBottom(holder, root.transform);
 
                 var sObj = new SerializedObject(root.GetComponent<IngredientNetworkAdapter>());

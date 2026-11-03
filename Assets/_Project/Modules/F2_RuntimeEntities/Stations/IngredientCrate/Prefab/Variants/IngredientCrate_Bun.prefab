@@ -87,7 +87,7 @@ SpriteRenderer:
   m_WasSpriteAssigned: 0
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
---- !u!1 &3482024880524551858
+--- !u!1 &8728806345404811572
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -95,7 +95,7 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 6962504796657452056}
+  - component: {fileID: 3210914056342844725}
   m_Layer: 0
   m_Name: __KayKitVisual_Variant
   m_TagString: Untagged
@@ -103,29 +103,29 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &6962504796657452056
+--- !u!4 &3210914056342844725
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3482024880524551858}
+  m_GameObject: {fileID: 8728806345404811572}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: -0.000000059604645, y: -0.002541542, z: 0.00000011920929}
   m_LocalScale: {x: 0.6999999, y: 0.6, z: 0.6999983}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 1108086365798432709}
+  - {fileID: 5585079976087794578}
   m_Father: {fileID: 5570452871456193969}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1001 &642343286025164846
+--- !u!1001 &5334665322888778873
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
   m_Modification:
     serializedVersion: 3
-    m_TransformParent: {fileID: 6962504796657452056}
+    m_TransformParent: {fileID: 3210914056342844725}
     m_Modifications:
     - target: {fileID: -8679921383154817045, guid: b2e6779f02971d942a3f8b01aa7449e1, type: 3}
       propertyPath: m_LocalPosition.x
@@ -180,10 +180,10 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: b2e6779f02971d942a3f8b01aa7449e1, type: 3}
---- !u!4 &1108086365798432709 stripped
+--- !u!4 &5585079976087794578 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: b2e6779f02971d942a3f8b01aa7449e1, type: 3}
-  m_PrefabInstance: {fileID: 642343286025164846}
+  m_PrefabInstance: {fileID: 5334665322888778873}
   m_PrefabAsset: {fileID: 0}
 --- !u!1001 &8244074677461971426
 PrefabInstance:
@@ -289,7 +289,7 @@ PrefabInstance:
       addedObject: {fileID: 8900233876259731060}
     - targetCorrespondingSourceObject: {fileID: 4550587681898925139, guid: 1acac2dbe093c654ebcb1d858e0c51cf, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 6962504796657452056}
+      addedObject: {fileID: 3210914056342844725}
     m_AddedComponents:
     - targetCorrespondingSourceObject: {fileID: 2107718115572099022, guid: 1acac2dbe093c654ebcb1d858e0c51cf, type: 3}
       insertIndex: -1
