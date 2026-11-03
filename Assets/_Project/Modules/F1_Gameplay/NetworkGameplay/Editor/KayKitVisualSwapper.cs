@@ -41,6 +41,9 @@ namespace PanicKitchen.Network.Gameplay.EditorTools
         /// <summary>Scale chuẩn của KayKit trong game (counter 2 đơn vị → ~1.2 m). Vật cầm dùng scale này thay vì co theo visual cũ.</summary>
         public const float ItemScale = 0.6f;
 
+        /// <summary>Đĩa (và đồ ăn bày trên đĩa) to hơn đồ cầm thường cho dễ nhìn.</summary>
+        public const float PlateScale = 0.85f;
+
         static Spec P(string prefab, params Part[] parts) => new Spec { prefab = prefab, parts = parts, footprint = StationFootprint };
         static Spec P(string prefab, float scale, params Part[] parts) => new Spec { prefab = prefab, parts = parts, scale = scale };
 
@@ -63,7 +66,7 @@ namespace PanicKitchen.Network.Gameplay.EditorTools
             P(Stations + "IngredientCrate/Prefab/Variants/IngredientCrate_Lettuce.prefab", new Part("crate_lettuce")),
             P(Stations + "IngredientCrate/Prefab/Variants/IngredientCrate_Meat.prefab", new Part("crate_steak")),
             P(Stations + "IngredientCrate/Prefab/Variants/IngredientCrate_Tomato.prefab", new Part("crate_tomatoes")),
-            P(Holdables + "Plate/Prefab/Plate.prefab", ItemScale, new Part("plate"), new Part("plate_dirty")),
+            P(Holdables + "Plate/Prefab/Plate.prefab", PlateScale, new Part("plate"), new Part("plate_dirty")),
             P(Holdables + "Pot/Prefab/Pot.prefab", ItemScale, new Part("pot_A")),
         };
 
@@ -84,7 +87,17 @@ namespace PanicKitchen.Network.Gameplay.EditorTools
 
         public static void EnsureMaterials()
         {
-            if (CleanMaterial != null) return;
+            if (CleanMaterial != null)
+            {
+                var existing = CleanMaterial;
+                existing.EnableKeyword("_EMISSION");
+                existing.SetColor("_EmissionColor", new Color(0.03f, 0.03f, 0.03f));
+                existing.globalIlluminationFlags = MaterialGlobalIlluminationFlags.BakedEmissive; // None → URP coi emission = đen và tắt keyword _EMISSION khi reimport
+                EditorUtility.SetDirty(existing);
+                AssetDatabase.SaveAssets();
+                AssetDatabase.ImportAsset(CleanMatPath, ImportAssetOptions.ForceUpdate);
+                return;
+            }
             Directory.CreateDirectory(MaterialDir);
             AssetDatabase.Refresh();
 
@@ -95,8 +108,8 @@ namespace PanicKitchen.Network.Gameplay.EditorTools
             var clean = new Material(embedded);
             // Highlight (HighlightEmission) cần keyword Emission; _EmissionColor đen = không ảnh hưởng khi không highlight.
             clean.EnableKeyword("_EMISSION");
-            clean.SetColor("_EmissionColor", Color.black);
-            clean.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+            clean.SetColor("_EmissionColor", new Color(0.03f, 0.03f, 0.03f)); // gần đen (≥0.03): URP tự tắt keyword Emission nếu màu quá tối → mất highlight
+            clean.globalIlluminationFlags = MaterialGlobalIlluminationFlags.BakedEmissive; // None → URP coi emission = đen và tắt keyword _EMISSION khi reimport
             AssetDatabase.CreateAsset(clean, CleanMatPath);
             AssetDatabase.SaveAssets();
             Debug.Log($"[KayKitVisualSwapper] Material từ FBX: shader={embedded.shader.name}, baseMap={(embedded.HasProperty("_BaseMap") ? embedded.GetTexture("_BaseMap") : null)}");
@@ -130,6 +143,13 @@ namespace PanicKitchen.Network.Gameplay.EditorTools
                 if (prev != null && !PrefabUtility.IsPartOfPrefabInstance(prev)) Object.DestroyImmediate(prev.gameObject);
 
                 if (old != null) old.gameObject.SetActive(false);
+
+                // Visual gốc không đặt tên __AssetPackVisual: Plate có child "Visual", Pot có "PotLiquid" + "pot_A" (tắt) — xoá để không bị 2 mesh.
+                foreach (string legacy in s.prefab.EndsWith("Plate.prefab") ? new[] { "Visual" } : s.prefab.EndsWith("Pot.prefab") ? new[] { "PotLiquid", "pot_A" } : new string[0])
+                {
+                    Transform lt = root.transform.Find(legacy);
+                    if (lt != null) Object.DestroyImmediate(lt.gameObject);
+                }
 
                 var holder = new GameObject(childName).transform;
                 holder.SetParent(root.transform, false);
@@ -171,6 +191,23 @@ namespace PanicKitchen.Network.Gameplay.EditorTools
             }
         }
 
+        // Renderer.bounds trong prefab-contents có thể trễ so với transform vừa đổi → tính từ mesh bounds + localToWorldMatrix (luôn mới).
+        static Bounds WorldBounds(Renderer r)
+        {
+            Mesh mesh = null;
+            if (r is SkinnedMeshRenderer smr) mesh = smr.sharedMesh;
+            else if (r is MeshRenderer) { var mf = r.GetComponent<MeshFilter>(); if (mf != null) mesh = mf.sharedMesh; }
+            if (mesh == null) return r.bounds;
+
+            Matrix4x4 m = r.transform.localToWorldMatrix;
+            Bounds lb = mesh.bounds;
+            Vector3 c = lb.center, e = lb.extents;
+            Bounds wb = new Bounds(m.MultiplyPoint3x4(c + new Vector3(e.x, e.y, e.z)), Vector3.zero);
+            for (int i = 0; i < 8; i++)
+                wb.Encapsulate(m.MultiplyPoint3x4(c + new Vector3((i & 1) == 0 ? -e.x : e.x, (i & 2) == 0 ? -e.y : e.y, (i & 4) == 0 ? -e.z : e.z)));
+            return wb;
+        }
+
         public static Bounds? RendererBounds(Transform t)
         {
             Bounds b = default;
@@ -178,7 +215,8 @@ namespace PanicKitchen.Network.Gameplay.EditorTools
             foreach (Renderer r in t.GetComponentsInChildren<Renderer>(false))
             {
                 if (r is ParticleSystemRenderer || r is TrailRenderer || r is LineRenderer) continue;
-                if (!any) { b = r.bounds; any = true; } else b.Encapsulate(r.bounds);
+                Bounds rb = WorldBounds(r);
+                if (!any) { b = rb; any = true; } else b.Encapsulate(rb);
             }
             return any ? b : (Bounds?)null;
         }
@@ -255,7 +293,7 @@ namespace PanicKitchen.Network.Gameplay.EditorTools
         }
 
         // Để HighlightEmission tự gom renderer (gồm visual mới) thay vì danh sách trỏ vào visual cũ đã tắt.
-        static void ClearHighlightTargets(GameObject root)
+        public static void ClearHighlightTargets(GameObject root)
         {
             foreach (var h in root.GetComponentsInChildren<PanicKitchen.Core.HighlightEmission>(true))
             {
@@ -264,6 +302,8 @@ namespace PanicKitchen.Network.Gameplay.EditorTools
                 if (t != null) t.arraySize = 0;
                 var o = so.FindProperty("_overlays");
                 if (o != null) o.arraySize = 0;
+                var hc = so.FindProperty("_highlightColor");
+                if (hc != null) hc.colorValue = new Color(0.8f, 0.65f, 0.1f);   // KayKit dùng URP Lit: emission cộng thẳng, cần sáng hơn shader highlight của Overcooked
                 so.ApplyModifiedPropertiesWithoutUndo();
             }
         }

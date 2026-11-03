@@ -219,12 +219,13 @@ namespace PanicKitchen.Network.Gameplay.EditorTools
                 foreach (var c in inst.GetComponentsInChildren<Collider>(true)) Object.DestroyImmediate(c);
                 KayKitVisualSwapper.ApplyMaterial(inst);
                 holder.localScale = Vector3.one * K;
-                CenterBottom(holder);
+                CenterBottom(holder, root.transform);
 
                 var sObj = new SerializedObject(root.GetComponent<IngredientNetworkAdapter>());
                 sObj.FindProperty("_data").objectReferenceValue = so;
                 sObj.FindProperty("_itemState").enumValueIndex = (int)(raw ? PreparationState.Raw : PreparationState.Chopped);
                 sObj.ApplyModifiedPropertiesWithoutUndo();
+                KayKitVisualSwapper.ClearHighlightTargets(root);
                 PrefabUtility.SaveAsPrefabAsset(root, dst);
             }
             finally
@@ -237,12 +238,12 @@ namespace PanicKitchen.Network.Gameplay.EditorTools
             return prefab;
         }
 
-        // Căn tâm XZ về gốc, đáy về y=0 (root ở gốc tọa độ trong prefab contents).
-        static void CenterBottom(Transform holder)
+        // Căn tâm XZ về gốc của root, đáy về y của root (root trong prefab contents có thể không nằm ở gốc tọa độ).
+        static void CenterBottom(Transform holder, Transform root)
         {
             Bounds? b = KayKitVisualSwapper.RendererBounds(holder);
             if (!b.HasValue) return;
-            holder.position += new Vector3(-b.Value.center.x, -b.Value.min.y, -b.Value.center.z);
+            holder.position += new Vector3(root.position.x - b.Value.center.x, root.position.y - b.Value.min.y, root.position.z - b.Value.center.z);
         }
 
         // ---------- Crate ----------
@@ -302,7 +303,7 @@ namespace PanicKitchen.Network.Gameplay.EditorTools
             else
                 BuildSalad(holder, items);
 
-            holder.localScale = Vector3.one * K;
+            holder.localScale = Vector3.one * KayKitVisualSwapper.PlateScale;
             go.AddComponent<Dish>();
             go.AddComponent<LocalPoolableObject>();
             var saved = PrefabUtility.SaveAsPrefabAsset(go, dst);

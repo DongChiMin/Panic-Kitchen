@@ -15,7 +15,7 @@ namespace PanicKitchen.Network.Gameplay.EditorTools
     ///
     /// Quy ước lưới (hàng 0 = phía sau/gần quầy giao, cột giữa = tâm map; người chơi spawn quanh gốc tọa độ nên
     /// vùng giữa luôn để trống):
-    ///   . trống   # CounterTop   c ChoppingBoard   S Stove(+Pot)   KK Sink(2 ô)   P PlateStation   DD Delivery(2 ô)   T TrashCan
+    ///   . trống   # CounterTop   q CounterTop spawn đĩa sẵn (test ghép món)   c ChoppingBoard   S Stove(+Pot)   KK Sink(2 ô)   P PlateStation   DD Delivery(2 ô)   T TrashCan
     ///   l Lettuce   t Tomato   r Carrot   o Onion   p Potato   b Bun   m Meat   h Cheese  (crate)
     /// </summary>
     public static class World1LevelBuilder
@@ -51,10 +51,10 @@ namespace PanicKitchen.Network.Gameplay.EditorTools
                 grid = new[]
                 {
                     "##DD#P#KK##",
-                    "t.........#",
+                    "t.........q",
                     "l.........S",
-                    "r.........#",
-                    "b.........#",
+                    "r.........q",
+                    "b.........q",
                     "m.........T",
                     "###c#c#####",
                 }
@@ -140,7 +140,7 @@ namespace PanicKitchen.Network.Gameplay.EditorTools
 
         static readonly Dictionary<char, string> StationByChar = new Dictionary<char, string>
         {
-            { '#', "CounterTop" }, { 'c', "ChoppingBoard" }, { 'S', "StoveStation" }, { 'K', "SinkStation" },
+            { '#', "CounterTop" }, { 'q', "CounterTop_isSpawn_HoldPoint" }, { 'c', "ChoppingBoard" }, { 'S', "StoveStation" }, { 'K', "SinkStation" },
             { 'P', "PlateStation" }, { 'D', "DeliveryCounter_scale" }, { 'T', "TrashCan" },
             { 'l', "IngredientCrate_Lettuce" }, { 't', "IngredientCrate_Tomato" }, { 'r', "IngredientCrate_Carrot" }, { 'o', "IngredientCrate_Onion" }, { 'p', "IngredientCrate_Potato" },
             { 'b', "IngredientCrate_Bun" }, { 'm', "IngredientCrate_Meat" }, { 'h', "IngredientCrate_Cheese" },
