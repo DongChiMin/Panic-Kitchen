@@ -110,3 +110,18 @@ Server instantiate layout khi vào Gameplay, nhưng **layout không chứa Netwo
 - Layout hiện có: `F3_ItemData/Data/Level/Prefab/Layout_Tutorial.prefab` — 15 anchor, 0 NetworkObject.
 - Validator báo lỗi khi: còn NetworkObject trong layout · anchor chưa gán prefab · prefab không phải root / có hash 0 / chưa đăng ký list.
 - Lưu ý: client **không** instantiate layout → visual tĩnh đặt trong layout chỉ tồn tại trên server.
+
+## Theme KayKit — Chương 1 "Farmhouse Bistro" (cập nhật 2026-11-03, branch `feat/kaykit-theme`)
+
+> Thay toàn bộ visual station/vật cầm/môi trường/món ăn từ Overcooked 2 sang **KayKit Restaurant Bits (CC0)** tại `Assets/Asset/KayKit_Restaurant_Bits_1.0_FREE`. Kế hoạch chi tiết: [PLAN-kaykit-theme-swap.md](PLAN-kaykit-theme-swap.md). Logic gameplay/network **không đổi** (chỉ `Plate.cs` thêm 2 field tùy chọn).
+
+- **Visual**: mỗi prefab station/holdable có child `__KayKitVisual` (mesh KayKit, material `Asset/KayKit…/Materials/M_KayKit.mat` copy từ material nhúng của FBX + bật Emission cho highlight). Quầy/crate kéo XZ cho vừa ô lưới (1.5 m), chiều cao = `ItemScale` 0.6 để khớp `HoldPoint`; đồ cầm/đĩa/nồi scale đều 0.6. Child `__AssetPackVisual` (Overcooked) đã xoá, trừ TrashCan.
+- **Plate**: `_cleanVisual`/`_dirtyVisual` (mesh `plate`/`plate_dirty`) — `SetDirty/SetClean` bật/tắt; nếu để trống vẫn đổi material như cũ.
+- **Pot**: súp = cylinder dẹt (`Liquid`) nhuộm màu bằng `_BaseColor` (PotVisual không đổi).
+- **Nguyên liệu (8)**: lettuce, tomato, carrot, onion, potato, cheese, bun, meat (patty chain: steak → patty → patty chín). Đã bỏ Cabbage/Cucumber.
+- **Món (4)**: `burger_plain`, `burger_cheese`, `salad_garden`, `stew_beef`. Plated stage (28) sinh tự động từ mọi tập con công thức → `PlatedVisualSet_Farmhouse`.
+- **World**: `World_Farmhouse` (ID `world_farmhouse`, đổi tên từ `World_Burger`, GUID giữ nguyên). Env `Env_World_Farmhouse` (sàn `floor_kitchen`, tường, cột, tủ lạnh).
+- **Level**: Tutorial, W1-1…W1-5, MechanicTest (debug). Thumbnail bake từ layout (`Data/IconKK/Thumb_*.png`).
+- **Tool Editor** (`NetworkGameplay/Editor`, menu `PanicKitchen/KayKit/`): `KayKitVisualSwapper` (Swap Station + Holdable Visuals) · `KayKitContentBuilder` (Build Content: SO, prefab, stage, icon) · `KayKitEnvironmentBuilder` (Build Environment) · `World1LevelBuilder` (World 1/Build Levels, ký hiệu lưới thêm `r` Carrot, `o` Onion, `p` Potato). Tất cả idempotent.
+- **Vẫn dùng Overcooked 2 (nợ bản quyền)**: nhân vật + animation, TrashCan, UI sprite/font, audio, VFX, `Mechanics_Fire`. Asset OC không còn tham chiếu (4 world pack, phần lớn Food_Base/Utensils/Kitchen) đã xoá.
+- **Credit**: KayKit Restaurant Bits © Kay Lousberg (www.kaylousberg.com), CC0.

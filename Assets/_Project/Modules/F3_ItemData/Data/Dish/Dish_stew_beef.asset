@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: de340dd5d40497146bf9e05d58b18aa2, type: 3}
+  m_Name: Dish_stew_beef
+  m_EditorClassIdentifier: 
+  DishID: stew_beef
+  DishName: Beef Stew
+  DishIcon: {fileID: 0}
+  BaseScore: 200
+  CookTime: 0
+  OrderTimeLimit: 100
+  requiredIngredients:
+  - ingredient: {fileID: 11400000, guid: cb7a0213341b49843ac170ada9ebd0d5, type: 2}
+    requiredState: 2
+  - ingredient: {fileID: 11400000, guid: 1df603d4d3f8ecd46a4666edc96b3bdf, type: 2}
+    requiredState: 2
+  - ingredient: {fileID: 11400000, guid: 16e0d3c02f9537445bdd4942645496e7, type: 2}
+    requiredState: 2
+  - ingredient: {fileID: 11400000, guid: b0455b5bd30899b4d9a0e2f0e731d02a, type: 2}
+    requiredState: 2
+  DishPrefab: {fileID: 3071747458311354194, guid: 5f8f1be18d31a0a4b9d1367a70b9e37a, type: 3}

@@ -1,0 +1,209 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 08bad329dc38770468280d0084b5963d, type: 3}
+  m_Name: PlatedVisualSet_Farmhouse
+  m_EditorClassIdentifier: 
+  stages:
+  - label: bun_R
+    set:
+    - ingredient: {fileID: 11400000, guid: 8dbbad03f9086504fb7b9a82ecc959a9, type: 2}
+      requiredState: 0
+    visual: {fileID: 1736512174614126816, guid: d4bb7a7c0258ac845848b821d2f6d38d, type: 3}
+  - label: meat_K
+    set:
+    - ingredient: {fileID: 11400000, guid: cb7a0213341b49843ac170ada9ebd0d5, type: 2}
+      requiredState: 2
+    visual: {fileID: 3937522246289523597, guid: 746b4c8dbf123874099b97260a0e3263, type: 3}
+  - label: bun_R+meat_K
+    set:
+    - ingredient: {fileID: 11400000, guid: 8dbbad03f9086504fb7b9a82ecc959a9, type: 2}
+      requiredState: 0
+    - ingredient: {fileID: 11400000, guid: cb7a0213341b49843ac170ada9ebd0d5, type: 2}
+      requiredState: 2
+    visual: {fileID: 259953361881457821, guid: 9c5230ae7baf9e64c8de2da9f5a921ee, type: 3}
+  - label: cheese_C
+    set:
+    - ingredient: {fileID: 11400000, guid: dd88b4224427f0746ad13b344d68e8c3, type: 2}
+      requiredState: 1
+    visual: {fileID: 700934197561320626, guid: b021cceac7876dd40b0bdb3d044852c0, type: 3}
+  - label: bun_R+cheese_C
+    set:
+    - ingredient: {fileID: 11400000, guid: 8dbbad03f9086504fb7b9a82ecc959a9, type: 2}
+      requiredState: 0
+    - ingredient: {fileID: 11400000, guid: dd88b4224427f0746ad13b344d68e8c3, type: 2}
+      requiredState: 1
+    visual: {fileID: 7697488192992432788, guid: 661612c0927038c47952f8bc97be1753, type: 3}
+  - label: cheese_C+meat_K
+    set:
+    - ingredient: {fileID: 11400000, guid: cb7a0213341b49843ac170ada9ebd0d5, type: 2}
+      requiredState: 2
+    - ingredient: {fileID: 11400000, guid: dd88b4224427f0746ad13b344d68e8c3, type: 2}
+      requiredState: 1
+    visual: {fileID: 503026384958877863, guid: 09fbb8083bd8d9746af1e0f1a76a0fce, type: 3}
+  - label: bun_R+cheese_C+meat_K
+    set:
+    - ingredient: {fileID: 11400000, guid: 8dbbad03f9086504fb7b9a82ecc959a9, type: 2}
+      requiredState: 0
+    - ingredient: {fileID: 11400000, guid: cb7a0213341b49843ac170ada9ebd0d5, type: 2}
+      requiredState: 2
+    - ingredient: {fileID: 11400000, guid: dd88b4224427f0746ad13b344d68e8c3, type: 2}
+      requiredState: 1
+    visual: {fileID: 2386763073521660228, guid: 8d2009f4a6421434781160dfe9218967, type: 3}
+  - label: lettuce_C
+    set:
+    - ingredient: {fileID: 11400000, guid: 38709b7b29d7aa3499e535fe3de3e328, type: 2}
+      requiredState: 1
+    visual: {fileID: 996657708725757504, guid: 1524a6f04d2e5664f852414b37419141, type: 3}
+  - label: tomato_C
+    set:
+    - ingredient: {fileID: 11400000, guid: beb91573f77232c4e913f5a4d56a700c, type: 2}
+      requiredState: 1
+    visual: {fileID: 4764533087667570532, guid: 469a12be5fe68c3449bb16afc48ea88f, type: 3}
+  - label: lettuce_C+tomato_C
+    set:
+    - ingredient: {fileID: 11400000, guid: 38709b7b29d7aa3499e535fe3de3e328, type: 2}
+      requiredState: 1
+    - ingredient: {fileID: 11400000, guid: beb91573f77232c4e913f5a4d56a700c, type: 2}
+      requiredState: 1
+    visual: {fileID: 1203094450626729357, guid: 514d7a92bfc752e47ba895e81be8f1e6, type: 3}
+  - label: carrot_C
+    set:
+    - ingredient: {fileID: 11400000, guid: 16e0d3c02f9537445bdd4942645496e7, type: 2}
+      requiredState: 1
+    visual: {fileID: 2638083928474073066, guid: 6d0d3603653ee9b4c8eef949272287cc, type: 3}
+  - label: carrot_C+lettuce_C
+    set:
+    - ingredient: {fileID: 11400000, guid: 38709b7b29d7aa3499e535fe3de3e328, type: 2}
+      requiredState: 1
+    - ingredient: {fileID: 11400000, guid: 16e0d3c02f9537445bdd4942645496e7, type: 2}
+      requiredState: 1
+    visual: {fileID: 4101033754252027332, guid: 1aa73a799e9045243b1036ee6130de9f, type: 3}
+  - label: carrot_C+tomato_C
+    set:
+    - ingredient: {fileID: 11400000, guid: beb91573f77232c4e913f5a4d56a700c, type: 2}
+      requiredState: 1
+    - ingredient: {fileID: 11400000, guid: 16e0d3c02f9537445bdd4942645496e7, type: 2}
+      requiredState: 1
+    visual: {fileID: 2803352504967870075, guid: 07ed4987963d7eb4e9b3436b1e12719b, type: 3}
+  - label: carrot_C+lettuce_C+tomato_C
+    set:
+    - ingredient: {fileID: 11400000, guid: 38709b7b29d7aa3499e535fe3de3e328, type: 2}
+      requiredState: 1
+    - ingredient: {fileID: 11400000, guid: beb91573f77232c4e913f5a4d56a700c, type: 2}
+      requiredState: 1
+    - ingredient: {fileID: 11400000, guid: 16e0d3c02f9537445bdd4942645496e7, type: 2}
+      requiredState: 1
+    visual: {fileID: 4020243621752186396, guid: 356cfa352204a37448f46784d9365c56, type: 3}
+  - label: potato_K
+    set:
+    - ingredient: {fileID: 11400000, guid: 1df603d4d3f8ecd46a4666edc96b3bdf, type: 2}
+      requiredState: 2
+    visual: {fileID: 3449147531718023257, guid: 6bf8a881c488d704c99aa052c1fb434d, type: 3}
+  - label: meat_K+potato_K
+    set:
+    - ingredient: {fileID: 11400000, guid: cb7a0213341b49843ac170ada9ebd0d5, type: 2}
+      requiredState: 2
+    - ingredient: {fileID: 11400000, guid: 1df603d4d3f8ecd46a4666edc96b3bdf, type: 2}
+      requiredState: 2
+    visual: {fileID: 7940184217233593291, guid: 7eb11959706880a46b3d5cbd2ee4d1c6, type: 3}
+  - label: carrot_K
+    set:
+    - ingredient: {fileID: 11400000, guid: 16e0d3c02f9537445bdd4942645496e7, type: 2}
+      requiredState: 2
+    visual: {fileID: 6117108418694632017, guid: db09a79faee59734a8755b4093a82c4f, type: 3}
+  - label: carrot_K+meat_K
+    set:
+    - ingredient: {fileID: 11400000, guid: cb7a0213341b49843ac170ada9ebd0d5, type: 2}
+      requiredState: 2
+    - ingredient: {fileID: 11400000, guid: 16e0d3c02f9537445bdd4942645496e7, type: 2}
+      requiredState: 2
+    visual: {fileID: 1912698464621736562, guid: 9dc4f8539ad13064782d6b270d1919ed, type: 3}
+  - label: carrot_K+potato_K
+    set:
+    - ingredient: {fileID: 11400000, guid: 1df603d4d3f8ecd46a4666edc96b3bdf, type: 2}
+      requiredState: 2
+    - ingredient: {fileID: 11400000, guid: 16e0d3c02f9537445bdd4942645496e7, type: 2}
+      requiredState: 2
+    visual: {fileID: 2728122200120877685, guid: 19ae54f6b5c053241a6e0f8dd06b5fca, type: 3}
+  - label: carrot_K+meat_K+potato_K
+    set:
+    - ingredient: {fileID: 11400000, guid: cb7a0213341b49843ac170ada9ebd0d5, type: 2}
+      requiredState: 2
+    - ingredient: {fileID: 11400000, guid: 1df603d4d3f8ecd46a4666edc96b3bdf, type: 2}
+      requiredState: 2
+    - ingredient: {fileID: 11400000, guid: 16e0d3c02f9537445bdd4942645496e7, type: 2}
+      requiredState: 2
+    visual: {fileID: 5383896098193544341, guid: cb6e4b897cc54194089e71f1f7973d57, type: 3}
+  - label: onion_K
+    set:
+    - ingredient: {fileID: 11400000, guid: b0455b5bd30899b4d9a0e2f0e731d02a, type: 2}
+      requiredState: 2
+    visual: {fileID: 805366463512060407, guid: 1e1857eecb790cd4d8f835f26ddcbe47, type: 3}
+  - label: meat_K+onion_K
+    set:
+    - ingredient: {fileID: 11400000, guid: cb7a0213341b49843ac170ada9ebd0d5, type: 2}
+      requiredState: 2
+    - ingredient: {fileID: 11400000, guid: b0455b5bd30899b4d9a0e2f0e731d02a, type: 2}
+      requiredState: 2
+    visual: {fileID: 1045401338274593915, guid: a24d2e5d86e4d3941818c27dbb67ae49, type: 3}
+  - label: onion_K+potato_K
+    set:
+    - ingredient: {fileID: 11400000, guid: 1df603d4d3f8ecd46a4666edc96b3bdf, type: 2}
+      requiredState: 2
+    - ingredient: {fileID: 11400000, guid: b0455b5bd30899b4d9a0e2f0e731d02a, type: 2}
+      requiredState: 2
+    visual: {fileID: 6576788431977777682, guid: 187d62f1b9890dc41abc0d5a2b82e7e7, type: 3}
+  - label: meat_K+onion_K+potato_K
+    set:
+    - ingredient: {fileID: 11400000, guid: cb7a0213341b49843ac170ada9ebd0d5, type: 2}
+      requiredState: 2
+    - ingredient: {fileID: 11400000, guid: 1df603d4d3f8ecd46a4666edc96b3bdf, type: 2}
+      requiredState: 2
+    - ingredient: {fileID: 11400000, guid: b0455b5bd30899b4d9a0e2f0e731d02a, type: 2}
+      requiredState: 2
+    visual: {fileID: 4068836739141082296, guid: 440606d6f1e6e7e479d920f5cbc3fc37, type: 3}
+  - label: carrot_K+onion_K
+    set:
+    - ingredient: {fileID: 11400000, guid: 16e0d3c02f9537445bdd4942645496e7, type: 2}
+      requiredState: 2
+    - ingredient: {fileID: 11400000, guid: b0455b5bd30899b4d9a0e2f0e731d02a, type: 2}
+      requiredState: 2
+    visual: {fileID: 4673857254206741891, guid: b2a276ff658f0a94580f76c16efb362a, type: 3}
+  - label: carrot_K+meat_K+onion_K
+    set:
+    - ingredient: {fileID: 11400000, guid: cb7a0213341b49843ac170ada9ebd0d5, type: 2}
+      requiredState: 2
+    - ingredient: {fileID: 11400000, guid: 16e0d3c02f9537445bdd4942645496e7, type: 2}
+      requiredState: 2
+    - ingredient: {fileID: 11400000, guid: b0455b5bd30899b4d9a0e2f0e731d02a, type: 2}
+      requiredState: 2
+    visual: {fileID: 4810862278993071826, guid: 47e6e78a9cb905c4f9614a448df1b576, type: 3}
+  - label: carrot_K+onion_K+potato_K
+    set:
+    - ingredient: {fileID: 11400000, guid: 1df603d4d3f8ecd46a4666edc96b3bdf, type: 2}
+      requiredState: 2
+    - ingredient: {fileID: 11400000, guid: 16e0d3c02f9537445bdd4942645496e7, type: 2}
+      requiredState: 2
+    - ingredient: {fileID: 11400000, guid: b0455b5bd30899b4d9a0e2f0e731d02a, type: 2}
+      requiredState: 2
+    visual: {fileID: 6078560154886520853, guid: 23c832cf1ed11bb4db4f8ade534c13ac, type: 3}
+  - label: carrot_K+meat_K+onion_K+potato_K
+    set:
+    - ingredient: {fileID: 11400000, guid: cb7a0213341b49843ac170ada9ebd0d5, type: 2}
+      requiredState: 2
+    - ingredient: {fileID: 11400000, guid: 1df603d4d3f8ecd46a4666edc96b3bdf, type: 2}
+      requiredState: 2
+    - ingredient: {fileID: 11400000, guid: 16e0d3c02f9537445bdd4942645496e7, type: 2}
+      requiredState: 2
+    - ingredient: {fileID: 11400000, guid: b0455b5bd30899b4d9a0e2f0e731d02a, type: 2}
+      requiredState: 2
+    visual: {fileID: 3071747458311354194, guid: 5f8f1be18d31a0a4b9d1367a70b9e37a, type: 3}

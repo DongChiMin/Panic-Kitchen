@@ -16,7 +16,7 @@ namespace PanicKitchen.Network.Gameplay.EditorTools
     /// Quy ước lưới (hàng 0 = phía sau/gần quầy giao, cột giữa = tâm map; người chơi spawn quanh gốc tọa độ nên
     /// vùng giữa luôn để trống):
     ///   . trống   # CounterTop   c ChoppingBoard   S Stove(+Pot)   KK Sink(2 ô)   P PlateStation   DD Delivery(2 ô)   T TrashCan
-    ///   l Lettuce   t Tomato   u Cucumber   b Bun   m Meat   h Cheese  (crate)
+    ///   l Lettuce   t Tomato   r Carrot   o Onion   p Potato   b Bun   m Meat   h Cheese  (crate)
     /// </summary>
     public static class World1LevelBuilder
     {
@@ -47,13 +47,13 @@ namespace PanicKitchen.Network.Gameplay.EditorTools
             new LevelDef
             {
                 file = "Level_Tutorial", id = "tutorial", name = "Tutorial", order = 1, duration = 300, orders = 1, one = 80, two = 160, three = 240, tutorial = true,
-                dishes = new[] { "salad_lt", "burger_plain" },
+                dishes = new[] { "salad_garden", "burger_plain" },
                 grid = new[]
                 {
                     "##DD#P#KK##",
                     "t.........#",
                     "l.........S",
-                    "#.........#",
+                    "r.........#",
                     "b.........#",
                     "m.........T",
                     "###c#c#####",
@@ -62,13 +62,13 @@ namespace PanicKitchen.Network.Gameplay.EditorTools
             new LevelDef
             {
                 file = "Level_W1_1", id = "w1_1", name = "Level 1", order = 1, duration = 150, orders = 2, one = 100, two = 220, three = 340,
-                dishes = new[] { "salad_lt", "salad_ltc" },
+                dishes = new[] { "salad_garden" },
                 grid = new[]
                 {
                     "##DD#P#KK##",
                     "l.........#",
                     "t.........#",
-                    "u.........c",
+                    "r.........c",
                     "#.........c",
                     "#.........T",
                     "###########",
@@ -77,7 +77,7 @@ namespace PanicKitchen.Network.Gameplay.EditorTools
             new LevelDef
             {
                 file = "Level_W1_2", id = "w1_2", name = "Level 2", order = 2, duration = 150, orders = 2, one = 140, two = 280, three = 420,
-                dishes = new[] { "burger_plain", "salad_lt" },
+                dishes = new[] { "burger_plain", "salad_garden" },
                 grid = new[]
                 {
                     "#P#DD#KK###",
@@ -85,14 +85,14 @@ namespace PanicKitchen.Network.Gameplay.EditorTools
                     "m.........S",
                     "l.........#",
                     "t.........c",
-                    "#.........c",
+                    "r.........c",
                     "####T######",
                 }
             },
             new LevelDef
             {
                 file = "Level_W1_3", id = "w1_3", name = "Level 3", order = 3, duration = 165, orders = 3, one = 200, two = 380, three = 560,
-                dishes = new[] { "salad_lt", "burger_plain", "burger_cheese" },
+                dishes = new[] { "salad_garden", "burger_plain", "burger_cheese" },
                 grid = new[]
                 {
                     "#DD#P#KK###",
@@ -101,13 +101,13 @@ namespace PanicKitchen.Network.Gameplay.EditorTools
                     "h.........S",
                     "l.........#",
                     "t.........c",
-                    "###T###c###",
+                    "##rT###c###",
                 }
             },
             new LevelDef
             {
                 file = "Level_W1_4", id = "w1_4", name = "Level 4", order = 4, duration = 180, orders = 3, one = 280, two = 520, three = 760,
-                dishes = new[] { "salad_lt", "salad_ltc", "burger_plain", "burger_cheese", "burger_cheese_lettuce" },
+                dishes = new[] { "salad_garden", "burger_plain", "burger_cheese", "stew_beef" },
                 grid = new[]
                 {
                     "##DD#P#KK####",
@@ -116,14 +116,14 @@ namespace PanicKitchen.Network.Gameplay.EditorTools
                     "h...........S",
                     "l...........#",
                     "t...#####...c",
-                    "u...........c",
-                    "####T##c#####",
+                    "#...........c",
+                    "#r#To#pc#####",
                 }
             },
             new LevelDef
             {
                 file = "Level_W1_5", id = "w1_5", name = "Level 5", order = 5, duration = 180, orders = 4, one = 360, two = 640, three = 920,
-                dishes = new[] { "salad_lt", "salad_ltc", "burger_plain", "burger_cheese", "burger_cheese_lettuce" },
+                dishes = new[] { "salad_garden", "burger_plain", "burger_cheese", "stew_beef" },
                 grid = new[]
                 {
                     "#P#KK##DD####",
@@ -132,8 +132,8 @@ namespace PanicKitchen.Network.Gameplay.EditorTools
                     "h....###....#",
                     "l...........c",
                     "t...........c",
-                    "u...........#",
-                    "####T##c#####",
+                    "#...........#",
+                    "#o#pT#rc#####",
                 }
             },
         };
@@ -142,17 +142,17 @@ namespace PanicKitchen.Network.Gameplay.EditorTools
         {
             { '#', "CounterTop" }, { 'c', "ChoppingBoard" }, { 'S', "StoveStation" }, { 'K', "SinkStation" },
             { 'P', "PlateStation" }, { 'D', "DeliveryCounter_scale" }, { 'T', "TrashCan" },
-            { 'l', "IngredientCrate_Lettuce" }, { 't', "IngredientCrate_Tomato" }, { 'u', "IngredientCrate_Cucumber" },
+            { 'l', "IngredientCrate_Lettuce" }, { 't', "IngredientCrate_Tomato" }, { 'r', "IngredientCrate_Carrot" }, { 'o', "IngredientCrate_Onion" }, { 'p', "IngredientCrate_Potato" },
             { 'b', "IngredientCrate_Bun" }, { 'm', "IngredientCrate_Meat" }, { 'h', "IngredientCrate_Cheese" },
         };
 
         [MenuItem("PanicKitchen/World 1/Build Levels")]
         public static void Build()
         {
-            var world = AssetDatabase.LoadAssetAtPath<WorldSO>(WorldDir + "World_Burger.asset");
+            var world = EnsureWorld();
             if (world == null)
             {
-                Debug.LogError("[World1LevelBuilder] Chưa có World_Burger — chạy 'PanicKitchen/World 1/Build Content' trước.");
+                Debug.LogError("[World1LevelBuilder] Không có WorldSO — chạy PanicKitchen/KayKit/Build Content trước.");
                 return;
             }
 
@@ -184,7 +184,7 @@ namespace PanicKitchen.Network.Gameplay.EditorTools
                 level.isTutorial = def.tutorial;
                 level.world = world;
                 level.levelPrefab = layout;
-                level.thumbnail = thumbnail != null ? thumbnail : level.thumbnail;
+                if (level.thumbnail == null && thumbnail != null) level.thumbnail = thumbnail;
                 level.oneStarScore = def.one;
                 level.twoStarScore = def.two;
                 level.threeStarScore = def.three;
@@ -209,35 +209,25 @@ namespace PanicKitchen.Network.Gameplay.EditorTools
             Debug.Log($"[World1LevelBuilder] Xong {built.Count} level (Tutorial + World 1). Chạy 'Kiểm tra tất cả layout' để validate.");
         }
 
+        // World cũ (World_Burger) được đổi tên/ID tại chỗ → giữ GUID, scene/level không vỡ.
+        static WorldSO EnsureWorld()
+        {
+            const string oldPath = WorldDir + "World_Burger.asset";
+            const string newPath = WorldDir + "World_Farmhouse.asset";
+            if (AssetDatabase.LoadAssetAtPath<WorldSO>(newPath) == null && AssetDatabase.LoadAssetAtPath<WorldSO>(oldPath) != null)
+                AssetDatabase.RenameAsset(oldPath, "World_Farmhouse");
+            var world = AssetDatabase.LoadAssetAtPath<WorldSO>(newPath);
+            if (world == null) { world = ScriptableObject.CreateInstance<WorldSO>(); AssetDatabase.CreateAsset(world, newPath); }
+            world.ID = "world_farmhouse";
+            world.worldName = "Farmhouse Bistro";
+            world.platedVisualSet = AssetDatabase.LoadAssetAtPath<PlatedVisualSetSO>(WorldDir + "PlatedVisualSet_Farmhouse.asset");
+            EditorUtility.SetDirty(world);
+            return world;
+        }
+
         static GameObject EnsureEnvironment()
         {
-            string path = WorldDir + "Env_World_Burger.prefab";
-            var floor = AssetDatabase.LoadAssetAtPath<GameObject>(FloorPath);
-            var root = new GameObject("Env_World_Burger");
-            var tiles = new GameObject("Floor");
-            tiles.transform.SetParent(root.transform, false);
-
-            // Pivot của prefab sàn lệch khỏi tâm mesh → đo tâm bounds ở gốc rồi bù.
-            var probe = (GameObject)PrefabUtility.InstantiatePrefab(floor);
-            probe.transform.position = Vector3.zero;
-            Vector3 centerOffset = RendererBounds(probe).center;
-            Vector3 tileSize = RendererBounds(probe).size;
-            Object.DestroyImmediate(probe);
-            float step = Mathf.Max(0.5f, tileSize.x);
-
-            for (int ix = -6; ix <= 6; ix++)
-            {
-                for (int iz = -4; iz <= 6; iz++)
-                {
-                    var tile = (GameObject)PrefabUtility.InstantiatePrefab(floor, tiles.transform);
-                    foreach (var c in tile.GetComponentsInChildren<Collider>()) Object.DestroyImmediate(c);
-                    tile.transform.position = new Vector3(ix * step, 0.02f, iz * step + 1f) - new Vector3(centerOffset.x, 0f, centerOffset.z);
-                }
-            }
-
-            var saved = PrefabUtility.SaveAsPrefabAsset(root, path);
-            Object.DestroyImmediate(root);
-            return saved;
+            return KayKitEnvironmentBuilder.Build(WorldDir + "Env_World_Farmhouse.prefab");
         }
 
         static Bounds RendererBounds(GameObject go)
@@ -332,7 +322,7 @@ namespace PanicKitchen.Network.Gameplay.EditorTools
                 chapters.ClearArray();
                 chapters.InsertArrayElementAtIndex(0);
                 var chapter = chapters.GetArrayElementAtIndex(0);
-                chapter.FindPropertyRelative("chapterName").stringValue = "WORLD 1  BURGER BISTRO";
+                chapter.FindPropertyRelative("chapterName").stringValue = "WORLD 1  FARMHOUSE BISTRO";
                 var levels = chapter.FindPropertyRelative("levels");
                 levels.ClearArray();
                 var all = new List<LevelSO>(built);
