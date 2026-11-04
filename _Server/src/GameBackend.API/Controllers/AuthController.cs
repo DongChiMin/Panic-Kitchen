@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.SignalR;
 using GameBackend.API.Hubs;
 using GameBackend.Application.DTOs.Lobby;
+using GameBackend.Application.Exceptions;
 
 namespace GameBackend.API.Controllers;
 
@@ -46,6 +47,10 @@ public class AuthController : ControllerBase
             await NotifyPreviousLoginAsync(response.UserId);
             return Ok(response);
         }
+        catch (AccountPendingDeletionException)
+        {
+            return StatusCode(403, new { message = "Account is deactivated and can be restored.", code = "account_pending_deletion" });
+        }
         catch (Exception ex)
         {
             return Unauthorized(new { message = ex.Message });
@@ -60,6 +65,10 @@ public class AuthController : ControllerBase
             var response = await _authService.GoogleLoginAsync(request);
             await NotifyPreviousLoginAsync(response.UserId);
             return Ok(response);
+        }
+        catch (AccountPendingDeletionException)
+        {
+            return StatusCode(403, new { message = "Account is deactivated and can be restored.", code = "account_pending_deletion" });
         }
         catch (Exception ex)
         {

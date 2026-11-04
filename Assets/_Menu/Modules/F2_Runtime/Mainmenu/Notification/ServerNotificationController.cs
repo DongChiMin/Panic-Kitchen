@@ -21,6 +21,23 @@ namespace PanicKitchen.Menu.Runtime
         private ServerNotificationData _notificationData;
         private LobbyResponseDto _recoveryLobby;
         private int _recoveryVersion;
+        private System.Threading.Tasks.TaskCompletionSource<bool> _accountRestoreDecision;
+
+        public static async System.Threading.Tasks.Task<bool> OfferAccountRestoreAsync()
+        {
+            for (var i = 0; i < 50 && _instance == null; i++)
+                await System.Threading.Tasks.Task.Delay(100);
+            if (_instance == null || _instance._accountRestoreDecision != null) return false;
+            var controller = _instance;
+            var decision = new System.Threading.Tasks.TaskCompletionSource<bool>();
+            controller._accountRestoreDecision = decision;
+            ServerNotificationData.Instance.Add(new ServerNotificationDto
+            {
+                Title = ServerNotificationTitle.RestoreAccount,
+                Body = "Your account is deactivated and scheduled for deletion. Would you like to restore it?"
+            });
+            return await decision.Task;
+        }
 
         public static async System.Threading.Tasks.Task OfferLobbyRecoveryAsync(LobbyResponseDto lobby)
         {
@@ -197,6 +214,8 @@ namespace PanicKitchen.Menu.Runtime
 
         private void OnDestroy()
         {
+            _accountRestoreDecision?.TrySetResult(false);
+            _accountRestoreDecision = null;
             if (_instance == this) _instance = null;
         }
 
@@ -277,6 +296,14 @@ namespace PanicKitchen.Menu.Runtime
         public void Close()
         {
             if (_current == null || _closing || _retrying) return;
+            if (_current.Title == ServerNotificationTitle.RestoreAccount)
+            {
+                var decision = _accountRestoreDecision;
+                _accountRestoreDecision = null;
+                DismissCurrent();
+                decision?.TrySetResult(false);
+                return;
+            }
             if (_current.Title == ServerNotificationTitle.ResumeLobby) { _ = DeclineRecoveryAsync(); return; }
             if (IsConnectionError(_current.Title) && ServerNotificationData.Instance.HasConnectionFailure)
             {
@@ -288,7 +315,14 @@ namespace PanicKitchen.Menu.Runtime
 
         private void Ok()
         {
-            if (_current?.Title == ServerNotificationTitle.ResumeLobby && !_retrying)
+            if (_current?.Title == ServerNotificationTitle.RestoreAccount && !_retrying)
+            {
+                var decision = _accountRestoreDecision;
+                _accountRestoreDecision = null;
+                DismissCurrent();
+                decision?.TrySetResult(true);
+            }
+            else if (_current?.Title == ServerNotificationTitle.ResumeLobby && !_retrying)
                 _ = AcceptRecoveryAsync();
             else Close();
         }

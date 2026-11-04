@@ -34,6 +34,7 @@ namespace PanicKitchen.Menu.Presentation
             ServerNotificationTitle.SignedInElsewhere => "Signed in on another device",
             ServerNotificationTitle.ResumeLobby => "Continue your lobby?",
             ServerNotificationTitle.LobbyRecoveryUnavailable => "Lobby recovery unavailable",
+            ServerNotificationTitle.RestoreAccount => "Restore your account?",
             _ => value.ToString()
         };
     }

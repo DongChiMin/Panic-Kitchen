@@ -14,6 +14,7 @@ public class User
     public int TotalStars { get; set; } = 0;   // Tổng số sao
     public DateTime CreateAt { get; set; } = DateTime.UtcNow;
     public bool IsActive { get; set; } = true;
+    public DateTime? DeletionScheduledAt { get; set; }
     public Guid CurrentLoginSessionId { get; set; }
     public string? RecoveryLobbyCode { get; set; }
     public DateTime? RecoveryExpiresAt { get; set; }

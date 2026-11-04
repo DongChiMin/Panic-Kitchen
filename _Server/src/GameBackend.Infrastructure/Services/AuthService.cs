@@ -4,6 +4,7 @@ using GameBackend.Domain.Entities;
 using GameBackend.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using System.Data;
+using GameBackend.Application.Exceptions;
 
 namespace GameBackend.Infrastructure.Services;
 
@@ -70,11 +71,14 @@ public class AuthService : IAuthService
         if (user == null || string.IsNullOrEmpty(user.PasswordHash))
             throw new Exception("Invalid credentials");
 
-        if (!user.IsActive)
-            throw new Exception("Account is deactivated");
-
         if (!BCrypt.Net.BCrypt.Verify(request.Password, user.PasswordHash))
             throw new Exception("Invalid credentials");
+
+        if (!user.IsActive)
+        {
+            if (user.DeletionScheduledAt > DateTime.UtcNow) throw new AccountPendingDeletionException();
+            throw new Exception("Invalid credentials");
+        }
 
         return await StartLoginAsync(user);
     }
@@ -93,7 +97,11 @@ public class AuthService : IAuthService
                 ?? await _context.Users.FirstOrDefaultAsync(u => u.Email == decodedToken.Email);
 
         if (user != null && !user.IsActive)
-            throw new Exception("Account is deactivated");
+        {
+            if (user.GoogleUid == decodedToken.Uid && user.DeletionScheduledAt > DateTime.UtcNow)
+                throw new AccountPendingDeletionException();
+            throw new Exception("Invalid credentials");
+        }
 
         if (user == null)
         {

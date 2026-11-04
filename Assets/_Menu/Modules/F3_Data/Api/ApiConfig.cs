@@ -37,6 +37,7 @@ namespace PanicKitchen.Menu.Data
         public static class Account
         {
             public static string Base => $"{BaseApiUrl}/account";
+            public static string Restore => $"{Base}/restore";
         }
 
         public static class Lobby

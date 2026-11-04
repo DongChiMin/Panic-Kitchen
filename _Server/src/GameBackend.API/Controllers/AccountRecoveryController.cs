@@ -8,7 +8,7 @@ namespace GameBackend.API.Controllers;
 
 [ApiController]
 [AllowAnonymous]
-[Route("api/auth/recovery")]
+[Route("api/auth/password-recovery")]
 [EnableRateLimiting("account-recovery")]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public sealed class AccountRecoveryController(AccountRecoveryService recovery,

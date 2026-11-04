@@ -81,6 +81,7 @@ builder.Services.AddSingleton<GameBackend.Application.Interfaces.IPresenceTracke
 builder.Services.AddScoped<GameBackend.Application.Interfaces.ILobbyService, GameBackend.Infrastructure.Services.LobbyService>();
 builder.Services.AddScoped<GameBackend.Application.Interfaces.ILobbyInviteService, GameBackend.Infrastructure.Services.LobbyInviteService>();
 builder.Services.AddHostedService<GameBackend.Infrastructure.Services.LobbyCleanupService>();
+builder.Services.AddHostedService<GameBackend.Infrastructure.Services.AccountDeletionCleanupService>();
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
 builder.Services.AddDbContext<GameDbContext>(options =>

@@ -28,6 +28,19 @@ namespace PanicKitchen.Menu.Data
     }
 
     [Serializable]
+    public class RestoreAccountRequestDto
+    {
+        public string Email;
+        public string Password;
+    }
+
+    [Serializable]
+    public class RestoreGoogleAccountRequestDto
+    {
+        public string GoogleIdToken;
+    }
+
+    [Serializable]
     public class RefreshTokenRequestDto
     {
         public string RefreshToken;
@@ -75,6 +88,14 @@ namespace PanicKitchen.Menu.Data
         {
             var reqDto = new RefreshTokenRequestDto { RefreshToken = refreshToken };
             return await PostAsync<AuthResponseDto>(ApiConfig.Auth.Refresh, JsonUtility.ToJson(reqDto));
+        }
+
+        public static async Task RestoreAccountAsync(string email, string password, string googleIdToken = null)
+        {
+            var json = string.IsNullOrEmpty(googleIdToken)
+                ? JsonUtility.ToJson(new RestoreAccountRequestDto { Email = email, Password = password })
+                : JsonUtility.ToJson(new RestoreGoogleAccountRequestDto { GoogleIdToken = googleIdToken });
+            await PostAsync<ErrorResponseDto>(ApiConfig.Account.Restore, json);
         }
 
         private static async Task<T> PostAsync<T>(string url, string json) where T : class

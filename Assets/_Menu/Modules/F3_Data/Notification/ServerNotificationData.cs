@@ -17,7 +17,8 @@ namespace PanicKitchen.Menu.Data
         GameHostDisconnected = 7,
         SignedInElsewhere = 8,
         ResumeLobby = 9,
-        LobbyRecoveryUnavailable = 10
+        LobbyRecoveryUnavailable = 10,
+        RestoreAccount = 11
     }
 
     [Serializable]
