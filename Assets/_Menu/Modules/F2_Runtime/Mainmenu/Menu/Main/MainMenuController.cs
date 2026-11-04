@@ -64,14 +64,12 @@ namespace PanicKitchen.Menu.Runtime
                     }
                     else if (view.IMG_Avatar != null)
                     {
-                        view.IMG_Avatar.sprite = null;
-                        view.IMG_Avatar.enabled = false;
+                        AvatarDefaults.Apply(view.IMG_Avatar);
                     }
                 }
                 else
                 {
-                    view.IMG_Avatar.sprite = null;
-                    view.IMG_Avatar.enabled = false;
+                    AvatarDefaults.Apply(view.IMG_Avatar);
                 }
             }
 

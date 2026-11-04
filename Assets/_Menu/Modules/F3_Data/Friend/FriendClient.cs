@@ -7,7 +7,14 @@ using UnityEngine.Networking;
 
 namespace PanicKitchen.Menu.Data
 {
-    public enum FriendRelationship { Stranger, Friend }
+    public enum FriendRelationship { Stranger, Friend, RequestSent }
+
+    public static class FriendRelationshipNames
+    {
+        public const string Friend = "Friend";
+        public const string Stranger = "Stranger";
+        public const string RequestSent = "RequestSent";
+    }
     public enum OnlineStatus { Offline, Online, InLobby, InGame }
 
     [Serializable]
@@ -55,6 +62,9 @@ namespace PanicKitchen.Menu.Data
 
         public static async Task<bool> SendFriendRequestAsync(string targetUserId) =>
             await SendActionAsync(() => JsonRequest($"{FriendUrl}/request", "POST", JsonUtility.ToJson(new SendFriendRequestDto { TargetUserId = targetUserId })), "SendFriendRequest");
+
+        public static async Task<bool> CancelFriendRequestAsync(string targetUserId) =>
+            await SendActionAsync(() => UnityWebRequest.Delete($"{FriendUrl}/request/{targetUserId}"), "CancelFriendRequest");
 
         public static async Task<bool> RemoveFriendAsync(string targetUserId) =>
             await SendActionAsync(() => UnityWebRequest.Delete($"{FriendUrl}/{targetUserId}"), "RemoveFriend");

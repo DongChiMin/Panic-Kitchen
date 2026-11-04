@@ -12,6 +12,8 @@ namespace PanicKitchen.Menu.Data
         private static bool _isApplicationQuitting;
         private readonly List<FriendRequestDto> _requests = new();
         private int _newRequestCount;
+        private readonly HashSet<string> _sentTo = new();
+        private readonly HashSet<string> _resolvedThisView = new();
 
         public IReadOnlyList<FriendRequestDto> Requests => _requests;
         public int NewRequestCount => _newRequestCount;
@@ -103,12 +105,42 @@ namespace PanicKitchen.Menu.Data
             return success;
         }
 
-        public Task<bool> SendAsync(string targetUserId) => FriendClient.SendFriendRequestAsync(targetUserId);
+        /// <summary>Đã gửi lời mời tới user này trong phiên hiện tại (server chưa trả RequestSent vẫn hiển thị đúng).</summary>
+        public bool IsRequestSent(string userId) => !string.IsNullOrEmpty(userId) && _sentTo.Contains(userId);
+
+        /// <summary>Request đã Accept/Reject khi đang mở panel — vẫn hiện trong tab Request cho tới khi đóng panel.</summary>
+        public bool IsResolvedThisView(string requestId) => !string.IsNullOrEmpty(requestId) && _resolvedThisView.Contains(requestId);
+
+        public void ClearResolvedThisView() => _resolvedThisView.Clear();
+
+        /// <summary>Đồng bộ trạng thái "đã gửi" theo dữ liệu server (vd. bị từ chối => quay lại Stranger => nút +).</summary>
+        public void SyncSentState(string userId, string relationship)
+        {
+            if (string.IsNullOrEmpty(userId)) return;
+            if (string.Equals(relationship, FriendRelationshipNames.RequestSent, StringComparison.OrdinalIgnoreCase)) _sentTo.Add(userId);
+            else _sentTo.Remove(userId);
+        }
+
+        public async Task<bool> SendAsync(string targetUserId)
+        {
+            bool success = await FriendClient.SendFriendRequestAsync(targetUserId);
+            if (success && !string.IsNullOrEmpty(targetUserId)) _sentTo.Add(targetUserId);
+            return success;
+        }
+
+        public async Task<bool> CancelAsync(string targetUserId)
+        {
+            bool success = await FriendClient.CancelFriendRequestAsync(targetUserId);
+            if (success && !string.IsNullOrEmpty(targetUserId)) _sentTo.Remove(targetUserId);
+            return success;
+        }
 
         public Task<bool> RemoveFriendAsync(string targetUserId) => FriendClient.RemoveFriendAsync(targetUserId);
 
         public void Clear()
         {
+            _sentTo.Clear();
+            _resolvedThisView.Clear();
             _requests.Clear();
             _newRequestCount = 0;
             NotifyChanged();
@@ -118,6 +150,7 @@ namespace PanicKitchen.Menu.Data
         {
             var request = _requests.Find(item => item.RequestId == requestId);
             if (request == null) return;
+            _resolvedThisView.Add(requestId);
             bool wasPending = IsPending(request);
             request.RequestStatus = status;
             if (wasPending && _newRequestCount > 0) _newRequestCount--;

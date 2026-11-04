@@ -246,7 +246,7 @@ namespace PanicKitchen.Gameplay.Tutorial
             rect.offsetMax = new Vector2(-30f, 0f);
             rect.anchoredPosition = offset;
             var text = go.GetComponent<TextMeshProUGUI>();
-            TMP_FontAsset font = Resources.Load<TMP_FontAsset>("UI/OC_Header SDF");
+            TMP_FontAsset font = Resources.Load<TMP_FontAsset>("UI/FarmUI_Lilita SDF");
             if (font != null) text.font = font;
             text.fontSize = size;
             text.color = color;

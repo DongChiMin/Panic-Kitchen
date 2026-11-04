@@ -33,7 +33,7 @@ namespace PanicKitchen.Menu.Presentation
             if (playerName == null && playerButton != null)
                 playerName = playerButton.GetComponentInChildren<TMP_Text>(true);
             if (avatarImage != null)
-                defaultAvatar = avatarImage.sprite;
+                defaultAvatar = PanicKitchen.Menu.Data.AvatarDefaults.Sprite != null ? PanicKitchen.Menu.Data.AvatarDefaults.Sprite : avatarImage.sprite;
         }
 
         public void SetPlayer(string userId, string name, string avatarUrl, bool occupied, bool isLocal, bool isLocalHost, bool isSlotHost)
@@ -56,7 +56,7 @@ namespace PanicKitchen.Menu.Presentation
             if (playerName != null)
             {
                 playerName.text = name;
-                playerName.color = isLocal ? Color.red : Color.black;
+                playerName.color = isLocal ? new Color(0.80f, 0.30f, 0.08f) : new Color(0.36f, 0.22f, 0.11f);
             }
 
             if (occupied && !string.IsNullOrEmpty(avatarUrl))

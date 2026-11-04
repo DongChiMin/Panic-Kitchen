@@ -16,7 +16,8 @@ namespace PanicKitchen.Menu.Runtime
         public ItemAvatarLoader(Image image)
         {
             _image = image;
-            _defaultSprite = image != null ? image.sprite : null;
+            _defaultSprite = AvatarDefaults.Sprite != null ? AvatarDefaults.Sprite : (image != null ? image.sprite : null);
+            if (image != null && _defaultSprite != null) { image.sprite = _defaultSprite; image.color = Color.white; image.type = Image.Type.Simple; image.preserveAspect = false; }
         }
 
         public void Load(string url)

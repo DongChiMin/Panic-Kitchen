@@ -12,6 +12,7 @@ namespace PanicKitchen.Menu.Runtime
         [SerializeField] private MenuPanelEvent deleteAccountPanelEvent;
         [SerializeField] private MenuPanelEvent changePasswordPanelEvent;
         [SerializeField] private MenuPanelEvent loginPanelEvent;
+        [SerializeField] private MenuPanelEvent profilePanelEvent;
         private DeleteAccountView deleteAccountView;
         private ChangePasswordView changePasswordView;
 
@@ -55,7 +56,8 @@ namespace PanicKitchen.Menu.Runtime
 
         private void OnBackClicked()
         {
-            accountPanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Close, onComplete: () => menuPanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Open))));
+            // Quay lại Profile (vẫn đang mở phía dưới).
+            accountPanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Close));
         }
 
         private async void LoadAccountInfoAsync()
@@ -74,7 +76,7 @@ namespace PanicKitchen.Menu.Runtime
             if (view != null && view.TXT_UserID != null)
             {
                 GUIUtility.systemCopyBuffer = view.TXT_UserID.text;
-                Debug.Log("User ID copied to clipboard!");
+                DongChiMin.Shared.ToastData.Success("Copied!");
             }
         }
 
@@ -103,7 +105,13 @@ namespace PanicKitchen.Menu.Runtime
         private void OnLogoutClicked()
         {
             UserSession.ClearSession();
-            accountPanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Close, onComplete: () => loginPanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Open))));
+            accountPanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Close, onComplete: () =>
+            {
+                if (profilePanelEvent != null)
+                    profilePanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Close, onComplete: () =>
+                        loginPanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Open))));
+                else loginPanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Open));
+            }));
         }
     }
 

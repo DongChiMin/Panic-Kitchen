@@ -16,6 +16,7 @@ namespace PanicKitchen.Menu.Data
         public int TotalPlayed;
         public int TotalStars;
         public string Relationship;
+        public string Status;
         public UserProgressDto[] Progresses;
     }
 

@@ -20,6 +20,8 @@ namespace PanicKitchen.Menu.Runtime
         private bool loaded;
         private bool loading;
         private bool visible;
+        private bool isEmpty;
+        private string emptyMessage;
 
         public string Query => query;
 
@@ -56,12 +58,14 @@ namespace PanicKitchen.Menu.Runtime
             visible = true;
             foreach (var item in items)
                 if (item != null) item.SetActive(true);
+            view?.SetEmpty(loaded && isEmpty, emptyMessage);
             if (!loaded && !loading && isActiveAndEnabled) Load();
         }
 
         public void Hide()
         {
             visible = false;
+            view?.SetEmpty(false);
             foreach (var item in items)
                 if (item != null) item.SetActive(false);
         }
@@ -80,6 +84,14 @@ namespace PanicKitchen.Menu.Runtime
             loaded = false;
             loading = false;
             if (visible && isActiveAndEnabled) Load();
+        }
+
+        /// <summary>Controller con gọi sau khi render để hiện/ẩn dòng "trống" ở giữa danh sách.</summary>
+        protected void ReportEmpty(bool empty, string message)
+        {
+            isEmpty = empty;
+            emptyMessage = message;
+            if (visible) view?.SetEmpty(empty, message);
         }
 
         protected bool IsCurrent(int requestVersion) =>

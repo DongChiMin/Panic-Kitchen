@@ -39,6 +39,7 @@ namespace PanicKitchen.Menu.Runtime
 
             var current = CurrentController();
             current?.Show();
+            view?.SetSearchVisible(next != FriendWidgetMode.Request);
             if (view != null && view.SearchField != null)
                 view.SearchField.SetTextWithoutNotify(current?.Query ?? "");
             if (view != null && view.ScrollView != null)

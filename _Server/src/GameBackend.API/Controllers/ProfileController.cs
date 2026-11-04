@@ -1,6 +1,8 @@
 using CloudinaryDotNet;
 using CloudinaryDotNet.Actions;
 using GameBackend.API.Constants;
+using GameBackend.Application.Interfaces;
+using GameBackend.Domain.Entities;
 using GameBackend.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -16,11 +18,13 @@ public class ProfileController : ControllerBase
 {
     private readonly GameDbContext _context;
     private readonly Cloudinary _cloudinary;
+    private readonly IPresenceTracker _tracker;
 
-    public ProfileController(GameDbContext context, Cloudinary cloudinary)
+    public ProfileController(GameDbContext context, Cloudinary cloudinary, IPresenceTracker tracker)
     {
         _context = context;
         _cloudinary = cloudinary;
+        _tracker = tracker;
     }
 
     private Guid? GetUserId()
@@ -49,11 +53,22 @@ public class ProfileController : ControllerBase
             bool isFriend = await _context.Friends.AnyAsync(f => 
                 (f.UserId1 == requestUserId && f.UserId2 == targetId) || 
                 (f.UserId1 == targetId && f.UserId2 == requestUserId));
-            relationship = isFriend ? "Friend" : "Stranger";
+            if (isFriend) relationship = "Friend";
+            else
+            {
+                bool requestSent = await _context.FriendRequests.AnyAsync(r =>
+                    r.SenderId == requestUserId && r.ReceiverId == targetId &&
+                    r.Status == FriendRequestStatus.Pending);
+                relationship = requestSent ? "RequestSent" : "Stranger";
+            }
         }
+
+        var presence = await _tracker.GetPresence(targetId.Value.ToString());
+        string status = presence == null ? "Offline" : presence.Status.ToString();
 
         return Ok(new
         {
+            Status = status,
             FullName = user.FullName ?? user.Email.Split('@')[0],
             user.AvatarUrl,
             user.Description,

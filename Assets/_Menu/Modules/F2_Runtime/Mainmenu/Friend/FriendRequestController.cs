@@ -29,6 +29,7 @@ namespace PanicKitchen.Menu.Runtime
             realtime = null;
             if (FriendRequestData.Instance != null)
                 FriendRequestData.Instance.OnRequestsChanged -= OnRequestsChanged;
+            FriendRequestData.Instance?.ClearResolvedThisView();
             base.OnDisable();
         }
 
@@ -38,18 +39,23 @@ namespace PanicKitchen.Menu.Runtime
             if (!IsCurrent(requestVersion)) return;
 
             ReplaceItems();
+            int rendered = 0;
             var seen = new HashSet<string>();
             foreach (var request in requests)
             {
                 if (request == null || string.IsNullOrEmpty(request.RequestId) ||
                     !seen.Add(request.RequestId)) continue;
+                bool pending = string.Equals(request.RequestStatus, "Pending", System.StringComparison.OrdinalIgnoreCase);
+                if (!pending && !FriendRequestData.Instance.IsResolvedThisView(request.RequestId)) continue;
 
                 var item = CreateItem();
                 if (item == null) continue;
+                rendered++;
                 var controller = item.GetComponent<RequestItemController>();
                 if (controller != null) controller.Setup(request);
                 else item.GetComponent<RequestItemView>()?.Bind(request);
             }
+            ReportEmpty(rendered == 0, "No friend requests");
         }
 
         private void OnPresenceChanged(string _) => Refresh();

@@ -9,6 +9,7 @@ namespace PanicKitchen.Menu.Runtime
 {
     public sealed class FriendListController : FriendWidgetItemsController
     {
+        [SerializeField] private bool onlyFriendsInLobby;
         private MenuRealtimeData realtime;
 
         public override void Show()
@@ -41,19 +42,27 @@ namespace PanicKitchen.Menu.Runtime
             if (!IsCurrent(requestVersion)) return;
 
             ReplaceItems();
+            int rendered = 0;
             var seen = new HashSet<string>();
             foreach (var player in friends)
             {
                 if (player == null || string.IsNullOrEmpty(player.UserId) ||
                     player.UserId == UserSession.UserId || !seen.Add(player.UserId) ||
                     !string.Equals(player.Relationship, "Friend", StringComparison.OrdinalIgnoreCase)) continue;
+                if (onlyFriendsInLobby && !IsJoinable(player)) continue;
                 var item = CreateItem();
                 if (item == null) continue;
+                rendered++;
                 var controller = item.GetComponent<PlayerItemController>();
                 if (controller != null) controller.Setup(player, PlayerItemMode.Friend);
                 else item.GetComponent<PlayerItemView>()?.Bind(player, PlayerItemMode.Friend);
             }
+            ReportEmpty(rendered == 0, onlyFriendsInLobby ? "No friend is in a lobby right now" : "No friends yet");
         }
+
+        private static bool IsJoinable(PlayerSearchResultDto player) =>
+            player.ParsedStatus == OnlineStatus.InLobby && !string.IsNullOrEmpty(player.CurrentRoomId) &&
+            !string.Equals(player.CurrentRoomId, LobbyData.Instance.LobbyCode, StringComparison.OrdinalIgnoreCase);
 
         private void OnPresenceChanged(string _) => Refresh();
         private void OnRequestsChanged() => Refresh();

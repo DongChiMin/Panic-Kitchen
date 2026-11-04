@@ -31,7 +31,7 @@ namespace PanicKitchen.Menu.Presentation
         {
             if (txt_Status == null) return;
             txt_Status.text  = message;
-            txt_Status.color = isError ? Color.red : Color.white;
+            txt_Status.color = isError ? new Color(0.78f, 0.2f, 0.15f) : new Color(0.36f, 0.22f, 0.11f);
         }
 
         public void SetInteractable(bool value)

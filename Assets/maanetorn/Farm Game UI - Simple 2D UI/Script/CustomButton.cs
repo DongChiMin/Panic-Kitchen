@@ -16,7 +16,9 @@ namespace FGUIStarter
         protected override void Awake()
         {
             base.Awake();
-            textRect = GetComponentInChildren<TextMeshProUGUI>().rectTransform;
+            var label = GetComponentInChildren<TextMeshProUGUI>();
+            if (label == null) return;
+            textRect = label.rectTransform;
             originalTextPos = textRect.anchoredPosition;
         }
 

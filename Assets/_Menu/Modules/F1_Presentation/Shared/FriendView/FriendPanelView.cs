@@ -19,10 +19,13 @@ namespace PanicKitchen.Menu.Presentation
         [SerializeField] private TMP_Text label;
         [SerializeField] private Image tabBackground;
         [SerializeField] private Image viewBackground;
-        [Header("Tab colors")]
-        [SerializeField] private Color friendListColor = new(0.94f, 0.90f, 0.55f);
-        [SerializeField] private Color addFriendColor = new(0.6f, 0.85f, 0.65f);
-        [SerializeField] private Color requestColor = new(0.65f, 0.75f, 0.95f);
+        [Header("Tab states (active tab nổi lên, nối liền với nội dung)")]
+        [SerializeField] private Sprite activeTabSprite;
+        [SerializeField] private SpriteState activeTabState;
+        [SerializeField] private Sprite inactiveTabSprite;
+        [SerializeField] private SpriteState inactiveTabState;
+        [SerializeField] private float activeTabHeight = 84f;
+        [SerializeField] private float inactiveTabHeight = 68f;
 
         public Button FriendListButton => friendListButton;
         public Button AddFriendButton => addFriendButton;
@@ -55,14 +58,7 @@ namespace PanicKitchen.Menu.Presentation
         {
             currentMode = mode;
             UpdatePendingBadge();
-            Color color = mode switch
-            {
-                FriendWidgetMode.AddFriend => addFriendColor,
-                FriendWidgetMode.Request => requestColor,
-                _ => friendListColor
-            };
-            if (tabBackground != null) tabBackground.color = color;
-            if (viewBackground != null) viewBackground.color = color;
+            // Tiêu đề tab đã nằm trên chính nút tab; các field label/tabLabel cũ chỉ còn dùng nếu prefab vẫn có.
             string title = mode switch
             {
                 FriendWidgetMode.AddFriend => "Add Friend",
@@ -70,18 +66,24 @@ namespace PanicKitchen.Menu.Presentation
                 _ => "Friend List"
             };
             if (label != null) label.text = title;
-            if (tabLabel != null)
-            {
-                tabLabel.text = title;
-            }
-            Tint(friendListButton, mode == FriendWidgetMode.FriendList ? color : Color.white);
-            Tint(addFriendButton, mode == FriendWidgetMode.AddFriend ? color : Color.white);
-            Tint(requestButton, mode == FriendWidgetMode.Request ? color : Color.white);
+            if (tabLabel != null) tabLabel.text = title;
+            ApplyTab(friendListButton, mode == FriendWidgetMode.FriendList);
+            ApplyTab(addFriendButton, mode == FriendWidgetMode.AddFriend);
+            ApplyTab(requestButton, mode == FriendWidgetMode.Request);
         }
 
-        private static void Tint(Button button, Color color)
+        private void ApplyTab(Button button, bool active)
         {
-            if (button != null && button.targetGraphic != null) button.targetGraphic.color = color;
+            if (button == null) return;
+            if (button.targetGraphic is Image image)
+            {
+                var sprite = active ? activeTabSprite : inactiveTabSprite;
+                if (sprite != null) image.sprite = sprite;
+                image.color = Color.white;
+            }
+            button.spriteState = active ? activeTabState : inactiveTabState;
+            if (button.transform is RectTransform rect)
+                rect.sizeDelta = new Vector2(rect.sizeDelta.x, active ? activeTabHeight : inactiveTabHeight);
         }
 
         public override void Show()

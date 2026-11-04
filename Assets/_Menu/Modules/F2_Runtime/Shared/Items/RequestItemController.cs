@@ -99,6 +99,7 @@ namespace PanicKitchen.Menu.Runtime
             if (success)
             {
                 view.SetRequestStatus("Accepted");
+                DongChiMin.Shared.ToastData.Success($"You are now friends with {view.Data.FullName}");
                 OnAcceptClicked?.Invoke(view);
             }
         }
@@ -111,6 +112,7 @@ namespace PanicKitchen.Menu.Runtime
             if (success)
             {
                 view.SetRequestStatus("Rejected");
+                DongChiMin.Shared.ToastData.Show("Friend request rejected");
                 OnRejectClicked?.Invoke(view);
             }
         }

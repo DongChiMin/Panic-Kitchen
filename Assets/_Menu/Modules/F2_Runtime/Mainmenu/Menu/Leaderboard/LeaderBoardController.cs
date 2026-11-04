@@ -72,6 +72,8 @@ namespace PanicKitchen.Menu.Runtime
                     if (image.gameObject.name == "Avatar") { avatarImage = image; break; }
                 podiumLoaders[index] ??= new ItemAvatarLoader(avatarImage != null ? avatarImage : button.image);
                 podiumLoaders[index].Load(player.AvatarUrl);
+                foreach (var label in button.GetComponentsInChildren<TMPro.TMP_Text>(true))
+                    if (label.gameObject.name == "PlayerName") label.text = player.FullName;
                 string userId = player.UserId;
                 podiumActions[index] = () =>
                 {

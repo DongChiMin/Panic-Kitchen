@@ -54,8 +54,7 @@ namespace PanicKitchen.Menu.Runtime
 
                 if (view.IMG_PlayerAvt != null)
                 {
-                    view.IMG_PlayerAvt.sprite = null;
-                    view.IMG_PlayerAvt.enabled = false;
+                    AvatarDefaults.Apply(view.IMG_PlayerAvt);
                 }
             }
             targetUserId = null; // Reset when closed
@@ -74,9 +73,9 @@ namespace PanicKitchen.Menu.Runtime
 
         private void OnAccountClicked()
         {
+            // Account mở chồng lên Profile, không đóng Profile.
             if (!IsFromLobby)
-                profilePanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Close,
-                    onComplete: () => accountPanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Open))));
+                accountPanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Open));
         }
 
         private void SetModeUI(bool isOwnProfile)
@@ -110,8 +109,7 @@ namespace PanicKitchen.Menu.Runtime
 
             if (view != null && view.IMG_PlayerAvt != null)
             {
-                view.IMG_PlayerAvt.sprite = null;
-                view.IMG_PlayerAvt.enabled = false;
+                AvatarDefaults.Apply(view.IMG_PlayerAvt);
             }
 
             _currentProfile = await ProfileClient.GetProfileAsync(targetUserId);
@@ -121,6 +119,9 @@ namespace PanicKitchen.Menu.Runtime
                 Debug.LogError("Profile is null after fetching!");
                 return;
             }
+
+            if (!string.IsNullOrEmpty(targetUserId) && _currentProfile.Relationship != "Self")
+                FriendRequestData.Instance.SyncSentState(targetUserId, _currentProfile.Relationship);
 
             Debug.Log($"Loaded profile: {_currentProfile.FullName}, MaxStage: {_currentProfile.MaxStage}");
 
@@ -144,20 +145,18 @@ namespace PanicKitchen.Menu.Runtime
                     }
                     else if (view.IMG_PlayerAvt != null)
                     {
-                        view.IMG_PlayerAvt.sprite = null;
-                        view.IMG_PlayerAvt.enabled = false;
+                        AvatarDefaults.Apply(view.IMG_PlayerAvt);
                     }
                 }
                 else if (view.IMG_PlayerAvt != null)
                 {
-                    view.IMG_PlayerAvt.sprite = null;
-                    view.IMG_PlayerAvt.enabled = false;
+                    AvatarDefaults.Apply(view.IMG_PlayerAvt);
                 }
                 
+                view.SetOnlineStatus(_currentProfile.Status, !isOwnProfile);
                 if (!isOwnProfile)
                 {
-                    bool isFriend = _currentProfile.Relationship == "Friend";
-                    view.SetOthers(isFriend);
+                    view.SetOthers(IsFriend(), IsRequestSent());
                 }
             }
         }
@@ -233,8 +232,7 @@ namespace PanicKitchen.Menu.Runtime
         {
             if (string.IsNullOrEmpty(targetUserId) || _currentProfile == null) return;
 
-            bool isFriend = _currentProfile.Relationship == "Friend";
-            if (isFriend)
+            if (IsFriend())
             {
                 Debug.Log($"[ProfileController] Unfriending user {targetUserId}...");
                 bool success = await FriendRequestData.Instance.RemoveFriendAsync(targetUserId);
@@ -243,18 +241,44 @@ namespace PanicKitchen.Menu.Runtime
                     _currentProfile.Relationship = "Stranger";
                     if (view != null) view.SetOthers(false);
                     Debug.Log("[ProfileController] Unfriended successfully.");
+                    DongChiMin.Shared.ToastData.Show("Friend removed");
                 }
+                else DongChiMin.Shared.ToastData.Error("Could not remove friend");
+            }
+            else if (IsRequestSent())
+            {
+                bool cancelled = await FriendRequestData.Instance.CancelAsync(targetUserId);
+                if (_currentProfile == null) return;
+                if (cancelled)
+                {
+                    _currentProfile.Relationship = FriendRelationshipNames.Stranger;
+                    if (view != null) view.SetOthers(false);
+                    DongChiMin.Shared.ToastData.Show("Friend request cancelled");
+                }
+                else DongChiMin.Shared.ToastData.Error("Could not cancel friend request");
             }
             else
             {
                 Debug.Log($"[ProfileController] Sending friend request to user {targetUserId}...");
                 bool success = await FriendRequestData.Instance.SendAsync(targetUserId);
+                if (_currentProfile == null) return;
                 if (success)
                 {
-                    Debug.Log("[ProfileController] Friend request sent successfully.");
+                    _currentProfile.Relationship = FriendRelationshipNames.RequestSent;
+                    if (view != null) view.SetOthers(false, true);
+                    DongChiMin.Shared.ToastData.Success("Friend request sent");
                 }
+                else DongChiMin.Shared.ToastData.Error("Could not send friend request");
             }
         }
+
+        private bool IsFriend() =>
+            _currentProfile != null && _currentProfile.Relationship == FriendRelationshipNames.Friend;
+
+        private bool IsRequestSent() =>
+            _currentProfile != null && _currentProfile.Relationship != FriendRelationshipNames.Friend &&
+            (_currentProfile.Relationship == FriendRelationshipNames.RequestSent ||
+             FriendRequestData.Instance != null && FriendRequestData.Instance.IsRequestSent(targetUserId));
 
         private async void OnInviteClicked()
         {

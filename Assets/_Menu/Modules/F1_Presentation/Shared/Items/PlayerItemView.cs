@@ -25,6 +25,8 @@ namespace PanicKitchen.Menu.Presentation
         [SerializeField] private GameObject buttonGroup;
         [SerializeField] private GameObject relationshipGroup;
         [SerializeField] private TMP_Text relationshipText;
+        [SerializeField] private Button btn_AddFriend;
+        [SerializeField] private Button btn_CancelRequest;
 
         [Header("Data")]
         public PlayerSearchResultDto Data { get; private set; }
@@ -33,6 +35,17 @@ namespace PanicKitchen.Menu.Presentation
         public Button Btn_Avatar => btn_Avatar;
         public Button Btn_JoinLobby => btn_JoinLobby;
         public Button Btn_Invite => btn_Invite;
+        public Button Btn_AddFriend => btn_AddFriend;
+        public Button Btn_CancelRequest => btn_CancelRequest;
+
+        /// <summary>Cập nhật trạng thái "đã gửi lời mời" tại chỗ (ẩn nút +, hiện Pending + nút hủy).</summary>
+        public void SetRequestSent(bool sent)
+        {
+            if (Data == null) return;
+            if (string.Equals(Data.Relationship, FriendRelationshipNames.Friend, System.StringComparison.OrdinalIgnoreCase)) return;
+            Data.Relationship = sent ? FriendRelationshipNames.RequestSent : FriendRelationshipNames.Stranger;
+            UpdateModeUI();
+        }
 
         public void Bind(PlayerSearchResultDto data, PlayerItemMode mode)
         {
@@ -48,15 +61,15 @@ namespace PanicKitchen.Menu.Presentation
                 switch (data.ParsedStatus)
                 {
                     case OnlineStatus.Online:
-                        txt_Status.color = Color.green; break;
+                        txt_Status.color = new Color(0.22f, 0.58f, 0.14f); break;
                     case OnlineStatus.Offline:
-                        txt_Status.color = Color.red; break;
+                        txt_Status.color = new Color(0.55f, 0.5f, 0.45f); break;
                     case OnlineStatus.InLobby:
-                        txt_Status.color = Color.purple; break;
+                        txt_Status.color = new Color(0.55f, 0.3f, 0.75f); break;
                     case OnlineStatus.InGame:
-                        txt_Status.color = Color.blue; break;
+                        txt_Status.color = new Color(0.2f, 0.4f, 0.85f); break;
                     default:
-                        txt_Status.color = Color.white;
+                        txt_Status.color = new Color(0.36f, 0.22f, 0.11f);
                         break;
                 }
             }
@@ -70,18 +83,21 @@ namespace PanicKitchen.Menu.Presentation
         {
             bool showRelationship = Mode == PlayerItemMode.Other;
             if (buttonGroup != null) buttonGroup.SetActive(!showRelationship);
-            if (relationshipGroup != null) relationshipGroup.SetActive(showRelationship);
-            if (relationshipText != null && Data != null)
-                if (string.Equals(Data.Relationship, "Friend", System.StringComparison.OrdinalIgnoreCase))
-                {
-                    relationshipText.text = "Friended";
-                    relationshipText.color = Color.green;
-                }
-                else
-                {
-                    relationshipText.text = "Stranger";
-                    relationshipText.color = Color.red;
-                }
+            bool isFriend = Data != null &&
+                            string.Equals(Data.Relationship, FriendRelationshipNames.Friend, System.StringComparison.OrdinalIgnoreCase);
+            bool requestSent = Data != null && !isFriend &&
+                               (string.Equals(Data.Relationship, FriendRelationshipNames.RequestSent, System.StringComparison.OrdinalIgnoreCase) ||
+                                FriendRequestData.Instance != null && FriendRequestData.Instance.IsRequestSent(Data.UserId));
+            // Tab Add Friend: người đã là bạn không cần nhãn; người lạ có nút +; đã gửi thì hiện Pending + nút hủy.
+            if (relationshipGroup != null) relationshipGroup.SetActive(showRelationship && !isFriend);
+            if (btn_AddFriend != null) btn_AddFriend.gameObject.SetActive(showRelationship && !isFriend && !requestSent);
+            if (btn_CancelRequest != null) btn_CancelRequest.gameObject.SetActive(showRelationship && requestSent);
+            if (relationshipText != null)
+            {
+                relationshipText.gameObject.SetActive(showRelationship && requestSent);
+                relationshipText.text = "Pending";
+                relationshipText.color = new Color(0.36f, 0.22f, 0.11f);
+            }
             // Reset all buttons
             if (btn_JoinLobby != null) btn_JoinLobby.gameObject.SetActive(false);
             if (btn_Invite != null) btn_Invite.gameObject.SetActive(false);

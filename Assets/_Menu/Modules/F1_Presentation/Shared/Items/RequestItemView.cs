@@ -42,15 +42,15 @@ namespace PanicKitchen.Menu.Presentation
                 switch (data.Status)
                 {
                     case "Online":
-                        txt_status.color = Color.green; break;
+                        txt_status.color = new Color(0.22f, 0.58f, 0.14f); break;
                     case "Offline":
-                        txt_status.color = Color.red; break;
+                        txt_status.color = new Color(0.55f, 0.5f, 0.45f); break;
                     case "In Lobby":
-                        txt_status.color = Color.orange; break;
+                        txt_status.color = new Color(0.9f, 0.55f, 0.1f); break;
                     case "Playing":
-                        txt_status.color = Color.blue; break;
+                        txt_status.color = new Color(0.2f, 0.4f, 0.85f); break;
                     default:
-                        txt_status.color = Color.white; break;
+                        txt_status.color = new Color(0.36f, 0.22f, 0.11f); break;
                 }
             }
 
@@ -94,15 +94,15 @@ namespace PanicKitchen.Menu.Presentation
                 txt_requestStatus.text = requestStatus;
                 if (string.Equals(requestStatus, "Accepted", StringComparison.OrdinalIgnoreCase))
                 {
-                    txt_requestStatus.color = Color.green;
+                    txt_requestStatus.color = new Color(0.22f, 0.58f, 0.14f);
                 }
                 else if (string.Equals(requestStatus, "Rejected", StringComparison.OrdinalIgnoreCase))
                 {
-                    txt_requestStatus.color = Color.red;
+                    txt_requestStatus.color = new Color(0.78f, 0.2f, 0.15f);
                 }
                 else
                 {
-                    txt_requestStatus.color = Color.white;
+                    txt_requestStatus.color = new Color(0.36f, 0.22f, 0.11f);
                 }
             }
         }

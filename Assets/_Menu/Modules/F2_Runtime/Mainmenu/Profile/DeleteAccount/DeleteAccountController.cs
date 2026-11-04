@@ -11,6 +11,7 @@ namespace PanicKitchen.Menu.Runtime
         [SerializeField] private MenuPanelEvent deleteAccountPanelEvent;
         [SerializeField] private MenuPanelEvent accountPanelEvent;
         [SerializeField] private MenuPanelEvent loginPanelEvent;
+        [SerializeField] private MenuPanelEvent profilePanelEvent;
 
         private void OnEnable()
         {
@@ -49,7 +50,12 @@ namespace PanicKitchen.Menu.Runtime
                     UserSession.ClearSession();
                     deleteAccountPanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Close, onComplete: () =>
                         accountPanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Close, onComplete: () =>
-                            loginPanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Open))))));
+                        {
+                            if (profilePanelEvent != null)
+                                profilePanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Close, onComplete: () =>
+                                    loginPanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Open))));
+                            else loginPanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Open));
+                        }))));
                 }
                 else
                 {

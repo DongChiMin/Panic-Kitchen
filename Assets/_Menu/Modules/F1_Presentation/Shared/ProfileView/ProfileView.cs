@@ -36,6 +36,19 @@ namespace PanicKitchen.Menu.Presentation
         // Invite
         [SerializeField] private Button btn_Invite;
 
+        [Header("Others")]
+        [SerializeField] private TMP_Text txt_status;
+        [SerializeField] private ActionSkin addFriendSkin;
+        [SerializeField] private ActionSkin cancelRequestSkin;
+        [SerializeField] private ActionSkin unfriendSkin;
+
+        [System.Serializable]
+        public class ActionSkin
+        {
+            public Sprite sprite;
+            public SpriteState state;
+        }
+
         [Header("Mode")]
         [SerializeField] private GameObject viewMode;
         [SerializeField] private GameObject editMode;
@@ -83,9 +96,33 @@ namespace PanicKitchen.Menu.Presentation
             if (if_setdesc != null) if_setdesc.text = desc;
         }
 
-        public void SetOthers (bool isFriend)
+        public void SetOthers (bool isFriend, bool requestSent = false)
         {
-            txt_Action.text = (isFriend)? "UNFRIEND" : "ADD FRIEND";
+            if (txt_Action == null) return;
+            txt_Action.text = isFriend ? "UNFRIEND" : requestSent ? "CANCEL REQUEST" : "ADD FRIEND";
+            ApplySkin(isFriend ? unfriendSkin : requestSent ? cancelRequestSkin : addFriendSkin);
+        }
+
+        private void ApplySkin(ActionSkin skin)
+        {
+            if (btn_Action == null || skin == null || skin.sprite == null) return;
+            if (btn_Action.targetGraphic is Image image) image.sprite = skin.sprite;
+            btn_Action.spriteState = skin.state;
+        }
+
+        /// <summary>Hiện trạng thái online/offline của người chơi khác (ẩn khi xem profile của mình).</summary>
+        public void SetOnlineStatus(string status, bool visible)
+        {
+            if (txt_status == null) return;
+            txt_status.gameObject.SetActive(visible);
+            if (!visible) return;
+            switch ((status ?? "").ToLowerInvariant())
+            {
+                case "online": txt_status.text = "Online"; txt_status.color = new Color(0.22f, 0.58f, 0.14f); break;
+                case "inlobby": txt_status.text = "In Lobby"; txt_status.color = new Color(0.55f, 0.3f, 0.75f); break;
+                case "ingame": txt_status.text = "Playing"; txt_status.color = new Color(0.2f, 0.4f, 0.85f); break;
+                default: txt_status.text = "Offline"; txt_status.color = new Color(0.55f, 0.5f, 0.45f); break;
+            }
         }
 
         public void SetMode (bool isEdit)

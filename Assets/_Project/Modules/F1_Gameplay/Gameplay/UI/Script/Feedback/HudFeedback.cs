@@ -12,7 +12,7 @@ namespace PanicKitchen.Gameplay.UI
     /// </summary>
     public static class HudFeedback
     {
-        private const string FontResourcePath = "UI/OC_Header SDF";
+        private const string FontResourcePath = "UI/FarmUI_Lilita SDF";
 
         private static Canvas _canvas;
         private static Image _flash;

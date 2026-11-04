@@ -128,6 +128,11 @@ public class FriendController : ControllerBase
         
         var friendIds = friends.Select(f => f.UserId1 == userId ? f.UserId2 : f.UserId1).ToHashSet();
 
+        var sentRequestIds = (await _context.FriendRequests
+            .Where(r => r.SenderId == userId.Value && r.Status == FriendRequestStatus.Pending)
+            .Select(r => r.ReceiverId)
+            .ToListAsync()).ToHashSet();
+
         var activeLobbies = await _context.LobbyMembers
             .Include(m => m.Lobby)
             .Where(m => matchIds.Contains(m.UserId) && m.Lobby.Status == LobbyStatus.Pending)
@@ -157,7 +162,7 @@ public class FriendController : ControllerBase
                 FullName = u.FullName ?? u.Email.Split('@')[0],
                 AvatarUrl = u.AvatarUrl ?? string.Empty,
                 Status = status,
-                Relationship = friendIds.Contains(u.Id) ? "Friend" : "Stranger",
+                Relationship = friendIds.Contains(u.Id) ? "Friend" : sentRequestIds.Contains(u.Id) ? "RequestSent" : "Stranger",
                 CurrentRoomId = currentRoomId
             });
         }
@@ -303,6 +308,25 @@ public class FriendController : ControllerBase
         }
 
         return Ok(new { Message = "Friend request sent successfully." });
+    }
+
+    /// <summary>Hủy lời mời kết bạn đang chờ mà người dùng hiện tại đã gửi tới targetUserId.</summary>
+    [HttpDelete("request/{targetUserId}")]
+    public async Task<IActionResult> CancelFriendRequest(Guid targetUserId)
+    {
+        var userId = GetUserId();
+        if (userId == null) return Unauthorized();
+
+        var request = await _context.FriendRequests
+            .FirstOrDefaultAsync(r => r.SenderId == userId.Value && r.ReceiverId == targetUserId &&
+                                      r.Status == FriendRequestStatus.Pending);
+        if (request != null)
+        {
+            _context.FriendRequests.Remove(request);
+            await _context.SaveChangesAsync();
+        }
+
+        return Ok(new { Message = "Friend request cancelled." });
     }
 
     [HttpPost("request/{requestId}/accept")]

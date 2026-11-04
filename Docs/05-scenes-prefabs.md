@@ -123,5 +123,36 @@ Server instantiate layout khi vào Gameplay, nhưng **layout không chứa Netwo
 - **World**: `World_Farmhouse` (ID `world_farmhouse`, đổi tên từ `World_Burger`, GUID giữ nguyên). Env `Env_World_Farmhouse` (sàn `floor_kitchen`, tường, cột, tủ lạnh).
 - **Level**: Tutorial, W1-1…W1-5, MechanicTest (debug). Thumbnail bake từ layout (`Data/IconKK/Thumb_*.png`).
 - **Tool Editor** (`NetworkGameplay/Editor`, menu `PanicKitchen/KayKit/`): `KayKitVisualSwapper` (Swap Station + Holdable Visuals) · `KayKitContentBuilder` (Build Content: SO, prefab, stage, icon) · `KayKitEnvironmentBuilder` (Build Environment) · `World1LevelBuilder` (World 1/Build Levels, ký hiệu lưới thêm `r` Carrot, `o` Onion, `p` Potato). Tất cả idempotent.
-- **Vẫn dùng Overcooked 2 (nợ bản quyền)**: nhân vật + animation, TrashCan, UI sprite/font, audio, VFX, `Mechanics_Fire`. Asset OC không còn tham chiếu (4 world pack, phần lớn Food_Base/Utensils/Kitchen) đã xoá.
+- **Vẫn dùng Overcooked 2 (nợ bản quyền)**: nhân vật + animation, TrashCan, audio, VFX, `Mechanics_Fire`. Asset OC không còn tham chiếu (4 world pack, phần lớn Food_Base/Utensils/Kitchen) đã xoá.
 - **Credit**: KayKit Restaurant Bits © Kay Lousberg (www.kaylousberg.com), CC0.
+
+## UI theme (2026-11-04)
+- UI đã đổi sang **Farm Game UI – Starter 2D** (`Assets/maanetorn/Farm Game UI - Simple 2D UI`, asmdef `FGUIStarter`): nút `button_<màu>_default/pressed_2`, panel/panel_inner/panel_title, slider; Button dùng SpriteSwap (pressed).
+- Font mặc định: `Assets/Resources/UI/FarmUI_Lilita SDF.asset` (Lilita One, atlas Dynamic, fallback LiberationSans cho tiếng Việt). TMP Settings default + `HudFeedback`/`TutorialDirector` đã trỏ font này; `OC_Header/OC_Body SDF` không còn được tham chiếu.
+- Thay hàng loạt bằng script đổi GUID (builtin UISprite/Background → panel, nút Kenney/OC → nút Farm). Icon glyph Kenney, icon ingredient OC giữ nguyên.
+- Palette UI: panel kem `panel_2`, panel con `panel_inner_2` (tint #F7D499), chữ nâu `#5C3A1C` (trắng trên nút red/green/blue/purple), lỗi đỏ. Nút có sprite pressed (Button Transition = SpriteSwap).
+- Level select (`LevelSelectPanel`/`LevelCard`) đã dựng lại bằng Farm UI: `FarmBg`, `FarmGridBg`, `FarmTitleBanner` (tạo tự động), thẻ level = panel kem + nhãn vàng, sao dùng sprite Kenney star.
+- Chữ trên nút/banner: trắng + viền nâu (material `Assets/Resources/UI/FarmUI_Lilita Outline.mat`, theo demo scene của pack); chữ trên panel kem: nâu, material thường. Panel con `panel_inner_2` giữ màu đào gốc (không tint). Ô slot xám/thanh tối → `panel_inner_2`.
+
+## UI layout rebuild (2026-11-04, đợt 2)
+- Toàn bộ layout đã dựng lại theo Farm UI: modal = panel kem + **banner nâu liền mép trên** (`FarmBanner`, chữ trắng viền nâu, nút X đỏ nằm trong banner); thẻ con = `panel_inner_2`; nút = sprite Farm theo màu (green=xác nhận, red=thoát/huỷ, yellow=phụ, blue=thông tin).
+- Màn đã dựng: Login/Register, MainMenu (profile card + 4 icon button + Create/Join), JoinLobby, Lobby (LOBBY/LEVEL card, frame người chơi, character select), InvitePanel, Friend drawer, LeaderBoard, Profile, Account, Setting, ServerNotification, Loading, LevelSelect, HUD (score/timer/order/Settings/Report), LevelIntro, Summary, Pause, Report; item: PlayerFrameItem/PlayerItem/RequestItem/InviteItem/TopItem/FriendWidget/OrderItem.
+- **Placeholder trắng** (chờ asset): avatar người chơi (PlayerFrameItem/Profile/Item rows/TOP1-3 podium), thumbnail level (`S_level_BG` + preview trong LevelInfo), icon "+" mời người chơi, icon món/nguyên liệu trong OrderItem/CookGuide, banner/logo menu chính.
+- Lưu ý khi sửa UI trong scene bằng script editor: với prefab instance phải gọi `PrefabUtility.RecordPrefabInstancePropertyModifications` nếu không override sẽ không được lưu.
+- Icon UI: `Assets/Sprites/Icons/KenneyGameIcons/` (Kenney Game Icons, CC0, bản trắng 2x — tint bằng màu Image: nâu trên nút vàng/xám, trắng trên nút đỏ/xanh). Mapping: friend=multiplayer, addFriend=singleplayer, request=import, search=zoom, setting=gear, leaderboard=trophy, exit=exitRight, logout=return, join lobby=exit, invite=share2, accept=checkmark, reject/kick/close=cross.
+- Avatar mặc định: `Resources/UI/DefaultAvatar.png` + `AvatarDefaults` (F3_Data/Player); mọi chỗ không có avatar/tải lỗi đều hiện sprite này. `PlayerFrameItemView` gán avatar vào child `FarmAvatar` (không phải nền thẻ).
+- Chữ không còn viền: material `FarmUI_Lilita Outline.mat` đã tắt outline (giữ lại để khỏi phải sửa prefab).
+
+### Account / Change Password / Leaderboard (cập nhật UI Farm)
+- `AccountPanel.prefab`: `ChangePasswordPanel` và `ComfirmDeletePanel` được chuyển lên làm con trực tiếp của root (sibling cuối) để lớp nền đen mờ (Image 0.65 alpha, kích thước 6000) phủ cả panel Account. Thẻ nội dung là `Panel` con (720px, banner nâu + nút X đỏ 64px, nút Change xanh / Confirm đỏ). Nút copy UserID dùng chữ "COPY" (nút vàng 110x48) vì bộ icon Kenney không có icon copy.
+- `LeaderBoardPanel.prefab` + `TopItem.prefab`: dựng lại layout (cột podium trái, bảng phải có header RANK/PLAYER/STARS/LEVEL, strip "My rank" dưới). `TopItem` có `LayoutElement` cao 92, Content dùng VLG control width/height. Podium có thêm TMP `PlayerName` (gán trong `LeaderBoardController.RefreshPodium`).
+
+### Toast dùng chung
+- `ToastData` (`_Shared/Script/Notification`, namespace `DongChiMin.Shared`): `ToastData.Show/Success/Error("...")` — gọi được từ mọi assembly. `ToastController` (F2_Runtime/Mainmenu/Notification) tạo overlay xuyên scene từ `Resources/ToastPanel.prefab` và đẩy cho `ToastView` (F1_Presentation/MainMenu). Đang dùng: copy UserID, copy mã lobby, gửi/hủy/chấp nhận/từ chối kết bạn.
+
+### Friend panel (tab + request)
+- `FriendPanelView.Select` đổi sprite/spriteState giữa tab active (vàng, cao hơn) và inactive (xám); tab đè lên mép card nội dung. Tab Request ẩn search (`FriendWidgetView.SetSearchVisible`).
+- Tab Request chỉ hiện Pending; Accepted/Rejected chỉ hiện tới khi đóng panel (`FriendRequestData.IsResolvedThisView`).
+- AddFriend: `PlayerItem` có `Btn_AddFriend` (+) / `Pending` + `Btn_CancelRequest`. Relationship mới `RequestSent`; bị từ chối => server trả lại `Stranger` => hiện lại nút +. Profile người khác: nút đổi ADD FRIEND / CANCEL REQUEST / UNFRIEND.
+- Backend: thêm `DELETE /api/friend/request/{targetUserId}` và `Relationship = "RequestSent"` ở `/friend/search` + `/profile/{id}` — cần rebuild Docker server.
+- `FriendWidget.prefab`: thêm `ContentCard` (nền peach) bao cả `SearchGroup` và `Scroll View`; Request tab ẩn search qua `FriendWidgetView.SetSearchVisible`. Đã xóa override cũ của widget trong `FriendPanel.prefab` / scene.

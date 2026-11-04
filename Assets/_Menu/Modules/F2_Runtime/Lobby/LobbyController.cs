@@ -158,7 +158,7 @@ namespace PanicKitchen.Menu.Runtime
             }
 
             GUIUtility.systemCopyBuffer = lobbyCode;
-            Debug.Log("[LobbyController] Đã copy LobbyID vào clipboard.");
+            ToastData.Success("Lobby code copied!");
         }
 
         public void ApplySelectedLevelFromHost(string levelName)

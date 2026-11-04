@@ -49,6 +49,8 @@ namespace PanicKitchen.Menu.Runtime
             if (view.Btn_Avatar != null) view.Btn_Avatar.onClick.AddListener(HandleAvatarClick);
             if (view.Btn_JoinLobby != null) view.Btn_JoinLobby.onClick.AddListener(HandleJoinLobbyClick);
             if (view.Btn_Invite != null) view.Btn_Invite.onClick.AddListener(HandleInviteClick);
+            if (view.Btn_AddFriend != null) view.Btn_AddFriend.onClick.AddListener(HandleAddFriendClick);
+            if (view.Btn_CancelRequest != null) view.Btn_CancelRequest.onClick.AddListener(HandleCancelRequestClick);
             if (view.Data != null)
             {
                 _avatarLoader ??= new ItemAvatarLoader(view.Btn_Avatar != null ? view.Btn_Avatar.image : null);
@@ -71,6 +73,8 @@ namespace PanicKitchen.Menu.Runtime
             if (view.Btn_Avatar != null) view.Btn_Avatar.onClick.RemoveListener(HandleAvatarClick);
             if (view.Btn_JoinLobby != null) view.Btn_JoinLobby.onClick.RemoveListener(HandleJoinLobbyClick);
             if (view.Btn_Invite != null) view.Btn_Invite.onClick.RemoveListener(HandleInviteClick);
+            if (view.Btn_AddFriend != null) view.Btn_AddFriend.onClick.RemoveListener(HandleAddFriendClick);
+            if (view.Btn_CancelRequest != null) view.Btn_CancelRequest.onClick.RemoveListener(HandleCancelRequestClick);
         }
 
         public void Setup(PlayerSearchResultDto data, PlayerItemMode mode)
@@ -127,6 +131,38 @@ namespace PanicKitchen.Menu.Runtime
                     Debug.LogError($"[PlayerItemController] Vào phòng thất bại: {err}");
                 }
             });
+        }
+
+        private async void HandleAddFriendClick()
+        {
+            if (view == null || view.Data == null) return;
+            var target = view;
+            if (target.Btn_AddFriend != null) target.Btn_AddFriend.interactable = false;
+            bool success = await FriendRequestData.Instance.SendAsync(target.Data.UserId);
+            if (target == null) return;
+            if (target.Btn_AddFriend != null) target.Btn_AddFriend.interactable = true;
+            if (success)
+            {
+                target.SetRequestSent(true);
+                DongChiMin.Shared.ToastData.Success("Friend request sent");
+            }
+            else DongChiMin.Shared.ToastData.Error("Could not send friend request");
+        }
+
+        private async void HandleCancelRequestClick()
+        {
+            if (view == null || view.Data == null) return;
+            var target = view;
+            if (target.Btn_CancelRequest != null) target.Btn_CancelRequest.interactable = false;
+            bool success = await FriendRequestData.Instance.CancelAsync(target.Data.UserId);
+            if (target == null) return;
+            if (target.Btn_CancelRequest != null) target.Btn_CancelRequest.interactable = true;
+            if (success)
+            {
+                target.SetRequestSent(false);
+                DongChiMin.Shared.ToastData.Show("Friend request cancelled");
+            }
+            else DongChiMin.Shared.ToastData.Error("Could not cancel friend request");
         }
 
         private async void HandleInviteClick()
