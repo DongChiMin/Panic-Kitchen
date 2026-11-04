@@ -10,6 +10,13 @@ namespace PanicKitchen.Item
         Burnt       // Đã cháy
     }
 
+    // Dụng cụ nấu: nguyên liệu chỉ nấu được trong đúng loại (thịt -> Pan, cơm/súp -> Pot).
+    public enum CookwareType
+    {
+        Pot,
+        Pan
+    }
+
     [CreateAssetMenu(fileName = "New_Ingredient", menuName = "PanicKitchen/Items/Ingredient")]
     public class IngredientSO : ScriptableObject
     {
@@ -28,6 +35,7 @@ namespace PanicKitchen.Item
         [Header("Capabilities (Khả năng chế biến)")]
         public bool canBeChopped = true;  // Rong biển -> false
         public bool canBeCooked = false;  // Rong biển -> false
+        public CookwareType cookware = CookwareType.Pot;  // Chỉ có ý nghĩa khi canBeCooked
 
         [Header("Settings")]
         public float defaultChopTime = 3f;  // Thời gian cần thái (giây)

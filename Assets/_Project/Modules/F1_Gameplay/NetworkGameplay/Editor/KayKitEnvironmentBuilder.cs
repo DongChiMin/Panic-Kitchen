@@ -14,7 +14,11 @@ namespace PanicKitchen.Network.Gameplay.EditorTools
     {
         const float K = KayKitVisualSwapper.ItemScale;
         const float Tile = 4f * K;          // floor_kitchen / wall rộng 4 đơn vị KayKit
-        const float BackZ = 7.6f;           // tường sau, lùi khỏi hàng quầy xa nhất (z ≈ 6.0 ở level 8 hàng)
+        // Tường sau nằm ngay sau hàng 0 của mọi layout (ô DeliveryCounter) — cùng mặt phẳng với cửa sổ order của DeliveryCounter.
+        const float BackZ = World1LevelBuilder.WallRowZ + KayKitStationRework.WindowBackZ;
+        // Tường sau lát theo lưới Tile căn vào tâm DeliveryCounter (x = nửa ô) để cửa sổ của nó khớp đúng một tấm (k = 0).
+        const float WallOriginX = World1LevelBuilder.Cell * 0.5f;
+        const int WallFirst = -5, WallLast = 4;
         const float SideX = 12.2f;
         const float FrontZ = -9.6f;
         const float FloorTopY = 0.02f;
@@ -41,25 +45,26 @@ namespace PanicKitchen.Network.Gameplay.EditorTools
                 for (float z = FrontZ; z <= BackZ + Tile; z += Tile)
                     Place(floor, "floor_kitchen", new Vector3(ix * Tile, 0, z), 0, FloorTopY - 0.5f * K);   // floor_kitchen cao 0.5 đơn vị
 
-            // Tường sau (mặt trong hướng về -z), xen cửa sổ; cột ở hai đầu.
-            int i = 0;
-            for (float x = -SideX; x <= SideX + 0.01f; x += Tile, i++)
+            // Tường sau (mặt trong hướng về -z), xen cửa sổ; tấm k = 0 là cửa sổ order của DeliveryCounter nên bỏ trống.
+            float left = WallOriginX + (WallFirst - 0.5f) * Tile, right = WallOriginX + (WallLast + 0.5f) * Tile;
+            for (int k = WallFirst; k <= WallLast; k++)
             {
-                string wall = i % 3 == 1 ? "wall_window_closed" : "wall";
-                Place(walls, wall, new Vector3(x, 0, BackZ), 0, 0);
+                if (k == 0) continue;
+                string wall = (k - WallFirst) % 3 == 1 ? "wall_window_closed" : "wall";
+                Place(walls, wall, new Vector3(WallOriginX + k * Tile, 0, BackZ), 0, 0);
             }
             // Tường hai bên (quay vào trong)
             for (float z = FrontZ + Tile * 0.5f; z <= BackZ - Tile * 0.5f; z += Tile)
             {
-                Place(walls, "wall", new Vector3(-SideX - Tile * 0.5f, 0, z), 90, 0);
-                Place(walls, "wall", new Vector3(SideX + Tile * 0.5f, 0, z), -90, 0);
+                Place(walls, "wall", new Vector3(left, 0, z), 90, 0);
+                Place(walls, "wall", new Vector3(right, 0, z), -90, 0);
             }
-            Place(walls, "pillar_A", new Vector3(-SideX - Tile * 0.5f, 0, BackZ), 0, 0);
-            Place(walls, "pillar_A", new Vector3(SideX + Tile * 0.5f, 0, BackZ), 0, 0);
+            Place(walls, "pillar_A", new Vector3(left, 0, BackZ), 0, 0);
+            Place(walls, "pillar_A", new Vector3(right, 0, BackZ), 0, 0);
 
             // Trang trí sát tường sau, ngoài vùng quầy: tủ lạnh, hood, giá.
-            Place(decor, "fridge_A", new Vector3(-SideX + 1.5f, 0, BackZ - 0.9f), 0, 0);
-            Place(decor, "fridge_B", new Vector3(SideX - 1.5f, 0, BackZ - 0.9f), 0, 0);
+            Place(decor, "fridge_A", new Vector3(left + 1.8f, 0, BackZ - 0.9f), 0, 0);
+            Place(decor, "fridge_B", new Vector3(right - 1.8f, 0, BackZ - 0.9f), 0, 0);
             Place(decor, "towelrail", new Vector3(-4.5f, 1.0f, BackZ - 0.4f), 0, 0);
             Place(decor, "shelf_papertowel", new Vector3(4.5f, 1.2f, BackZ - 0.4f), 0, 0);
 

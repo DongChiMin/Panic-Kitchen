@@ -16,6 +16,7 @@ namespace PanicKitchen.Holdable
         [SerializeField] private Renderer[] _liquidRenderers;
 
         private static readonly int BaseColorID = Shader.PropertyToID("_BaseColor");
+        private static readonly Color CookedTint = new Color(0.32f, 0.18f, 0.08f);
         private MaterialPropertyBlock _propBlock;
 
         public void Init(LevelSO levelData)
@@ -62,14 +63,22 @@ namespace PanicKitchen.Holdable
 
         private Color GetAverageColor(List<IngredientRequirement> ingredients)
         {
-            Color mixedColor = ingredients[0].ingredient.Color;
+            Color mixedColor = GetStateColor(ingredients[0]);
 
             for (int i = 1; i < ingredients.Count; i++)
             {
-                mixedColor = Color.Lerp(mixedColor, ingredients[i].ingredient.Color, 0.5f);
+                mixedColor = Color.Lerp(mixedColor, GetStateColor(ingredients[i]), 0.5f);
             }
 
             return mixedColor;
+        }
+
+        // Màu gốc của nguyên liệu có thể có alpha 0 (shader opaque bỏ qua alpha nhưng không nên dựa vào); nấu chín thì ngả nâu.
+        private static Color GetStateColor(IngredientRequirement requirement)
+        {
+            Color color = requirement.ingredient.Color;
+            color.a = 1f;
+            return requirement.requiredState == PreparationState.Cooked ? Color.Lerp(color, CookedTint, 0.55f) : color;
         }
     }
 }

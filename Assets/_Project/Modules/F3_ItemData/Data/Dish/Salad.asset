@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: de340dd5d40497146bf9e05d58b18aa2, type: 3}
+  m_Name: Salad
+  m_EditorClassIdentifier: 
+  DishID: salad
+  DishName: Salad
+  DishIcon: {fileID: 0}
+  BaseScore: 100
+  CookTime: 0
+  OrderTimeLimit: 30
+  requiredIngredients:
+  - ingredient: {fileID: 11400000, guid: 27ea3de8498121549b6bd22906db88e3, type: 2}
+    requiredState: 1
+  - ingredient: {fileID: 11400000, guid: 16e0d3c02f9537445bdd4942645496e7, type: 2}
+    requiredState: 1
+  DishPrefab: {fileID: 3138240551970839817, guid: ec10f0e732f4c224aaa8a22d8a641fa5, type: 3}

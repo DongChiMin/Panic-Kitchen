@@ -25,6 +25,8 @@ namespace PanicKitchen.Network.Gameplay
 
         [Header("Pot Settings")]
         [SerializeField] private IngredientDatabaseSO _ingredientDatabase;
+        [Tooltip("Loại dụng cụ: Pot (nồi) hay Pan (chảo). Chỉ nhận nguyên liệu có IngredientSO.cookware trùng loại.")]
+        [SerializeField] private CookwareType _cookwareType = CookwareType.Pot;
         [Header("Debug")]
         [SerializeField] private List<IngredientRequirement> _carryingItemsDebug;
         [SerializeField] private int _maxCarry = 1;
@@ -236,6 +238,9 @@ namespace PanicKitchen.Network.Gameplay
             IngredientSO ingredientData = ingredientAdapter.IngredientData;
             PreparationState ingredientState = ingredientAdapter.IngredientState;
             if(!ingredientData.canBeCooked) return false;
+
+            //Sai loại dụng cụ (thịt vào nồi, cơm vào chảo) -> không đặt được
+            if(ingredientData.cookware != _cookwareType) return false;
 
             //Nếu nguyên liệu vừa có thể thái vừa có thể nấu -> phải được thái trước khi nấu
             if(ingredientData.canBeChopped && ingredientData.canBeCooked && ingredientState != PreparationState.Chopped) return false;

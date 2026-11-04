@@ -30,7 +30,7 @@ namespace PanicKitchen.Network.Gameplay.EditorTools
             new Rule { prefab = "ChoppingBoard/Prefab/ChoppingBoard.prefab", holdPath = "HoldPoint", part = "cuttingboard" },
             // Đĩa nằm trên thanh đáy của giá: đáy giá + chiều dày thanh.
             new Rule { prefab = "PlateStation/Prefab/PlateStation.prefab", holdPath = "HoldPoint", part = "dishrack", useBottom = true, lift = 0.05f },
-            new Rule { prefab = "SinkStation/Prefab/SinkStation.prefab", holdPath = "PlateCarrier/HoldPoint", part = "kitchencounter_straight_A" },
+            new Rule { prefab = "SinkStation/Prefab/SinkStation.prefab", holdPath = "PlateCarrier/HoldPoint", part = "kitchentable_A" },
         };
 
         [MenuItem("PanicKitchen/KayKit/Align Hold Points")]

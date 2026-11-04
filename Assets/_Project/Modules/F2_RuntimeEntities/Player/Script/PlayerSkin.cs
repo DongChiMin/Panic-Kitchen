@@ -29,7 +29,9 @@ namespace PanicKitchen.Player
         private static readonly int CarryingIdleStateHash = Animator.StringToHash("Carrying Idle");
         private static readonly int CarryingRunStateHash = Animator.StringToHash("Carrying Run");
         // Tên mesh tool trong visual (xem Overcooked CHR_Chef_01): bật theo hành động tương ứng
-        private static readonly string[] ChopToolNames = { "Cleaver", "Knife", "Hatchet" };
+        private static readonly string[] ChopToolNames = { "Knife" };
+        // Mesh dụng cụ có sẵn trong visual nhưng không dùng: luôn ẩn (PrepareVisual bật mọi renderer nên phải tắt lại).
+        private static readonly string[] UnusedToolNames = { "Cleaver", "Hatchet" };
         private static readonly string[] WashToolNames = { "m_Plate_wash" };
         private static readonly int ChoppingStateHash = Animator.StringToHash("Chopping");
         private static readonly int WashingStateHash = Animator.StringToHash("Washing");
@@ -164,6 +166,7 @@ namespace PanicKitchen.Player
 
             bool showChopTools = _isInteracting && _interactionType == PlayerInteractionType.Chop;
             SetToolsActive(ChopToolNames, showChopTools);
+            SetToolsActive(UnusedToolNames, false);
             // Khi rửa chỉ cần animation, không hiện mesh đĩa trên người chơi
             SetToolsActive(WashToolNames, false);
         }

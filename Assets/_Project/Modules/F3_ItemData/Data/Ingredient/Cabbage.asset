@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6481b03a8e9e6e84ea3c0c3a73239d14, type: 3}
+  m_Name: Cabbage
+  m_EditorClassIdentifier: 
+  IngredientId: cabbage
+  ingredientName: Cabbage
+  Color: {r: 0.61960787, g: 0.909804, b: 0.54509807, a: 1}
+  Icon: {fileID: 21300000, guid: 37ea9816f5ae2be4ba169fad20d0aa2c, type: 3}
+  rawPrefab: {fileID: 291474880762180476, guid: 3e48eabd0ebef0245b906782759d06df, type: 3}
+  choppedPrefab: {fileID: 3431558318454457297, guid: 16f2ebc4a36198944b59902e9a0db531, type: 3}
+  cookedPrefab: {fileID: 291474880762180476, guid: 3e48eabd0ebef0245b906782759d06df, type: 3}
+  burntPrefab: {fileID: 291474880762180476, guid: 3e48eabd0ebef0245b906782759d06df, type: 3}
+  canBeChopped: 1
+  canBeCooked: 1
+  defaultChopTime: 1
+  defaultCookTime: 5

@@ -33,7 +33,7 @@ namespace PanicKitchen.Network.Gameplay.EditorTools
             public Part(string fbx, float x = 0, float y = 0, float z = 0, float yaw = 0) { this.fbx = fbx; pos = new Vector3(x, y, z); this.yaw = yaw; }
         }
 
-        class Spec { public string prefab; public Part[] parts; public float scale; public float footprint; public float footprintX; }
+        public class Spec { public string prefab; public Part[] parts; public float scale; public float footprint; public float footprintX; }
 
         /// <summary>Cạnh ô lưới của quầy (Cell 1.55 trừ khe hở). Quầy/crate được kéo XZ cho vừa ô, giữ chiều cao = ItemScale để khớp HoldPoint.</summary>
         public const float StationFootprint = 1.5f;
@@ -56,16 +56,11 @@ namespace PanicKitchen.Network.Gameplay.EditorTools
             P(Stations + "CounterTop/Prefab/CounterTop_isSpawn_HoldPoint.prefab", new Part("kitchencounter_straight_A")),
             P(Stations + "ChoppingBoard/Prefab/ChoppingBoard.prefab", new Part("kitchencounter_straight_A"), new Part("cuttingboard", 0, 1.0f, 0)),
             P(Stations + "StoveStation/Prefab/StoveStation.prefab", new Part("kitchencounter_straight_A"), new Part("stove_single_countertop")),
-            new Spec { prefab = Stations + "SinkStation/Prefab/SinkStation.prefab", footprint = StationFootprint, footprintX = 2.6f, parts = new[] { new Part("kitchencounter_sink", 1f, 0, 0, 180f), new Part("kitchencounter_straight_A", -1f, 0, 0) } },
-            P(Stations + "PlateStation/Prefab/PlateStation.prefab", new Part("kitchencounter_straight_A"), new Part("dishrack", 0, 1f, 0)),
-            new Spec { prefab = Stations + "DeliveryCounter/Prefab/DeliveryCounter.prefab", parts = new[] { new Part("kitchentable_B_large") } },
-            P(Stations + "IngredientCrate/Prefab/IngredientCrate.prefab", new Part("crate")),
-            P(Stations + "IngredientCrate/Prefab/Variants/IngredientCrate_Bun.prefab", new Part("crate_buns")),
-            P(Stations + "IngredientCrate/Prefab/Variants/IngredientCrate_Carrot.prefab", new Part("crate_carrots")),
-            P(Stations + "IngredientCrate/Prefab/Variants/IngredientCrate_Cheese.prefab", new Part("crate_cheese")),
-            P(Stations + "IngredientCrate/Prefab/Variants/IngredientCrate_Lettuce.prefab", new Part("crate_lettuce")),
-            P(Stations + "IngredientCrate/Prefab/Variants/IngredientCrate_Meat.prefab", new Part("crate_steak")),
-            P(Stations + "IngredientCrate/Prefab/Variants/IngredientCrate_Tomato.prefab", new Part("crate_tomatoes")),
+            new Spec { prefab = Stations + "SinkStation/Prefab/SinkStation.prefab", footprint = StationFootprint, footprintX = 2.6f, parts = new[] { new Part("kitchentable_sink", 1f, 0, 0, 180f), new Part("kitchentable_A", -1f, 0, 0) } },
+            // Bàn xám (kitchentable) làm nền cho station đặc biệt để dễ phân biệt với CounterTop thường.
+            P(Stations + "PlateStation/Prefab/PlateStation.prefab", new Part("kitchentable_A"), new Part("dishrack", 0, 1f, 0)),
+            // Thùng = crate + nắp đậy, icon nguyên liệu nằm trên nắp; variant kế thừa visual này (xem KayKitStationRework). DeliveryCounter cũng do KayKitStationRework dựng.
+            P(Stations + "IngredientCrate/Prefab/IngredientCrate.prefab", new Part("crate"), new Part("crate_lid", 0, 0.8f, 0)),
             P(Holdables + "Plate/Prefab/Plate.prefab", PlateScale, new Part("plate"), new Part("plate_dirty")),
             P(Holdables + "Pot/Prefab/Pot.prefab", ItemScale, new Part("pot_A")),
         };
@@ -79,6 +74,23 @@ namespace PanicKitchen.Network.Gameplay.EditorTools
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
             Debug.Log($"[KayKitVisualSwapper] Đã swap {ok}/{Specs.Length} prefab.");
+        }
+
+        /// <summary>Swap lại đúng vài prefab trong bảng Specs (khớp đuôi đường dẫn), không đụng phần còn lại để giữ chỉnh tay.</summary>
+        public static int SwapOnly(params string[] prefabSuffixes)
+        {
+            EnsureMaterials();
+            int ok = 0;
+            foreach (Spec s in Specs)
+            {
+                foreach (string suffix in prefabSuffixes)
+                {
+                    if (!s.prefab.EndsWith(suffix)) continue;
+                    if (Swap(s)) ok++;
+                    break;
+                }
+            }
+            return ok;
         }
 
         // ---------- Material ----------
@@ -116,7 +128,7 @@ namespace PanicKitchen.Network.Gameplay.EditorTools
         }
 
         // ---------- Swap ----------
-        static bool Swap(Spec s)
+        public static bool Swap(Spec s)
         {
             if (AssetDatabase.LoadAssetAtPath<GameObject>(s.prefab) == null)
             {
@@ -271,7 +283,7 @@ namespace PanicKitchen.Network.Gameplay.EditorTools
         }
 
         // Pot: súp = đĩa cylinder dẹt trong nồi, nhuộm màu bằng _BaseColor như PotVisual đang làm.
-        static void WirePot(GameObject root, Transform holder)
+        public static void WirePot(GameObject root, Transform holder, float liquidY = 0.36f, float liquidScale = 0.86f)
         {
             var pv = root.GetComponentInChildren<PotVisual>(true);
             if (pv == null) return;
@@ -279,8 +291,8 @@ namespace PanicKitchen.Network.Gameplay.EditorTools
             liquid.name = "Liquid";
             Object.DestroyImmediate(liquid.GetComponent<Collider>());
             liquid.transform.SetParent(holder, false);
-            liquid.transform.localPosition = new Vector3(0, 0.36f, 0);     // đơn vị KayKit (nồi cao 0.5, rộng 1.0)
-            liquid.transform.localScale = new Vector3(0.86f, 0.01f, 0.86f);
+            liquid.transform.localPosition = new Vector3(0, liquidY, 0);     // đơn vị KayKit (nồi cao 0.5, rộng 1.0)
+            liquid.transform.localScale = new Vector3(liquidScale, 0.01f, liquidScale);
             var liquidMat = AssetDatabase.LoadAssetAtPath<Material>(Holdables + "Pot/Material/PotLiquid.mat");
             if (liquidMat != null) liquid.GetComponent<Renderer>().sharedMaterial = liquidMat;
 
