@@ -59,4 +59,16 @@ public class LobbyInviteDto
     public int CurrentMembers { get; set; }
     public int MaxMembers { get; set; } = 4;
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+
+    // Yêu cầu xin vào phòng gửi tới host (dùng chung DTO với lời mời: SenderId = người xin vào).
+    public bool IsJoinRequest { get; set; }
+    public int LifetimeSeconds { get; set; } = 10;
+}
+
+public class JoinRequestResultDto
+{
+    public string RequestId { get; set; } = string.Empty;
+    public bool Accepted { get; set; }
+    public string LobbyCode { get; set; } = string.Empty;
+    public string Message { get; set; } = string.Empty;
 }

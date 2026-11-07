@@ -15,6 +15,12 @@ namespace PanicKitchen.Menu.Runtime
         [SerializeField] private Transform[] _spawnPoints = new Transform[4];
         [SerializeField] private bool _displayCharactersInFrontOfCamera = false;
 
+        [Header("Nameplate")]
+        [SerializeField] private LobbyNameplate _nameplatePrefab;
+        [SerializeField] private float _nameplateGap = 0.25f;          // khoảng cách cố định (world) từ đỉnh đầu đến bảng
+        [SerializeField] private float _fallbackHeadHeight = 1.6f;     // chiều cao đầu (local của model) khi chưa đo được bounds
+        [SerializeField] private float _nameplateScale = 0.003f;       // scale world của canvas (gốc 0.01 => quá to so với nhân vật)
+
         [Header("View Link (Optional)")]
         [SerializeField] private LobbyView _lobbyView;
 
@@ -30,6 +36,8 @@ namespace PanicKitchen.Menu.Runtime
         private readonly Dictionary<int, Dictionary<int, GameObject>> _slotVisualCache = new Dictionary<int, Dictionary<int, GameObject>>();
         private readonly Dictionary<int, int> _activeCharacterPerSlot = new Dictionary<int, int>();
         private readonly Dictionary<int, GameObject> _slotIndicators = new Dictionary<int, GameObject>();
+        private readonly Dictionary<int, LobbyNameplate> _slotNameplates = new Dictionary<int, LobbyNameplate>();
+        private GameObject _playersParent;
         private static Material _indicatorMaterial;
         private static readonly int IdleStateHash = Animator.StringToHash("Idle");
 
@@ -140,8 +148,19 @@ namespace PanicKitchen.Menu.Runtime
             UpdateVisualsFromList(LobbyNetworkManager.Instance != null ? LobbyNetworkManager.Instance.LobbyPlayers : null);
         }
 
+        private void OnDestroy()
+        {
+            foreach (var plate in _slotNameplates.Values)
+                if (plate != null) Destroy(plate.gameObject);
+        }
+
         private void OnDisable()
         {
+            foreach (var plate in _slotNameplates.Values)
+                if (plate != null) plate.gameObject.SetActive(false);
+            // "Players" nằm ngoài Canvas (để vị trí 3D không phụ thuộc độ phân giải) nên phải tự ẩn cùng lobby.
+            if (_playersParent != null) _playersParent.SetActive(false);
+
             if (_characterSelectRequestedEvent != null)
             {
                 _characterSelectRequestedEvent.Unregister(HandleLocalCharacterSelected);
@@ -203,6 +222,7 @@ namespace PanicKitchen.Menu.Runtime
                     var player = players[slotIndex];
                     int charIndex = _characterDatabase.ClampIndex(player.CharacterIndex);
                     ShowCharacterAtSlot(slotIndex, charIndex);
+                    UpdateNameplate(slotIndex, player);
                 }
                 else if (slotIndex == 0)
                 {
@@ -374,11 +394,13 @@ namespace PanicKitchen.Menu.Runtime
 
                 AlignFeetToSpawnPoint(targetObj, spawnPoint, renderers);
                 _activeCharacterPerSlot[slotIndex] = characterIndex;
+                if (_slotNameplates.TryGetValue(slotIndex, out var slotPlate) && slotPlate != null)
+                    AttachNameplate(slotPlate, targetObj); // đổi nhân vật => bảng đi theo model mới
                 Debug.Log($"[LobbyCharacterVisualManager] Showing {characterData.CharacterName} at slot {slotIndex}, world position {targetObj.transform.position}, renderers: {renderers.Length}.");
             }
         }
 
-        private void AlignFeetToSpawnPoint(GameObject targetObj, Transform spawnPoint, Renderer[] renderers)
+        private void AlignFeetToSpawnPoint(GameObject targetObj, Transform spawnPoint, Renderer[] renderers, bool retry = true)
         {
             if (renderers == null || renderers.Length == 0)
             {
@@ -398,26 +420,27 @@ namespace PanicKitchen.Menu.Runtime
 
             float correction = spawnPoint.position.y - bounds.min.y;
             Vector3 position = targetObj.transform.position;
+            // Bounds của SkinnedMeshRenderer chưa render lần nào có thể sai hàng chục đơn vị => nhân vật chìm xuống đất (biến mất).
+            // Bỏ qua correction bất thường, đặt tạm tại spawn point rồi thử lại ở frame sau khi bounds đã cập nhật.
+            bool sane = Mathf.Abs(correction) < 3f;
             targetObj.transform.position = new Vector3(
                 spawnPoint.position.x,
-                position.y + correction,
+                sane ? position.y + correction : spawnPoint.position.y,
                 spawnPoint.position.z);
+            if (!sane && retry && isActiveAndEnabled)
+                StartCoroutine(RealignNextFrame(targetObj, spawnPoint, renderers));
+        }
+
+        private System.Collections.IEnumerator RealignNextFrame(GameObject targetObj, Transform spawnPoint, Renderer[] renderers)
+        {
+            yield return null;
+            if (targetObj != null && targetObj.activeInHierarchy)
+                AlignFeetToSpawnPoint(targetObj, spawnPoint, renderers, false);
         }
 
         private void CreateOrUpdateIndicator(Transform spawnPoint, int slotIndex, Renderer[] characterRenderers)
         {
-            var networkManager = Unity.Netcode.NetworkManager.Singleton;
-            var players = LobbyNetworkManager.Instance != null ? LobbyNetworkManager.Instance.LobbyPlayers : null;
-            bool isLocalSlot = networkManager != null && players != null &&
-                               slotIndex < players.Count &&
-                               players[slotIndex].ClientId == networkManager.LocalClientId;
-            if (!isLocalSlot)
-            {
-                if (_slotIndicators.TryGetValue(slotIndex, out var oldIndicator) && oldIndicator != null)
-                    oldIndicator.SetActive(false);
-                return;
-            }
-
+            // Vòng chân hiện cho mọi nhân vật đang hiển thị, màu theo slot (khớp viền PlayerFrame).
             if (!_slotIndicators.TryGetValue(slotIndex, out var indicatorObject) || indicatorObject == null)
             {
                 indicatorObject = new GameObject();
@@ -447,8 +470,8 @@ namespace PanicKitchen.Menu.Runtime
             }
             indicatorObject.SetActive(true);
 
-            ring.startColor = GetPlayerIndicatorColor(slotIndex);
-            ring.endColor = GetPlayerIndicatorColor(slotIndex);
+            ring.startColor = LobbySlotColors.Get(slotIndex);
+            ring.endColor = LobbySlotColors.Get(slotIndex);
         }
 
         private static Material GetIndicatorMaterial()
@@ -463,20 +486,58 @@ namespace PanicKitchen.Menu.Runtime
             return _indicatorMaterial;
         }
 
-        private Color GetPlayerIndicatorColor(int slotIndex)
+        private void UpdateNameplate(int slotIndex, PlayerLobbyState player)
         {
-            switch (slotIndex)
+            if (_nameplatePrefab == null) return;
+            if (!_slotVisualCache.TryGetValue(slotIndex, out var cache) ||
+                !_activeCharacterPerSlot.TryGetValue(slotIndex, out int characterIndex) ||
+                !cache.TryGetValue(characterIndex, out var model) || model == null) return;
+
+            if (!_slotNameplates.TryGetValue(slotIndex, out var plate) || plate == null)
             {
-                case 0: return new Color(0.1f, 0.35f, 1f);
-                case 1: return Color.yellow;
-                case 2: return Color.red;
-                case 3: return new Color(0.15f, 0.8f, 0.2f);
-                default: return Color.white;
+                plate = Instantiate(_nameplatePrefab);
+                _slotNameplates[slotIndex] = plate;
             }
+            AttachNameplate(plate, model);
+
+            var networkManager = Unity.Netcode.NetworkManager.Singleton;
+            bool isLocal = networkManager != null && player.ClientId == networkManager.LocalClientId;
+            string playerName = !string.IsNullOrEmpty(player.PlayerName) ? player.PlayerName : $"Player {player.ClientId}";
+            plate.Set(playerName, isLocal);
+            plate.gameObject.SetActive(true);
+        }
+
+        // Bảng là con của model: đi theo nhân vật, cách đỉnh đầu một khoảng cố định, kích thước world không đổi dù model scale thế nào.
+        private void AttachNameplate(LobbyNameplate plate, GameObject model)
+        {
+            var t = plate.transform;
+            t.SetParent(model.transform, false);
+
+            float worldScale = Mathf.Max(0.0001f, model.transform.lossyScale.y);
+            float headTop = _fallbackHeadHeight;
+            bool found = false;
+            Bounds bounds = default;
+            foreach (var r in model.GetComponentsInChildren<Renderer>())
+            {
+                if (!r.enabled) continue;
+                if (!found) { bounds = r.bounds; found = true; }
+                else bounds.Encapsulate(r.bounds);
+            }
+            if (found)
+            {
+                float measured = model.transform.InverseTransformPoint(new Vector3(model.transform.position.x, bounds.max.y, model.transform.position.z)).y;
+                if (measured > 0.3f && measured < 4f) headTop = measured; // bounds chưa render có thể sai => dùng chiều cao mặc định
+            }
+
+            t.localPosition = new Vector3(0f, headTop + _nameplateGap / worldScale, 0f);
+            t.localRotation = Quaternion.identity;
+            t.localScale = Vector3.one * (_nameplateScale / worldScale);
         }
 
         public void HideSlotVisual(int slotIndex)
         {
+            if (_slotNameplates.TryGetValue(slotIndex, out var plate) && plate != null)
+                plate.gameObject.SetActive(false);
             if (_slotVisualCache.TryGetValue(slotIndex, out var characterCache))
             {
                 foreach (var kvp in characterCache)
@@ -572,6 +633,7 @@ namespace PanicKitchen.Menu.Runtime
             {
                 // Spawn points live below this object. Activating an individual point is not
                 // enough when its parent is disabled in the scene.
+                _playersParent = playersParent;
                 playersParent.SetActive(true);
                 var namedPoints = new Transform[4];
                 namedPoints[0] = playersParent.transform.Find("Player");

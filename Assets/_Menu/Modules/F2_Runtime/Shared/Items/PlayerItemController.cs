@@ -118,18 +118,14 @@ namespace PanicKitchen.Menu.Runtime
                 return;
             }
 
-            Debug.Log($"Đang tham gia phòng {roomId} của {view.Data.FullName}");
-
-            await LobbyManager.SwitchLobbyAsync(roomId, (success, err) =>
+            if (view.Btn_JoinLobby != null) view.Btn_JoinLobby.interactable = false;
+            await JoinRequestFlow.RequestAsync(roomId, (success, err) =>
             {
+                if (view != null && view.Btn_JoinLobby != null) view.Btn_JoinLobby.interactable = true;
                 if (success)
-                {
                     OnJoinLobbyClicked?.Invoke(view);
-                }
-                else
-                {
-                    Debug.LogError($"[PlayerItemController] Vào phòng thất bại: {err}");
-                }
+                else if (!string.IsNullOrEmpty(err))
+                    DongChiMin.Shared.ToastData.Error(err);
             });
         }
 

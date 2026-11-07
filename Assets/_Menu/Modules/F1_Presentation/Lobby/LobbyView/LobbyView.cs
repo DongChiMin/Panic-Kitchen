@@ -331,11 +331,29 @@ namespace PanicKitchen.Menu.Presentation
             return result;
         }
 
+        private readonly bool[] _slotOccupied = new bool[4];
+
+        /// <summary>Đánh dấu <paramref name="count"/> slot trống đầu tiên là "đang chờ người chơi vào" (loading, chặn mời).</summary>
+        public void SetPendingJoins(int count)
+        {
+            if (playerSlots == null) return;
+            for (int i = 0; i < playerSlots.Length; i++)
+            {
+                var frame = playerSlots[i]?.frame;
+                if (frame == null) continue;
+                bool joining = !_slotOccupied[i] && count > 0;
+                if (joining) count--;
+                frame.SetJoining(joining);
+                if (joining && playerSlots[i].btnInvite != null) playerSlots[i].btnInvite.gameObject.SetActive(false);
+            }
+        }
+
         public async void UpdateSlot(int index, string userId, string playerName, string avatarUrl, bool isOccupied, bool isReady, bool isHost, bool isLocalPlayer = false, bool isLocalHost = false)
         {
             if (playerSlots == null || index < 0 || index >= playerSlots.Length) return;
             var slot = playerSlots[index];
             if (slot == null) return;
+            if (index < _slotOccupied.Length) _slotOccupied[index] = isOccupied;
 
             if (slot.frame != null)
                 slot.frame.SetPlayer(userId, playerName, avatarUrl, isOccupied, isLocalPlayer, isLocalHost, isHost, isReady);

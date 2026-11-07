@@ -43,8 +43,21 @@ namespace PanicKitchen.Menu.Data
         public int CurrentMembers;
         public int MaxMembers;
         public string CreatedAt;
+        /// <summary>true = người chơi xin vào phòng của mình (host xác nhận); SenderId/SenderName là người xin vào.</summary>
+        public bool IsJoinRequest;
+        public int LifetimeSeconds;
         [NonSerialized] public float ExpireAtRealtime;
+        [NonSerialized] public float Lifetime;
         public void Normalize() { }
+    }
+
+    [Serializable]
+    public class JoinRequestResultDto
+    {
+        public string RequestId;
+        public bool Accepted;
+        public string LobbyCode;
+        public string Message;
     }
 
     public sealed class LobbyApiException : Exception

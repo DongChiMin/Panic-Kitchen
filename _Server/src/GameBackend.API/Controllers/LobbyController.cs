@@ -16,11 +16,13 @@ public class LobbyController : ControllerBase
 {
     private readonly ILobbyService _lobbyService;
     private readonly IHubContext<PresenceHub> _hub;
+    private readonly IJoinRequestService _joinRequests;
 
-    public LobbyController(ILobbyService lobbyService, IHubContext<PresenceHub> hub)
+    public LobbyController(ILobbyService lobbyService, IHubContext<PresenceHub> hub, IJoinRequestService joinRequests)
     {
         _lobbyService = lobbyService;
         _hub = hub;
+        _joinRequests = joinRequests;
     }
 
     private Guid? GetUserId()
@@ -51,6 +53,10 @@ public class LobbyController : ControllerBase
     {
         var userId = GetUserId();
         if (userId == null) return Unauthorized();
+
+        // Chỉ vào được khi host đã đồng ý, đã có lời mời hợp lệ, hoặc đã là thành viên.
+        if (!await _joinRequests.CanJoinAsync(userId.Value, request.LobbyCode))
+            return BadRequest(new { Message = "Joining this room needs the host's approval." });
 
         try
         {

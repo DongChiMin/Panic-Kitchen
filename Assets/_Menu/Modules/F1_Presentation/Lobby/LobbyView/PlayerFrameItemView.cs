@@ -1,4 +1,5 @@
 using System;
+using DG.Tweening;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -15,6 +16,10 @@ namespace PanicKitchen.Menu.Presentation
         [SerializeField] private Image avatarImage;
         [SerializeField] private TMP_Text playerName;
         [SerializeField] private GameObject activeContainer;
+
+        [Header("Joining (đã đồng ý cho người chơi vào, chờ họ vào phòng)")]
+        [SerializeField] private GameObject joiningOverlay;
+        [SerializeField] private RectTransform joiningSpinner;
 
         [Header("Ready highlight")]
         [SerializeField] private Image cardBackground;
@@ -39,6 +44,22 @@ namespace PanicKitchen.Menu.Presentation
         public Button InfoButton => infoButton;
         public bool CanKick { get; private set; }
         public string PlayerName => playerName != null ? playerName.text : string.Empty;
+
+        /// <summary>Slot trống đang chờ người chơi đã được host đồng ý: hiện loading và chặn click mời vào slot này.</summary>
+        public void SetJoining(bool joining)
+        {
+            if (joiningOverlay == null) return;
+            if (joiningOverlay.activeSelf == joining) return;
+            joiningOverlay.SetActive(joining);
+            if (joiningSpinner == null) return;
+            DOTween.Kill(joiningSpinner);
+            if (joining)
+            {
+                joiningSpinner.localRotation = Quaternion.identity;
+                joiningSpinner.DOLocalRotate(new Vector3(0f, 0f, -360f), 1.2f, RotateMode.FastBeyond360)
+                    .SetEase(Ease.Linear).SetLoops(-1, LoopType.Restart).SetUpdate(true).SetTarget(joiningSpinner).SetLink(gameObject);
+            }
+        }
 
         public void ToggleMenu() { if (actionMenu != null) actionMenu.SetActive(!actionMenu.activeSelf); }
         public void CloseMenu() { if (actionMenu != null) actionMenu.SetActive(false); }
@@ -65,7 +86,6 @@ namespace PanicKitchen.Menu.Presentation
 
             if (activeContainer != null)
                 activeContainer.SetActive(occupied);
-
             if (playerButton != null)
             {
                 playerButton.gameObject.SetActive(occupied);

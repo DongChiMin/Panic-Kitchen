@@ -1,5 +1,7 @@
 using System;
+using DG.Tweening;
 using UnityEngine;
+using UnityEngine.UI;
 using PanicKitchen.Menu.Data;
 using PanicKitchen.Menu.Presentation;
 using PanicKitchen.Menu.Core;
@@ -77,6 +79,16 @@ namespace PanicKitchen.Menu.Runtime
 
             var invite = view.Data;
 
+            // Yêu cầu xin vào phòng: host đồng ý => người xin vào tự join phía họ.
+            if (invite.IsJoinRequest)
+            {
+                if (view.Btn_Accept != null) view.Btn_Accept.interactable = false;
+                if (view.Btn_Reject != null) view.Btn_Reject.interactable = false;
+                if (!await LobbyInviteData.Instance.RespondJoinRequestAsync(invite.InviteId, true))
+                    DongChiMin.Shared.ToastData.Error("Couldn't answer that request. It may have expired.");
+                return;
+            }
+
             Debug.Log($"[InviteItemController] Accept clicked for invite {view.Data.InviteId} to lobby {view.Data.LobbyCode}");
             
             // Disable buttons during processing to prevent duplicate requests
@@ -99,10 +111,10 @@ namespace PanicKitchen.Menu.Runtime
                 var hub = MenuRealtimeData.Instance?.HubClient;
                 if (hub != null) await hub.DismissLobbyInviteAsync(invite.InviteId);
             }
-            else
+            else if (view != null)
             {
-                if (view != null && view.Btn_Accept != null) view.Btn_Accept.interactable = true;
-                if (view != null && view.Btn_Reject != null) view.Btn_Reject.interactable = true;
+                view.Bind(view.Data); // bật lại Accept (ẩn nếu phòng đã đầy)
+                if (view.Btn_Reject != null) view.Btn_Reject.interactable = true;
             }
 
             OnAcceptClicked?.Invoke(view);
@@ -112,7 +124,8 @@ namespace PanicKitchen.Menu.Runtime
         {
             if (view == null || view.Data == null) return;
 
-            _ = LobbyInviteData.Instance.RejectAsync(view.Data.InviteId);
+            if (view.Data.IsJoinRequest) _ = LobbyInviteData.Instance.RespondJoinRequestAsync(view.Data.InviteId, false);
+            else _ = LobbyInviteData.Instance.RejectAsync(view.Data.InviteId);
             OnRejectClicked?.Invoke(view);
         }
 
@@ -133,20 +146,52 @@ namespace PanicKitchen.Menu.Runtime
             OnAvatarClicked?.Invoke(view);
         }
 
+        // Chỉ cập nhật thanh thời gian; việc hết hạn do InviteController xử lý tập trung (kể cả thẻ đang bị ẩn).
         private System.Collections.IEnumerator RunTimeLife()
         {
             while (view != null && view.Data != null)
             {
                 float remaining = LobbyInviteData.Instance.GetRemainingSeconds(view.Data);
-                view.SetTimeLife(remaining / LobbyInviteData.InviteLifetimeSeconds);
-                if (remaining <= 0f)
-                {
-                    string inviteId = view.Data.InviteId;
-                    _ = LobbyInviteData.Instance.ExpireAsync(inviteId);
-                    yield break;
-                }
+                float lifetime = view.Data.Lifetime > 0f ? view.Data.Lifetime : LobbyInviteData.InviteLifetimeSeconds;
+                view.SetTimeLife(remaining / lifetime);
+                if (remaining <= 0f) yield break;
                 yield return null;
             }
+        }
+
+        /// <summary>Cập nhật dữ liệu (số thành viên...) mà không dựng lại thẻ, không reset thanh thời gian.</summary>
+        public void Refresh(LobbyInviteDto data)
+        {
+            if (view == null) view = GetComponent<InviteItemView>();
+            if (view != null && data != null) view.Bind(data);
+        }
+
+        public void PlayIn()
+        {
+            var group = GetComponent<CanvasGroup>();
+            if (group == null) return;
+            group.alpha = 0f;
+            transform.localScale = Vector3.one * 0.9f;
+            group.DOFade(1f, 0.2f).SetUpdate(true).SetLink(gameObject);
+            transform.DOScale(1f, 0.25f).SetEase(Ease.OutBack).SetUpdate(true).SetLink(gameObject);
+        }
+
+        /// <summary>Mờ dần rồi co chiều cao về 0 để các thẻ bên dưới trượt lên mượt, xong thì hủy thẻ.</summary>
+        public void PlayOut()
+        {
+            var group = GetComponent<CanvasGroup>();
+            var layout = GetComponent<LayoutElement>();
+            if (view != null)
+            {
+                if (view.Btn_Accept != null) view.Btn_Accept.interactable = false;
+                if (view.Btn_Reject != null) view.Btn_Reject.interactable = false;
+            }
+            if (group == null || layout == null || !gameObject.activeInHierarchy) { Destroy(gameObject); return; }
+
+            var sequence = DOTween.Sequence().SetUpdate(true).SetLink(gameObject);
+            sequence.Append(group.DOFade(0f, 0.18f));
+            sequence.Append(DOTween.To(() => layout.preferredHeight, x => layout.preferredHeight = x, 0f, 0.18f));
+            sequence.OnComplete(() => Destroy(gameObject));
         }
     }
 }

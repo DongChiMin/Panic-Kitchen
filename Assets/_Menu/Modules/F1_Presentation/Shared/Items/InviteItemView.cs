@@ -66,9 +66,16 @@ namespace PanicKitchen.Menu.Presentation
             }
         }
 
+        // Thanh thời gian: xanh lá -> đỏ khi sắp hết. Co theo scale X (pivot bên trái) nên không cần sprite Filled.
+        private static readonly Color BarFull = new Color(0.45f, 0.78f, 0.22f);
+        private static readonly Color BarLow = new Color(0.90f, 0.28f, 0.20f);
+
         public void SetTimeLife(float normalizedValue)
         {
-            if (timeLifeBar != null) timeLifeBar.fillAmount = Mathf.Clamp01(normalizedValue);
+            if (timeLifeBar == null) return;
+            float value = Mathf.Clamp01(normalizedValue);
+            timeLifeBar.rectTransform.localScale = new Vector3(value, 1f, 1f);
+            timeLifeBar.color = Color.Lerp(BarLow, BarFull, Mathf.Clamp01(value * 3f)); // đỏ hẳn khi còn <= 1/3 thời gian
         }
 
         public void Bind(LobbyInviteDto data)
@@ -80,13 +87,39 @@ namespace PanicKitchen.Menu.Presentation
                 txt_playerName.text = !string.IsNullOrEmpty(data.SenderName) ? data.SenderName : "Player";
 
             if (txt_lobbyId != null)
-                txt_lobbyId.text = $"ID: {data.LobbyCode}";
+                txt_lobbyId.text = $"#{data.LobbyCode}";
 
+            int max = data.MaxMembers > 0 ? data.MaxMembers : 4;
+            bool full = data.CurrentMembers >= max;
             if (txt_memberCount != null)
             {
-                int max = data.MaxMembers > 0 ? data.MaxMembers : 4;
-                txt_memberCount.text = $"{data.CurrentMembers}/{max}";
+                txt_memberCount.text = full ? "FULL" : $"{data.CurrentMembers}/{max}";
+                txt_memberCount.color = full ? new Color(0.80f, 0.22f, 0.18f) : new Color(0.36f, 0.22f, 0.11f);
             }
+            // Phòng đầy thì không thể nhận lời mời: ẩn Accept (nút Decline tự dồn sang phải).
+            if (btn_accept != null)
+            {
+                btn_accept.gameObject.SetActive(!full);
+                btn_accept.interactable = true;
+            }
+
+            // Xin vào phòng: không cần chip mã phòng + số lượng, thay bằng một dòng mô tả.
+            bool request = data.IsJoinRequest;
+            SetActive("Item/LobbyID", !request);
+            SetActive("Item/MemberArea", !request);
+            var requestText = transform.Find("Item/RequestText")?.GetComponent<TMP_Text>();
+            if (requestText != null)
+            {
+                requestText.gameObject.SetActive(request);
+                requestText.text = full ? "Room is full" : "Wants to join";
+                requestText.color = full ? new Color(0.80f, 0.22f, 0.18f) : new Color(0.36f, 0.22f, 0.11f);
+            }
+        }
+
+        private void SetActive(string path, bool value)
+        {
+            var target = transform.Find(path);
+            if (target != null) target.gameObject.SetActive(value);
         }
     }
 }

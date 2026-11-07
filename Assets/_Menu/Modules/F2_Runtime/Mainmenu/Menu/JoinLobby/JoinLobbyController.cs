@@ -62,7 +62,7 @@ namespace PanicKitchen.Menu.Runtime
 
             view.SetInteractable(false);
 
-            await LobbyManager.JoinLobbyAsync(code, (success, error) =>
+            await JoinRequestFlow.RequestAsync(code, (success, error) =>
             {
                 if (view == null) return;
 

@@ -18,6 +18,7 @@ namespace PanicKitchen.Menu.Data
         public event Action<FriendRequestDto> OnFriendRequestReceived;
         public event Action<LobbyInviteDto> OnLobbyInviteReceived;
         public event Action<string> OnLobbyGameStarted;
+        public event Action<JoinRequestResultDto> OnJoinRequestResolved;
         public PresenceHubClient HubClient => _hubClient;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -32,6 +33,8 @@ namespace PanicKitchen.Menu.Data
             _hubClient = new PresenceHubClient();
             _hubClient.OnReceiveFriendRequest += HandleFriendRequest;
             _hubClient.OnReceiveLobbyInvite += HandleLobbyInvite;
+            _hubClient.OnReceiveJoinRequest += HandleJoinRequest;
+            _hubClient.OnJoinRequestResolved += dto => OnJoinRequestResolved?.Invoke(dto);
             _hubClient.OnReceiveServerNotification += HandleServerNotification;
             _hubClient.OnUserIsOnline += HandlePresenceChanged;
             _hubClient.OnUserIsOffline += HandlePresenceChanged;
@@ -145,6 +148,14 @@ namespace PanicKitchen.Menu.Data
             if (string.IsNullOrEmpty(UserSession.AccessToken)) return;
             OnLobbyInviteReceived?.Invoke(invite);
             LobbyInviteData.Instance?.AddRealtime(invite, inviteTimeLife);
+        }
+
+        // Yêu cầu xin vào phòng hiển thị chung với lời mời (cùng cột thẻ), host Accept/Decline.
+        private void HandleJoinRequest(LobbyInviteDto request)
+        {
+            if (string.IsNullOrEmpty(UserSession.AccessToken) || request == null) return;
+            request.IsJoinRequest = true;
+            LobbyInviteData.Instance?.AddRealtime(request, request.LifetimeSeconds > 0 ? request.LifetimeSeconds : inviteTimeLife);
         }
 
         private void HandlePendingInvitesLoaded(System.Collections.Generic.IReadOnlyList<LobbyInviteDto> invites)

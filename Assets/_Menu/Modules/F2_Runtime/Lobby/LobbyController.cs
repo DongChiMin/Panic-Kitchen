@@ -88,6 +88,10 @@ namespace PanicKitchen.Menu.Runtime
                 LobbyNetworkManager.Instance.RebindMessageHandlers();
             }
 
+            _pendingJoinExpire.Clear();
+            _lastPlayerCount = -1;
+            if (LobbyInviteData.Instance != null) LobbyInviteData.Instance.OnJoinRequestAccepted += HandleJoinRequestAccepted;
+
             ResetUI();
 
             if (_cachedCharacterSelectView != null)
@@ -111,6 +115,7 @@ namespace PanicKitchen.Menu.Runtime
         private void OnDisable()
         {
             CancelInvoke(nameof(OnOpenSelectLevelClicked));
+            if (LobbyInviteData.Instance != null) LobbyInviteData.Instance.OnJoinRequestAccepted -= HandleJoinRequestAccepted;
             if (view != null)
             {
                 if (view.Btn_Start != null) view.Btn_Start.onClick.RemoveListener(OnStartGameClicked);
@@ -247,6 +252,23 @@ namespace PanicKitchen.Menu.Runtime
             UpdateUIWithPlayers(players);
         }
 
+        // Slot "đang chờ người chơi vào": theo dõi người chơi mà host vừa đồng ý, tự gỡ khi họ vào hoặc hết thời gian chờ.
+        private const float PendingJoinSeconds = 25f;
+        private readonly List<float> _pendingJoinExpire = new();
+        private int _lastPlayerCount = -1;
+
+        private void HandleJoinRequestAccepted()
+        {
+            _pendingJoinExpire.Add(Time.realtimeSinceStartup + PendingJoinSeconds);
+            UpdateUIWithPlayers(LobbyNetworkManager.Instance != null ? LobbyNetworkManager.Instance.LobbyPlayers : null);
+        }
+
+        private void Update()
+        {
+            if (_pendingJoinExpire.Count > 0 && _pendingJoinExpire.Exists(expire => expire <= Time.realtimeSinceStartup))
+                UpdateUIWithPlayers(LobbyNetworkManager.Instance != null ? LobbyNetworkManager.Instance.LobbyPlayers : null);
+        }
+
         private void UpdateUIWithPlayers(IReadOnlyList<PlayerLobbyState> players)
         {
             if (view == null) return;
@@ -258,6 +280,12 @@ namespace PanicKitchen.Menu.Runtime
             ulong localId = NetworkManager.Singleton != null ? NetworkManager.Singleton.LocalClientId : 0;
             bool isHost = (LobbyData.Instance != null && LobbyData.Instance.IsHost) ||
                           (NetworkManager.Singleton != null && (NetworkManager.Singleton.IsServer || NetworkManager.Singleton.IsHost));
+
+            // Người chơi đã được đồng ý vừa vào phòng => bỏ bớt trạng thái "đang chờ vào" (cũ nhất trước).
+            if (_lastPlayerCount >= 0 && total > _lastPlayerCount)
+                _pendingJoinExpire.RemoveRange(0, Mathf.Min(total - _lastPlayerCount, _pendingJoinExpire.Count));
+            _lastPlayerCount = total;
+            _pendingJoinExpire.RemoveAll(expire => expire <= Time.realtimeSinceStartup);
 
             for (int i = 0; i < 4; i++)
             {
@@ -290,6 +318,7 @@ namespace PanicKitchen.Menu.Runtime
             }
 
             view.SetReadyCount(readyCount, total);
+            view.SetPendingJoins(isHost ? _pendingJoinExpire.Count : 0);
 
             if (visualManager != null)
             {

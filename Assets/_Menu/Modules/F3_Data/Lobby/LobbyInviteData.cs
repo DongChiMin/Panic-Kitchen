@@ -44,7 +44,7 @@ namespace PanicKitchen.Menu.Data
             if (hub == null) return;
             if (!hub.IsConnected) await hub.ConnectAsync();
             var invites = await hub.GetPendingLobbyInvitesAsync();
-            _invites.Clear();
+            _invites.RemoveAll(item => !item.IsJoinRequest); // giữ các yêu cầu xin vào đang chờ host
 
             if (invites == null)
             {
@@ -53,7 +53,7 @@ namespace PanicKitchen.Menu.Data
             }
 
             foreach (var invite in invites)
-                AddRealtime(invite, InviteLifetimeSeconds);
+                AddRealtime(invite, InviteLifetimeSeconds, true);
 
             if (invites.Count == 0)
                 OnInvitesChanged?.Invoke();
@@ -61,34 +61,42 @@ namespace PanicKitchen.Menu.Data
 
         public void ReplaceFromServer(IReadOnlyList<LobbyInviteDto> invites, float lifetimeSeconds)
         {
-            _invites.Clear();
+            _invites.RemoveAll(item => !item.IsJoinRequest);
             if (invites != null)
-                foreach (var invite in invites) AddRealtime(invite, lifetimeSeconds);
+                foreach (var invite in invites) AddRealtime(invite, lifetimeSeconds, true);
             if (invites == null || invites.Count == 0) OnInvitesChanged?.Invoke();
         }
 
-        public void AddRealtime(LobbyInviteDto invite, float timeLife)
+        /// <param name="compensateLatency">Chỉ bật khi nạp lại invite đã tạo từ trước (reconnect): trừ thời gian đã trôi theo CreatedAt.
+        /// Invite vừa push về thì giữ đủ thời gian, tránh lệch đồng hồ client/server làm thanh ngắn bất thường.</param>
+        public void AddRealtime(LobbyInviteDto invite, float timeLife, bool compensateLatency = false)
         {
             if (invite == null) return;
             invite.Normalize();
             if (string.IsNullOrEmpty(invite.InviteId)) return;
 
+            // Cùng một người mời lại vào cùng phòng => thay lời mời cũ bằng lời mời mới (không tạo thẻ trùng).
+            _invites.RemoveAll(item => item.InviteId != invite.InviteId && item.SenderId == invite.SenderId && item.LobbyCode == invite.LobbyCode && item.IsJoinRequest == invite.IsJoinRequest);
+
             int index = _invites.FindIndex(item => item.InviteId == invite.InviteId);
             if (index >= 0)
             {
                 invite.ExpireAtRealtime = _invites[index].ExpireAtRealtime;
+                invite.Lifetime = _invites[index].Lifetime;
                 _invites[index] = invite;
             }
             else
             {
                 float remaining = Mathf.Max(0f, timeLife);
-                if (DateTime.TryParse(invite.CreatedAt, CultureInfo.InvariantCulture,
+                if (compensateLatency && DateTime.TryParse(invite.CreatedAt, CultureInfo.InvariantCulture,
                         DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var createdAt))
                 {
-                    remaining = Mathf.Max(0f, remaining - (float)(DateTime.UtcNow - createdAt).TotalSeconds);
+                    float elapsed = Mathf.Clamp((float)(DateTime.UtcNow - createdAt).TotalSeconds, 0f, Mathf.Max(0f, timeLife - 1f));
+                    remaining -= elapsed;
                 }
 
                 invite.ExpireAtRealtime = Time.realtimeSinceStartup + remaining;
+                invite.Lifetime = Mathf.Max(1f, timeLife);
                 _invites.Insert(0, invite);
             }
             OnInvitesChanged?.Invoke();
@@ -105,10 +113,25 @@ namespace PanicKitchen.Menu.Data
 
         public async Task ExpireAsync(string inviteId)
         {
+            var entry = _invites.Find(item => item.InviteId == inviteId);
             Remove(inviteId);
+            if (entry != null && entry.IsJoinRequest) return; // yêu cầu xin vào tự hết hạn phía server
             var hub = MenuRealtimeData.Instance?.HubClient;
             if (hub != null) await hub.DismissLobbyInviteAsync(inviteId);
         }
+
+        /// <summary>Host trả lời yêu cầu xin vào phòng (Accept/Decline) rồi gỡ thẻ.</summary>
+        public async Task<bool> RespondJoinRequestAsync(string requestId, bool accept)
+        {
+            Remove(requestId);
+            var hub = MenuRealtimeData.Instance?.HubClient;
+            bool ok = hub != null && await hub.RespondJoinRequestAsync(requestId, accept);
+            if (ok && accept) OnJoinRequestAccepted?.Invoke();
+            return ok;
+        }
+
+        /// <summary>Host vừa đồng ý một yêu cầu xin vào: lobby dùng để đánh dấu một slot đang chờ người chơi vào.</summary>
+        public event Action OnJoinRequestAccepted;
 
         public async Task RejectAsync(string inviteId)
         {

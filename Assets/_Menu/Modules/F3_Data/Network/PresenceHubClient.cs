@@ -23,6 +23,8 @@ namespace PanicKitchen.Menu.Data
         public event Action<FriendRequestDto> OnReceiveFriendRequest;
         public event Action<LobbyInviteDto> OnReceiveLobbyInvite;
         public event Action<IReadOnlyList<LobbyInviteDto>> OnPendingLobbyInvitesLoaded;
+        public event Action<LobbyInviteDto> OnReceiveJoinRequest;
+        public event Action<JoinRequestResultDto> OnJoinRequestResolved;
         public event Action<ServerNotificationDto> OnReceiveServerNotification;
         public event Action<string> OnUserIsOnline;
         public event Action<string> OnUserIsOffline;
@@ -46,6 +48,8 @@ namespace PanicKitchen.Menu.Data
 
             _connection.On<FriendRequestDto>("ReceiveFriendRequest", dto => Dispatch(() => OnReceiveFriendRequest?.Invoke(dto)));
             _connection.On<LobbyInviteDto>("ReceiveLobbyInvite", dto => Dispatch(() => OnReceiveLobbyInvite?.Invoke(dto)));
+            _connection.On<LobbyInviteDto>("ReceiveJoinRequest", dto => Dispatch(() => OnReceiveJoinRequest?.Invoke(dto)));
+            _connection.On<JoinRequestResultDto>("JoinRequestResolved", dto => Dispatch(() => OnJoinRequestResolved?.Invoke(dto)));
             _connection.On<ServerNotificationDto>("ReceiveServerNotification", dto => Dispatch(() => OnReceiveServerNotification?.Invoke(dto)));
             _connection.On<string>("UserIsOnline", id => Dispatch(() => OnUserIsOnline?.Invoke(id)));
             _connection.On<string>("UserIsOffline", id => Dispatch(() => OnUserIsOffline?.Invoke(id)));
@@ -152,6 +156,34 @@ namespace PanicKitchen.Menu.Data
             if (!IsConnected || !Guid.TryParse(targetUserId, out var targetId)) return null;
             try { return await _connection.InvokeAsync<LobbyInviteDto>("InvitePlayer", targetId, lobbyCode); }
             catch (Exception ex) { Debug.LogWarning($"[PresenceHubClient] Invite failed: {ex.Message}"); return null; }
+        }
+
+        /// <summary>Gửi yêu cầu xin vào phòng tới host. Ném <see cref="InvalidOperationException"/> kèm lý do dễ hiểu khi bị từ chối ngay.</summary>
+        public async Task<LobbyInviteDto> RequestJoinLobbyAsync(string lobbyCode)
+        {
+            if (!IsConnected) throw new InvalidOperationException("You're offline. Check your connection and try again.");
+            try { return await _connection.InvokeAsync<LobbyInviteDto>("RequestJoinLobby", lobbyCode); }
+            catch (Exception ex) { throw new InvalidOperationException(ExtractHubMessage(ex)); }
+        }
+
+        public async Task<bool> RespondJoinRequestAsync(string requestId, bool accept)
+        {
+            if (!IsConnected || string.IsNullOrWhiteSpace(requestId)) return false;
+            try { await _connection.InvokeAsync("RespondJoinRequest", requestId, accept); return true; }
+            catch (Exception ex) { Debug.LogWarning($"[PresenceHubClient] RespondJoinRequest failed: {ExtractHubMessage(ex)}"); return false; }
+        }
+
+        public async Task<bool> CancelJoinRequestAsync(string requestId) =>
+            await InvokeInviteActionAsync("CancelJoinRequest", requestId);
+
+        // SignalR bọc lỗi dạng "An unexpected error occurred invoking 'X' on the server. HubException: <message>".
+        private static string ExtractHubMessage(Exception ex)
+        {
+            const string marker = "HubException:";
+            string text = ex.Message ?? string.Empty;
+            int index = text.IndexOf(marker, StringComparison.Ordinal);
+            if (index >= 0) return text.Substring(index + marker.Length).Trim();
+            return "Couldn't reach the server. Please try again.";
         }
 
         public async Task<bool> DismissLobbyInviteAsync(string inviteId) =>

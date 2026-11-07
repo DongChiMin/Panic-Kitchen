@@ -17,13 +17,16 @@ public class PresenceHub : Hub
     private readonly IPresenceTracker _tracker;
     private readonly ILobbyService _lobbyService;
     private readonly ILobbyInviteService _lobbyInviteService;
+    private readonly IJoinRequestService _joinRequestService;
 
     // SignalR Hub cũng dùng Dependency Injection giống hệt Controller
-    public PresenceHub(IPresenceTracker tracker, ILobbyService lobbyService, ILobbyInviteService lobbyInviteService)
+    public PresenceHub(IPresenceTracker tracker, ILobbyService lobbyService, ILobbyInviteService lobbyInviteService,
+        IJoinRequestService joinRequestService)
     {
         _tracker = tracker;
         _lobbyService = lobbyService;
         _lobbyInviteService = lobbyInviteService;
+        _joinRequestService = joinRequestService;
     }
 
     // Hàm này TỰ ĐỘNG CHẠY khi Unity gọi lệnh Connect thành công
@@ -139,6 +142,51 @@ public class PresenceHub : Hub
                 Body = "Your lobby invitation was declined."
             });
         }
+    }
+
+    // Người chơi xin vào phòng: chuyển tới host để xác nhận (không vào thẳng được).
+    public async Task<LobbyInviteDto> RequestJoinLobby(string lobbyCode)
+    {
+        var userId = GetUserId();
+        if (userId == null) throw new HubException("Invalid user identity.");
+        try
+        {
+            var created = await _joinRequestService.CreateAsync(userId.Value, lobbyCode);
+            await Clients.User(created.HostId.ToString()).SendAsync("ReceiveJoinRequest", created.Dto);
+            return created.Dto;
+        }
+        catch (InvalidOperationException ex)
+        {
+            throw new HubException(ex.Message);
+        }
+    }
+
+    public async Task RespondJoinRequest(string requestId, bool accept)
+    {
+        var hostId = GetUserId();
+        if (hostId == null || !Guid.TryParse(requestId, out var id)) throw new HubException("Invalid request.");
+        try
+        {
+            var decision = await _joinRequestService.RespondAsync(hostId.Value, id, accept);
+            await Clients.User(decision.RequesterId.ToString()).SendAsync("JoinRequestResolved", new JoinRequestResultDto
+            {
+                RequestId = requestId,
+                Accepted = decision.Accepted,
+                LobbyCode = decision.LobbyCode,
+                Message = decision.Accepted ? "The host accepted your request." : "The host declined your request."
+            });
+        }
+        catch (InvalidOperationException ex)
+        {
+            throw new HubException(ex.Message);
+        }
+    }
+
+    public async Task CancelJoinRequest(string requestId)
+    {
+        var userId = GetUserId();
+        if (userId == null || !Guid.TryParse(requestId, out var id)) return;
+        await _joinRequestService.CancelAsync(userId.Value, id);
     }
 
     public async Task SetLobbyReady(string lobbyCode, bool isReady)

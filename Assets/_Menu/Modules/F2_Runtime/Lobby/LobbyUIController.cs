@@ -14,6 +14,7 @@ namespace PanicKitchen.Menu.Runtime
         [SerializeField] private MenuPanelEvent levelListPanelEvent;
         [SerializeField] private MenuPanelEvent invitePanelEvent;
         [SerializeField] private MenuPanelEvent loadingPanelEvent;
+        [SerializeField] private MenuPanelEvent loadingFullPanelEvent; // bắt đầu level: loading toàn màn hình
         [SerializeField] private GameObject menuPanel;
         [SerializeField] private GameObject joinLobbyPanel;
         [SerializeField] private GameObject friendPanel;
@@ -67,12 +68,12 @@ namespace PanicKitchen.Menu.Runtime
 
         private void HandleGameplayStartRequested()
         {
-            loadingPanelEvent?.Raise(new MenuPanelCommand(MenuPanelAction.Open));
+            loadingFullPanelEvent?.Raise(new MenuPanelCommand(MenuPanelAction.Open));
         }
 
         private void HandleGameplayStartCancelled()
         {
-            loadingPanelEvent?.Raise(new MenuPanelCommand(MenuPanelAction.Close));
+            loadingFullPanelEvent?.Raise(new MenuPanelCommand(MenuPanelAction.Close));
         }
 
         private void HandleLobbyEntered()
