@@ -29,37 +29,60 @@ namespace PanicKitchen.Menu.Runtime
 
         private async void OnRegisterClicked()
         {
-            string email = view.IF_Email.text;
+            string email = view.IF_Email.text.Trim();
             string password = view.IF_Password.text;
             string confirmPassword = view.IF_ConfirmPassword.text;
 
             string username = "";
 
-            if (string.IsNullOrEmpty(email) || string.IsNullOrEmpty(password))
+            if (string.IsNullOrEmpty(email))
             {
-                view.TXT_Error.text = "Please enter email and password.";
+                AuthFeedback.ShowError("Please enter your email.");
+                return;
+            }
+
+            if (!AuthFeedback.IsValidEmail(email))
+            {
+                AuthFeedback.ShowError("That doesn't look like a valid email. Example: name@example.com");
+                return;
+            }
+
+            if (string.IsNullOrEmpty(password))
+            {
+                AuthFeedback.ShowError("Please create a password.");
+                return;
+            }
+
+            if (password.Length < AuthFeedback.MinPasswordLength)
+            {
+                AuthFeedback.ShowError($"Password must be at least {AuthFeedback.MinPasswordLength} characters.");
+                return;
+            }
+
+            if (string.IsNullOrEmpty(confirmPassword))
+            {
+                AuthFeedback.ShowError("Please re-enter your password to confirm it.");
                 return;
             }
 
             if (password != confirmPassword)
             {
-                view.TXT_Error.text = "Passwords do not match.";
+                AuthFeedback.ShowError("The two passwords don't match. Please check and try again.");
                 return;
             }
 
             view.BTN_Register.interactable = false;
-            view.TXT_Error.text = "Registering...";
 
             try
             {
                 var response = await AuthClient.RegisterAsync(email, password, username);
-                view.TXT_Error.text = "Registration successful!";
+                AuthFeedback.ShowSuccess("Account created! Welcome aboard.");
                 UserSession.CreateSession(response.AccessToken, response.RefreshToken, response.UserId, response.Username, response.Email, response.AvatarUrl);
                 registerPanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Close, onComplete: () => menuPanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Open))));
             }
             catch (System.Exception ex)
             {
-                view.TXT_Error.text = ex.Message;
+                AuthFeedback.ShowError(AuthFeedback.Friendly(ex));
             }
             finally
             {

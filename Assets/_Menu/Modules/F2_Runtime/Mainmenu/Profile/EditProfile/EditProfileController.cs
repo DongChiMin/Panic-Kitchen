@@ -1,0 +1,106 @@
+using DongChiMin.Shared;
+using PanicKitchen.Menu.Core;
+using PanicKitchen.Menu.Data;
+using PanicKitchen.Menu.Presentation;
+using UnityEngine;
+
+namespace PanicKitchen.Menu.Runtime
+{
+    public sealed class EditProfileController : MonoBehaviour
+    {
+        [SerializeField] private EditProfileView view;
+        [SerializeField] private ProfileController profileController;
+        [SerializeField] private MenuPanelEvent editProfilePanelEvent;
+
+        private byte[] _pendingAvatarBytes;
+        private string _pendingAvatarFileName;
+
+        private void OnEnable()
+        {
+            view.BTN_Save.onClick.AddListener(OnSaveClicked);
+            view.BTN_Cancel.onClick.AddListener(OnCloseClicked);
+            view.BTN_Exit.onClick.AddListener(OnCloseClicked);
+            view.BTN_ChangeAvatar.onClick.AddListener(OnChangeAvatarClicked);
+
+            _pendingAvatarBytes = null;
+            var profile = profileController.CurrentProfile;
+            view.SetData(profile?.FullName, profile?.Description, profileController.CurrentAvatar);
+        }
+
+        private void OnDisable()
+        {
+            view.BTN_Save.onClick.RemoveListener(OnSaveClicked);
+            view.BTN_Cancel.onClick.RemoveListener(OnCloseClicked);
+            view.BTN_Exit.onClick.RemoveListener(OnCloseClicked);
+            view.BTN_ChangeAvatar.onClick.RemoveListener(OnChangeAvatarClicked);
+        }
+
+        private void OnChangeAvatarClicked()
+        {
+            NativeFilePicker.PickFile(path =>
+            {
+                if (string.IsNullOrEmpty(path)) return;
+                var bytes = System.IO.File.ReadAllBytes(path);
+                var texture = new Texture2D(2, 2);
+                if (!texture.LoadImage(bytes))
+                {
+                    ToastData.Error("That file isn't a valid image. Please choose a PNG or JPG.");
+                    return;
+                }
+                _pendingAvatarBytes = bytes;
+                _pendingAvatarFileName = System.IO.Path.GetFileName(path);
+                view.SetAvatar(Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), new Vector2(0.5f, 0.5f)));
+            }, new[] { "image/*" });
+        }
+
+        private void OnCloseClicked()
+        {
+            var profile = profileController.CurrentProfile;
+            bool dirty = _pendingAvatarBytes != null || (profile != null && view.IsDirty(profile.FullName, profile.Description));
+            if (dirty)
+                ConfirmData.Ask("DISCARD CHANGES?", "You have unsaved changes to your profile.", Close, "DISCARD");
+            else
+                Close();
+        }
+
+        private void Close() => editProfilePanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Close));
+
+        private async void OnSaveClicked()
+        {
+            string newName = view.IF_Name.text.Trim();
+            string newDesc = view.IF_Desc.text.Trim();
+            if (newName.Length < EditProfileView.NameMinLength)
+            {
+                ToastData.Error($"Your name must be {EditProfileView.NameMinLength}-{EditProfileView.NameMaxLength} characters.");
+                view.IF_Name.ActivateInputField();
+                return;
+            }
+
+            view.SetSaving(true);
+            bool profileSaved = await ProfileClient.UpdateProfileAsync(newName, newDesc);
+            if (this == null) return;
+            if (!profileSaved)
+            {
+                view.SetSaving(false);
+                ToastData.Error("Couldn't save your profile. Check your connection and try again.");
+                return;
+            }
+
+            bool avatarSaved = true;
+            if (_pendingAvatarBytes != null)
+            {
+                string url = await ProfileClient.UpdateAvatarAsync(_pendingAvatarBytes, _pendingAvatarFileName);
+                if (this == null) return;
+                avatarSaved = !string.IsNullOrEmpty(url);
+                if (avatarSaved) UserSession.UpdateAvatarUrl(url);
+            }
+
+            _pendingAvatarBytes = null;
+            view.SetSaving(false);
+            if (avatarSaved) ToastData.Success("Profile updated");
+            else ToastData.Error("Profile saved, but the new avatar couldn't be uploaded.");
+            Close();
+            profileController.LoadProfileAsync();
+        }
+    }
+}

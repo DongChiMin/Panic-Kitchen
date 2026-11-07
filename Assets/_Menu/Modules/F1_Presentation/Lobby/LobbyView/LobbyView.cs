@@ -151,7 +151,7 @@ namespace PanicKitchen.Menu.Presentation
                 cardRect.anchorMax = new Vector2(0.5f, 0f);
                 cardRect.pivot = new Vector2(0.5f, 1f);
                 cardRect.anchoredPosition = new Vector2(0f, -8f);
-                cardRect.sizeDelta = new Vector2(500f, 490f);
+                cardRect.sizeDelta = new Vector2(500f, 500f);
             }
         }
 

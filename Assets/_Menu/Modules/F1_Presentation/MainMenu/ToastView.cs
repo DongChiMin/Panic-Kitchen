@@ -13,7 +13,10 @@ namespace PanicKitchen.Menu.Presentation
         [SerializeField] private RectTransform body;
         [SerializeField] private Image background;
         [SerializeField] private TMP_Text message;
+        [Tooltip("Thời gian giữ tối thiểu; câu dài được cộng thêm secondsPerCharacter cho mỗi ký tự, tối đa maxHoldSeconds.")]
         [SerializeField] private float holdSeconds = 1.8f;
+        [SerializeField] private float secondsPerCharacter = 0.05f;
+        [SerializeField] private float maxHoldSeconds = 6f;
         [SerializeField] private float slideDistance = 30f;
         [SerializeField] private Color infoColor = new(0.46f, 0.32f, 0.23f, 1f);
         [SerializeField] private Color successColor = new(0.30f, 0.62f, 0.18f, 1f);
@@ -53,7 +56,7 @@ namespace PanicKitchen.Menu.Presentation
             _sequence = DOTween.Sequence().SetUpdate(true).SetLink(gameObject)
                 .Append(group.DOFade(1f, 0.18f))
                 .Join(body.DOAnchorPos(_restPosition, 0.22f).SetEase(Ease.OutBack))
-                .AppendInterval(holdSeconds)
+                .AppendInterval(Mathf.Min(holdSeconds + (text?.Length ?? 0) * secondsPerCharacter, maxHoldSeconds))
                 .Append(group.DOFade(0f, 0.3f));
         }
     }

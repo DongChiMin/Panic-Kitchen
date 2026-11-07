@@ -103,10 +103,14 @@ namespace PanicKitchen.Menu.Runtime
             _ = SetLobbyPresenceAsync();
 
             SendLocalPlayerInfo();
+
+            // Host vào lobby là mở luôn bảng chọn level (trễ chút để các panel kịp đăng ký event).
+            if (LobbyData.Instance != null && LobbyData.Instance.IsHost) Invoke(nameof(OnOpenSelectLevelClicked), 0.3f);
         }
 
         private void OnDisable()
         {
+            CancelInvoke(nameof(OnOpenSelectLevelClicked));
             if (view != null)
             {
                 if (view.Btn_Start != null) view.Btn_Start.onClick.RemoveListener(OnStartGameClicked);

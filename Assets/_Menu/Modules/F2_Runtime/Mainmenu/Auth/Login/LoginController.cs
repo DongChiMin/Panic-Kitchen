@@ -33,17 +33,28 @@ namespace PanicKitchen.Menu.Runtime
 
         private async void OnLoginClicked()
         {
-            string email = view.IF_Email.text;
+            string email = view.IF_Email.text.Trim();
             string password = view.IF_Password.text;
 
-            if (string.IsNullOrEmpty(email) || string.IsNullOrEmpty(password))
+            if (string.IsNullOrEmpty(email))
             {
-                view.TXT_Error.text = "Please enter email and password.";
+                AuthFeedback.ShowError("Please enter your email.");
+                return;
+            }
+
+            if (!AuthFeedback.IsValidEmail(email))
+            {
+                AuthFeedback.ShowError("That doesn't look like a valid email. Example: name@example.com");
+                return;
+            }
+
+            if (string.IsNullOrEmpty(password))
+            {
+                AuthFeedback.ShowError("Please enter your password.");
                 return;
             }
 
             view.BTN_Login.interactable = false;
-            view.TXT_Error.text = "Logging in...";
 
             try
             {
@@ -52,7 +63,7 @@ namespace PanicKitchen.Menu.Runtime
             }
             catch (System.Exception ex)
             {
-                view.TXT_Error.text = ex.Message;
+                AuthFeedback.ShowError(AuthFeedback.Friendly(ex));
             }
             finally
             {
@@ -63,24 +74,22 @@ namespace PanicKitchen.Menu.Runtime
         private async void OnGoogleLoginClicked()
         {
             view.BTN_GoogleLogin.interactable = false;
-            view.TXT_Error.text = "Waiting for Google login...";
 
             try
             {
                 string idToken = await GoogleOAuthPC.GetFirebaseIdTokenAsync();
                 if (string.IsNullOrEmpty(idToken))
                 {
-                    view.TXT_Error.text = "Google login failed or cancelled.";
+                    AuthFeedback.ShowError("Google sign-in was cancelled or didn't finish. Please try again.");
                     return;
                 }
 
-                view.TXT_Error.text = "Authenticating with server...";
                 var response = await AuthClient.GoogleLoginAsync(idToken);
                 HandleAuthResponse(response);
             }
             catch (System.Exception ex)
             {
-                view.TXT_Error.text = ex.Message;
+                AuthFeedback.ShowError(AuthFeedback.Friendly(ex));
             }
             finally
             {

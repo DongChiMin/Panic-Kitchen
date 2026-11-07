@@ -104,6 +104,11 @@ namespace PanicKitchen.Menu.Runtime
 
         private void OnLogoutClicked()
         {
+            DongChiMin.Shared.ConfirmData.Ask("LOG OUT", "Are you sure you want to log out?", LogoutConfirmed, "LOG OUT");
+        }
+
+        private void LogoutConfirmed()
+        {
             UserSession.ClearSession();
             accountPanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Close, onComplete: () =>
             {

@@ -16,9 +16,6 @@ namespace PanicKitchen.Menu.Presentation
         [SerializeField] private GameObject lockedOverlay;
         [SerializeField] private GameObject selectedFrame;
 
-        [SerializeField] private Sprite unearnedStarSprite;
-
-        private Sprite earnedSprite;
         private Action _onClicked;
 
         private void Awake()
@@ -96,11 +93,8 @@ namespace PanicKitchen.Menu.Presentation
                 {
                     starScores[i].text = hasLevel && unlocked ? scores[i].ToString() : string.Empty;
                     Transform fill = starScores[i].transform.parent.Find("StarClear");
-                    if (fill != null && fill.TryGetComponent(out Image fillImage))
-                    {
-                        if (earnedSprite == null) earnedSprite = fillImage.sprite;
-                        fillImage.sprite = i < earnedStars || unearnedStarSprite == null ? earnedSprite : unearnedStarSprite;
-                    }
+                    // Chưa đạt: ẩn phần sao vàng, chỉ còn bóng sao tối (StarOutline) như ô trống.
+                    if (fill != null) fill.gameObject.SetActive(i < earnedStars);
                 }
             }
 

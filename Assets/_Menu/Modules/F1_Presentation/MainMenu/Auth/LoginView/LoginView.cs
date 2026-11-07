@@ -10,7 +10,6 @@ namespace PanicKitchen.Menu.Presentation
         [Header("Input Fields")]
         [SerializeField] private TMP_InputField if_email;
         [SerializeField] private TMP_InputField if_password;
-        [SerializeField] private TMP_Text txt_error;
 
         [Header("Buttons")]
         [SerializeField] private Button btn_login;
@@ -20,7 +19,6 @@ namespace PanicKitchen.Menu.Presentation
 
         public TMP_InputField IF_Email => if_email;
         public TMP_InputField IF_Password => if_password;
-        public TMP_Text TXT_Error => txt_error;
         public Button BTN_Login => btn_login;
         public Button BTN_Back => btn_back;
         public Button BTN_GoToRegister => btn_goToRegister;

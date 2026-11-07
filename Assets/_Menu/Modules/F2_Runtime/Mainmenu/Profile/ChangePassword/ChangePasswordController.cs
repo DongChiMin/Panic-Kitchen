@@ -34,37 +34,40 @@ namespace PanicKitchen.Menu.Runtime
             string newPass = view.IF_NewPass.text;
             string confirm = view.IF_Comfirm.text;
 
-            if (newPass != confirm)
+            if (string.IsNullOrEmpty(oldPass))
             {
-                SetNotification("Passwords do not match", Color.red);
+                DongChiMin.Shared.ToastData.Error("Please enter your current password.");
                 return;
             }
 
-            if (newPass.Length < 6)
+            if (newPass.Length < AuthFeedback.MinPasswordLength)
             {
-                SetNotification("Password must be at least 6 characters", Color.red);
+                DongChiMin.Shared.ToastData.Error($"Your new password must be at least {AuthFeedback.MinPasswordLength} characters.");
+                return;
+            }
+
+            if (newPass == oldPass)
+            {
+                DongChiMin.Shared.ToastData.Error("Your new password must be different from the current one.");
+                return;
+            }
+
+            if (newPass != confirm)
+            {
+                DongChiMin.Shared.ToastData.Error("The new passwords don't match. Please check and try again.");
                 return;
             }
 
             bool success = await ProfileClient.ChangePasswordAsync(oldPass, newPass);
             if (success)
             {
-                SetNotification("Password changed successfully", Color.green);
+                DongChiMin.Shared.ToastData.Success("Password changed successfully");
                 view.ClearFields();
                 changePasswordPanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Close));
             }
             else
             {
-                SetNotification("Failed to change password", Color.red);
-            }
-        }
-
-        private void SetNotification(string msg, Color color)
-        {
-            if (view != null && view.TXT_Message != null)
-            {
-                view.TXT_Message.text = msg;
-                view.TXT_Message.color = color;
+                DongChiMin.Shared.ToastData.Error("Couldn't change your password. Check that your current password is correct.");
             }
         }
 

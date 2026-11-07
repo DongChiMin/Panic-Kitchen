@@ -24,7 +24,6 @@ namespace PanicKitchen.Menu.Runtime
                 if (view.BTN_Back != null) view.BTN_Back.onClick.AddListener(OnBackClicked);
 
                 view.SetInteractable(true);
-                view.SetStatus(string.Empty);
                 if (view.IF_Code != null) view.IF_Code.text = string.Empty;
             }
         }
@@ -50,34 +49,26 @@ namespace PanicKitchen.Menu.Runtime
             string code = view.IF_Code != null ? view.IF_Code.text : string.Empty;
             if (string.IsNullOrWhiteSpace(code))
             {
-                view.SetStatus("Vui lòng nhập mã phòng.", true);
+                DongChiMin.Shared.ToastData.Error("Please enter a room code.");
                 return;
             }
 
             code = code.Trim();
             if (code.Length != 6 && !code.Contains("."))
             {
-                view.SetStatus("Mã phòng không hợp lệ (gồm 6 chữ số).", true);
+                DongChiMin.Shared.ToastData.Error("That room code isn't valid. Room codes are 6 characters long.");
                 return;
             }
 
             view.SetInteractable(false);
-            view.SetStatus("Đang tìm và kết nối tới phòng...", false);
 
             await LobbyManager.JoinLobbyAsync(code, (success, error) =>
             {
                 if (view == null) return;
 
-                if (success)
-                {
-                    view.SetStatus("Kết nối thành công! Đang vào phòng...", false);
-                    view.SetInteractable(true);
-                }
-                else
-                {
-                    view.SetInteractable(true);
-                    view.SetStatus(error ?? "Không thể tham gia phòng.", true);
-                }
+                view.SetInteractable(true);
+                if (!success)
+                    DongChiMin.Shared.ToastData.Error(string.IsNullOrWhiteSpace(error) ? "Couldn't join that room. Check the code and try again." : error);
             });
         }
     }

@@ -149,8 +149,11 @@ namespace PanicKitchen.Menu.Runtime
 
         private void OnLogoutClicked()
         {
-            UserSession.ClearSession();
-            NavigateFromMenu(loginPanelEvent);
+            DongChiMin.Shared.ConfirmData.Ask("LOG OUT", "Are you sure you want to log out?", () =>
+            {
+                UserSession.ClearSession();
+                NavigateFromMenu(loginPanelEvent);
+            }, "LOG OUT");
         }
 
         private void NavigateFromMenu(MenuPanelEvent destination)
@@ -173,8 +176,16 @@ namespace PanicKitchen.Menu.Runtime
 
         private void OnExitClicked()
         {
-            Debug.Log("Exiting Game...");
+            DongChiMin.Shared.ConfirmData.Ask("QUIT GAME", "Are you sure you want to quit the game?", QuitGame, "QUIT");
+        }
+
+        private static void QuitGame()
+        {
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.isPlaying = false;
+#else
             Application.Quit();
+#endif
         }
     }
 }

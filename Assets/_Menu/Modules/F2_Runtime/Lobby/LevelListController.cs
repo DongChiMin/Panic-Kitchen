@@ -16,6 +16,7 @@ namespace PanicKitchen.Menu.Runtime
         [Header("Events")]
         [SerializeField] private MenuPanelEvent levelListPanelEvent;
 
+        private int _chapterIndex;
         private LevelSO _pendingLevel;
         private int _maxUnlockedOrder = 1;
 
@@ -41,6 +42,8 @@ namespace PanicKitchen.Menu.Runtime
         {
             if (view == null) return;
             view.CloseButton?.onClick.AddListener(Close);
+            view.PreviousChapterButton?.onClick.AddListener(PreviousChapter);
+            view.NextChapterButton?.onClick.AddListener(NextChapter);
             view.ConfirmButton?.onClick.AddListener(ConfirmSelection);
         }
 
@@ -48,6 +51,8 @@ namespace PanicKitchen.Menu.Runtime
         {
             if (view == null) return;
             view.CloseButton?.onClick.RemoveListener(Close);
+            view.PreviousChapterButton?.onClick.RemoveListener(PreviousChapter);
+            view.NextChapterButton?.onClick.RemoveListener(NextChapter);
             view.ConfirmButton?.onClick.RemoveListener(ConfirmSelection);
         }
 
@@ -65,6 +70,7 @@ namespace PanicKitchen.Menu.Runtime
             gameObject.SetActive(true);
             transform.SetAsLastSibling();
             _pendingLevel = lobbyController != null ? lobbyController.FindLevel(lobbyController.SelectedLevelName) : null;
+            _chapterIndex = FindSelectedChapter();
             Refresh();
             view.Show();
 
@@ -97,8 +103,33 @@ namespace PanicKitchen.Menu.Runtime
                 }
             }
 
+            _chapterIndex = Mathf.Clamp(_chapterIndex, 0, Mathf.Max(0, chapterCount - 1));
+            LevelChapter current = levelDatabase.GetChapter(_chapterIndex);
+            view.ShowChapter(_chapterIndex, chapterCount, current != null ? current.ChapterName : "NO CHAPTER");
             view.SetSelectedLevel(_pendingLevel);
         }
+
+        private int FindSelectedChapter()
+        {
+            if (_pendingLevel == null) return 0;
+            for (int c = 0; c < levelDatabase.ChapterCount; c++)
+            {
+                LevelChapter chapter = levelDatabase.GetChapter(c);
+                if (chapter == null) continue;
+                foreach (LevelSO level in chapter.Levels)
+                    if (level == _pendingLevel) return c;
+            }
+            return 0;
+        }
+
+        private void ChangeChapter(int delta)
+        {
+            _chapterIndex += delta;
+            Refresh();
+        }
+
+        private void PreviousChapter() => ChangeChapter(-1);
+        private void NextChapter() => ChangeChapter(1);
 
         private void SelectLevel(LevelSO level)
         {
