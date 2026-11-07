@@ -18,6 +18,7 @@ Toàn bộ kiến trúc dự án đã được tổng hợp trong [Docs/README.m
 - Script mới đặt vào module đúng khu (xem assembly graph Docs/01) — không để Assembly-CSharp phình to.
 - Sau khi tạo/sửa script C#: chờ Unity compile xong, check console error trước khi dùng class mới.
 - Path asset tính từ `Assets/`, dùng `/`.
+- **UI Unity**: hạn chế code cho thứ setup được trên scene/prefab; căn chỉnh UI bằng Layout Group / RectTransform, không bằng code runtime. Sau khi sửa prefab, gỡ override cũ trên scene instance.
 - Tài liệu Docs là bản đồ định vị nhanh; code là nguồn chân lý — nếu mâu thuẫn thì tin code và cập nhật Docs.
 - Git branch chính: `main`; commit tiếng Việt OK, giữ conventional prefix (`feat:`, `fix:`, `wip:`).
 

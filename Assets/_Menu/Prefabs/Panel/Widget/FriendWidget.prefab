@@ -90,6 +90,7 @@ GameObject:
   - component: {fileID: 8800000000000000004}
   - component: {fileID: 8800000000000000005}
   - component: {fileID: 8800000000000000006}
+  - component: {fileID: 1064623232154444712}
   m_Layer: 5
   m_Name: FriendWidget
   m_TagString: Untagged
@@ -139,9 +140,6 @@ MonoBehaviour:
   searchGroup: {fileID: 1826687915696367900}
   emptyState: {fileID: 6703953646856450673}
   emptyText: {fileID: 183301329968987159}
-  scrollOffsetMinWithSearch: {x: 14, y: 14}
-  scrollOffsetMaxWithSearch: {x: -14, y: -104}
-  scrollOffsetMaxWithoutSearch: {x: -14, y: -30}
 --- !u!114 &8800000000000000002
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -216,6 +214,32 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   view: {fileID: 8800000000000000001}
   itemPrefab: {fileID: 3391068079500177437, guid: 1a799e96429d57f49802f259aa6c73ac, type: 3}
+--- !u!114 &1064623232154444712
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1474467827166110863}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 59f8146938fff824cb5fd77236b75775, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  m_Padding:
+    m_Left: 14
+    m_Right: 14
+    m_Top: 30
+    m_Bottom: 14
+  m_ChildAlignment: 1
+  m_Spacing: 14
+  m_ChildForceExpandWidth: 1
+  m_ChildForceExpandHeight: 0
+  m_ChildControlWidth: 1
+  m_ChildControlHeight: 1
+  m_ChildScaleWidth: 0
+  m_ChildScaleHeight: 0
+  m_ReverseArrangement: 0
 --- !u!1 &1585606870397053790
 GameObject:
   m_ObjectHideFlags: 0
@@ -302,6 +326,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 5396225735070238407}
+  - component: {fileID: 1682044780912189297}
   m_Layer: 5
   m_Name: SearchGroup
   m_TagString: Untagged
@@ -330,6 +355,26 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: -30}
   m_SizeDelta: {x: -28, y: 60}
   m_Pivot: {x: 0.5, y: 1}
+--- !u!114 &1682044780912189297
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1826687915696367900}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 306cc8c2b49d7114eaa3623786fc2126, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  m_IgnoreLayout: 0
+  m_MinWidth: -1
+  m_MinHeight: 60
+  m_PreferredWidth: -1
+  m_PreferredHeight: 60
+  m_FlexibleWidth: -1
+  m_FlexibleHeight: 0
+  m_LayoutPriority: 1
 --- !u!1 &1871240195418316557
 GameObject:
   m_ObjectHideFlags: 0
@@ -977,6 +1022,7 @@ GameObject:
   - component: {fileID: 7378700271043017783}
   - component: {fileID: 8026896742699906224}
   - component: {fileID: 8118601266058900400}
+  - component: {fileID: 3235992422840575301}
   m_Layer: 0
   m_Name: ContentCard
   m_TagString: Untagged
@@ -1041,6 +1087,26 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &3235992422840575301
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5366408958147032159}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 306cc8c2b49d7114eaa3623786fc2126, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  m_IgnoreLayout: 1
+  m_MinWidth: -1
+  m_MinHeight: -1
+  m_PreferredWidth: -1
+  m_PreferredHeight: -1
+  m_FlexibleWidth: -1
+  m_FlexibleHeight: -1
+  m_LayoutPriority: 1
 --- !u!1 &5453134796472555188
 GameObject:
   m_ObjectHideFlags: 0
@@ -1209,6 +1275,7 @@ GameObject:
   - component: {fileID: 5667482747267580185}
   - component: {fileID: 7333389409952783267}
   - component: {fileID: 183301329968987159}
+  - component: {fileID: 3563996565703107382}
   m_Layer: 0
   m_Name: EmptyState
   m_TagString: Untagged
@@ -1334,6 +1401,26 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
+--- !u!114 &3563996565703107382
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6703953646856450673}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 306cc8c2b49d7114eaa3623786fc2126, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  m_IgnoreLayout: 1
+  m_MinWidth: -1
+  m_MinHeight: -1
+  m_PreferredWidth: -1
+  m_PreferredHeight: -1
+  m_FlexibleWidth: -1
+  m_FlexibleHeight: -1
+  m_LayoutPriority: 1
 --- !u!1 &7973350230716942175
 GameObject:
   m_ObjectHideFlags: 0
@@ -1346,6 +1433,7 @@ GameObject:
   - component: {fileID: 2285332152610822519}
   - component: {fileID: 3236125709046709850}
   - component: {fileID: 8568676119901936606}
+  - component: {fileID: 1656685196333636479}
   m_Layer: 5
   m_Name: Scroll View
   m_TagString: Untagged
@@ -1442,6 +1530,26 @@ MonoBehaviour:
   m_OnValueChanged:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &1656685196333636479
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7973350230716942175}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 306cc8c2b49d7114eaa3623786fc2126, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  m_IgnoreLayout: 0
+  m_MinWidth: -1
+  m_MinHeight: 100
+  m_PreferredWidth: -1
+  m_PreferredHeight: -1
+  m_FlexibleWidth: -1
+  m_FlexibleHeight: 1
+  m_LayoutPriority: 1
 --- !u!1 &9113301488602263084
 GameObject:
   m_ObjectHideFlags: 0

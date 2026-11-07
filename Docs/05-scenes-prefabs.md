@@ -156,3 +156,7 @@ Server instantiate layout khi vào Gameplay, nhưng **layout không chứa Netwo
 - AddFriend: `PlayerItem` có `Btn_AddFriend` (+) / `Pending` + `Btn_CancelRequest`. Relationship mới `RequestSent`; bị từ chối => server trả lại `Stranger` => hiện lại nút +. Profile người khác: nút đổi ADD FRIEND / CANCEL REQUEST / UNFRIEND.
 - Backend: thêm `DELETE /api/friend/request/{targetUserId}` và `Relationship = "RequestSent"` ở `/friend/search` + `/profile/{id}` — cần rebuild Docker server.
 - `FriendWidget.prefab`: thêm `ContentCard` (nền peach) bao cả `SearchGroup` và `Scroll View`; Request tab ẩn search qua `FriendWidgetView.SetSearchVisible`. Đã xóa override cũ của widget trong `FriendPanel.prefab` / scene.
+
+### Setting (3 tab: Audio / Graphics / Gameplay)
+- `SettingPanel` (view) + `SettingController` + `SettingManager` (Bootstrap). Audio: Master, Music, SFX, Mute all (`AudioManager.MasterGain` áp lên mọi nguồn). Graphics: FPS limit (30/60/120/Unlimited, ép VSync tắt), Fullscreen/Windowed, Resolution (`OptionSelectorView` = nút trái/phải + nhãn). Gameplay: Screen shake (`GameFeelEvents.ScreenShakeProvider`). Lưu PlayerPrefs khi bấm SAVE, Back = revert. Hit-stop chưa tồn tại trong game nên chưa có mục tương ứng.
+- Effect mới: `SlideEffect` (_Shared/.../UIEffect) trượt panel từ cạnh màn hình, dùng cho FriendPanel (từ phải).

@@ -14,15 +14,21 @@ namespace PanicKitchen.Menu.Core
         [Range(0f, 1f)]
         public float sfxVolume = 1f;
 
+        public bool muted;
+
         public AudioSettings Clone()
         {
             return new AudioSettings
             {
                 masterVolume = masterVolume,
                 musicVolume = musicVolume,
-                sfxVolume = sfxVolume
+                sfxVolume = sfxVolume,
+                muted = muted
             };
         }
+
+        /// <summary>Hệ số chung áp lên mọi nguồn âm: master × (tắt tiếng ? 0 : 1).</summary>
+        public float MasterGain => muted ? 0f : masterVolume;
     }
 
     public sealed class AudioManager : MonoBehaviour
@@ -30,6 +36,7 @@ namespace PanicKitchen.Menu.Core
         private const string MasterVolumeKey = "Audio.MasterVolume";
         private const string MusicVolumeKey = "Audio.MusicVolume";
         private const string SfxVolumeKey = "Audio.SFXVolume";
+        private const string MutedKey = "Audio.Muted";
 
         public static AudioManager Instance { get; private set; }
 
@@ -57,6 +64,21 @@ namespace PanicKitchen.Menu.Core
             ApplyCurrentSettings();
         }
 
+        public void SetMasterVolume(float value)
+        {
+            EnsureInitialized();
+            Current.masterVolume = Mathf.Clamp01(value);
+            ApplyCurrentSettings();
+            MasterVolumeChanged?.Invoke(Current.masterVolume);
+        }
+
+        public void SetMuted(bool muted)
+        {
+            EnsureInitialized();
+            Current.muted = muted;
+            ApplyCurrentSettings();
+        }
+
         public void SetMusicVolume(float value)
         {
             EnsureInitialized();
@@ -75,6 +97,8 @@ namespace PanicKitchen.Menu.Core
         public void SaveSettings()
         {
             EnsureInitialized();
+            PlayerPrefs.SetFloat(MasterVolumeKey, Current.masterVolume);
+            PlayerPrefs.SetInt(MutedKey, Current.muted ? 1 : 0);
             PlayerPrefs.SetFloat(
                 MusicVolumeKey,
                 Current.musicVolume
@@ -118,7 +142,9 @@ namespace PanicKitchen.Menu.Core
                 sfxVolume = PlayerPrefs.GetFloat(
                     SfxVolumeKey,
                     defaults.sfxVolume
-                )
+                ),
+
+                muted = PlayerPrefs.GetInt(MutedKey, 0) == 1
             };
 
             Sanitize(Current);
@@ -137,6 +163,7 @@ namespace PanicKitchen.Menu.Core
 
         private void Sanitize(AudioSettings settings)
         {
+            settings.masterVolume = Mathf.Clamp01(settings.masterVolume);
             settings.musicVolume = Mathf.Clamp01(
                 settings.musicVolume
             );
@@ -155,14 +182,14 @@ namespace PanicKitchen.Menu.Core
             if (musicSource == null)
                 return;
 
-            musicSource.volume = Current.musicVolume;
+            musicSource.volume = Current.musicVolume * Current.MasterGain;
         }
 
         private void ApplySfxVolume()
         {
             if (sfxSource == null)
                 return;
-            sfxSource.volume = Current.sfxVolume;
+            sfxSource.volume = Current.sfxVolume * Current.MasterGain;
         }
         public void PlayMusic(AudioClip clip, bool loop = true)
         {
@@ -218,7 +245,7 @@ namespace PanicKitchen.Menu.Core
             Instance = this;
 
             // SFX gameplay (PanicKitchen.Feel) dùng chung thanh âm lượng SFX của người chơi
-            PanicKitchen.Feel.GameFeelEvents.SfxVolumeProvider = () => Current != null ? Current.sfxVolume : 1f;
+            PanicKitchen.Feel.GameFeelEvents.SfxVolumeProvider = () => Current != null ? Current.sfxVolume * Current.MasterGain : 1f;
         }
 
         private void OnDestroy()

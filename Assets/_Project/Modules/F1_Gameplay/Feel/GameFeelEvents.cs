@@ -28,6 +28,9 @@ namespace PanicKitchen.Feel
         /// <summary>Âm lượng SFX hiện tại (master × sfx). Bên có AudioManager gán vào; mặc định 1.</summary>
         public static Func<float> SfxVolumeProvider;
 
+        /// <summary>Bật/tắt rung camera (Setting > Gameplay). Mặc định bật.</summary>
+        public static Func<bool> ScreenShakeProvider;
+
         public static void Raise(FeelEvent feelEvent, Vector3 position, int sourceId = 0)
         {
             Raised?.Invoke(feelEvent, position, sourceId);

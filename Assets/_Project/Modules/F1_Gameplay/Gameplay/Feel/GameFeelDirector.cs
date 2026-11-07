@@ -235,6 +235,7 @@ namespace PanicKitchen.Gameplay.Feel
 
         private void ShakeCamera(float strength)
         {
+            if (GameFeelEvents.ScreenShakeProvider != null && !GameFeelEvents.ScreenShakeProvider()) return;
             if (_camera == null) _camera = FindFirstObjectByType<Camera>();
             if (_camera == null) return;
 

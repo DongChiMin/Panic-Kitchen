@@ -212,7 +212,7 @@ GameObject:
   - component: {fileID: 3999217738010179641}
   - component: {fileID: 6724898358024941984}
   - component: {fileID: 3260264215968083029}
-  - component: {fileID: 7007941930577710536}
+  - component: {fileID: 6349839072583260495}
   m_Layer: 5
   m_Name: Panel
   m_TagString: Untagged
@@ -293,7 +293,7 @@ CanvasGroup:
   m_Interactable: 1
   m_BlocksRaycasts: 1
   m_IgnoreParentGroups: 0
---- !u!114 &7007941930577710536
+--- !u!114 &6349839072583260495
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -302,12 +302,12 @@ MonoBehaviour:
   m_GameObject: {fileID: 877109921249228447}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 112562013b67922429b41d58f4cf16f4, type: 3}
+  m_Script: {fileID: 11500000, guid: 0aab21b8db012854ea34dcfde6157241, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
   _duration: 0.3
-  _slideDistance: 50
-  _direction: 3
+  _direction: 1
+  _extraDistance: 0
   _showEase: 9
   _hideEase: 8
 --- !u!1 &969901194729146340
@@ -2227,7 +2227,7 @@ MonoBehaviour:
   _onPanelRegister: {fileID: 11400000, guid: 399282d05c2792749a0080f898c2d726, type: 2}
   _onPanelShow: {fileID: 11400000, guid: 54dcc05f91fc79b4aac8a3a94ae3ec69, type: 2}
   _onPanelHide: {fileID: 11400000, guid: 08e38603b944e3744bec00c6a096cf4d, type: 2}
-  _contentEffect: {fileID: 7007941930577710536}
+  _contentEffect: {fileID: 6349839072583260495}
   _backgroundCanvas: {fileID: 6078440269437168621}
   panelContent: {fileID: 877109921249228447}
   background: {fileID: 6647749765399947338}
