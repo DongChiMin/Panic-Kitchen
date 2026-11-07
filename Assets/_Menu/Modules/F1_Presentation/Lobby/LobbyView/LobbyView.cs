@@ -50,6 +50,8 @@ namespace PanicKitchen.Menu.Presentation
         [SerializeField] private LevelCardView selectedLevelCardPrefab;
 
         private LevelCardView _selectedLevelCard;
+        private bool _isHost = true;
+        private Color? _selectLabelColor;
 
         [Header("3D Character Spawn Points")]
         [SerializeField] private Transform[] spawnPoints = new Transform[4];
@@ -148,8 +150,8 @@ namespace PanicKitchen.Menu.Presentation
                 cardRect.anchorMin = new Vector2(0.5f, 0f);
                 cardRect.anchorMax = new Vector2(0.5f, 0f);
                 cardRect.pivot = new Vector2(0.5f, 1f);
-                cardRect.anchoredPosition = new Vector2(0f, -35f);
-                cardRect.localScale = new Vector3(1.5f, 1.5f, 1f);
+                cardRect.anchoredPosition = new Vector2(0f, -8f);
+                cardRect.sizeDelta = new Vector2(500f, 490f);
             }
         }
 
@@ -226,7 +228,7 @@ namespace PanicKitchen.Menu.Presentation
             }
             if (btnTmp != null && btnTmp != txt_LevelName)
             {
-                btnTmp.text = "SELECT LEVEL";
+                btnTmp.text = _isHost ? "SELECT LEVEL" : "Host is choosing the level...";
             }
 
             // Display map level badge/text in the top corner of the thumbnail with visible dark color
@@ -336,7 +338,7 @@ namespace PanicKitchen.Menu.Presentation
             if (slot == null) return;
 
             if (slot.frame != null)
-                slot.frame.SetPlayer(userId, playerName, avatarUrl, isOccupied, isLocalPlayer, isLocalHost, isHost);
+                slot.frame.SetPlayer(userId, playerName, avatarUrl, isOccupied, isLocalPlayer, isLocalHost, isHost, isReady);
 
             if (slot.playerInfo == null)
             {
@@ -418,11 +420,27 @@ namespace PanicKitchen.Menu.Presentation
                 }
             }
 
+            _isHost = isHost;
             if (btn_SelectLevel != null)
             {
                 btn_SelectLevel.interactable = isHost;
+                // Client: bỏ nền nút, chỉ còn dòng chữ giải thích host đang chọn level.
+                var bg = btn_SelectLevel.GetComponent<Image>();
+                if (bg != null) bg.enabled = isHost;
+                var label = SelectLabel();
+                if (label != null)
+                {
+                    if (_selectLabelColor == null) _selectLabelColor = label.color;
+                    label.text = isHost ? "SELECT LEVEL" : "Host is choosing the level...";
+                    label.color = isHost ? _selectLabelColor.Value : new Color(0.36f, 0.22f, 0.11f);
+                }
             }
+        }
 
+        private TMP_Text SelectLabel()
+        {
+            if (selectText != null) return selectText.GetComponentInChildren<TMP_Text>(true);
+            return null;
         }
     }
 }

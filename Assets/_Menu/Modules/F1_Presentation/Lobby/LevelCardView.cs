@@ -16,6 +16,9 @@ namespace PanicKitchen.Menu.Presentation
         [SerializeField] private GameObject lockedOverlay;
         [SerializeField] private GameObject selectedFrame;
 
+        [SerializeField] private Sprite unearnedStarSprite;
+
+        private Sprite earnedSprite;
         private Action _onClicked;
 
         private void Awake()
@@ -31,7 +34,7 @@ namespace PanicKitchen.Menu.Presentation
 
             foreach (Image image in images)
             {
-                if (thumbnail == null && image.name == "BG_Level") thumbnail = image;
+                if (thumbnail == null && (image.name == "Thumbnail" || image.name == "BG_Level")) thumbnail = image;
                 else if (selectedFrame == null && image.name == "SelectedFrame") selectedFrame = image.gameObject;
                 else if (lockedOverlay == null && image.name == "LockedOverlay") lockedOverlay = image.gameObject;
             }
@@ -54,7 +57,8 @@ namespace PanicKitchen.Menu.Presentation
 
         }
 
-        public void Bind(LevelSO level, bool unlocked, bool selected, Action onClicked)
+        // Chưa có dữ liệu tiến độ theo level nên earnedStars mặc định 0 => sao xám (chưa chơi).
+        public void Bind(LevelSO level, bool unlocked, bool selected, Action onClicked, int earnedStars = 0)
         {
             ResolveReferences();
             bool hasLevel = level != null;
@@ -91,6 +95,12 @@ namespace PanicKitchen.Menu.Presentation
                 if (starScores[i] != null)
                 {
                     starScores[i].text = hasLevel && unlocked ? scores[i].ToString() : string.Empty;
+                    Transform fill = starScores[i].transform.parent.Find("StarClear");
+                    if (fill != null && fill.TryGetComponent(out Image fillImage))
+                    {
+                        if (earnedSprite == null) earnedSprite = fillImage.sprite;
+                        fillImage.sprite = i < earnedStars || unearnedStarSprite == null ? earnedSprite : unearnedStarSprite;
+                    }
                 }
             }
 
@@ -113,9 +123,9 @@ namespace PanicKitchen.Menu.Presentation
             Bind(null, false, false, null);
         }
 
-        public void BindPreview(LevelSO level)
+        public void BindPreview(LevelSO level, int earnedStars = 0)
         {
-            Bind(level, true, false, null);
+            Bind(level, true, false, null, earnedStars);
             _onClicked = null;
             foreach (Button cardButton in GetComponentsInChildren<Button>(true))
             {

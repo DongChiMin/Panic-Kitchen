@@ -350,8 +350,7 @@ namespace PanicKitchen.Menu.Runtime
                     r.enabled = !isHeldItem;
                     if (r is SkinnedMeshRenderer smr)
                     {
-                        smr.updateWhenOffscreen = true;
-                        smr.localBounds = new Bounds(Vector3.zero, Vector3.one * 10f);
+                        smr.updateWhenOffscreen = true; // bounds thật theo pose, không ép 10x10x10 (làm lệch căn chân)
                     }
                     if (targetMat != null && !isHand)
                     {
@@ -386,11 +385,16 @@ namespace PanicKitchen.Menu.Runtime
                 return;
             }
 
-            Bounds bounds = renderers[0].bounds;
-            for (int i = 1; i < renderers.Length; i++)
+            // Chỉ tính renderer đang hiện: món cầm tay bị ẩn nằm thấp hơn chân sẽ làm nhân vật bị nâng lên.
+            bool found = false;
+            Bounds bounds = default;
+            foreach (var r in renderers)
             {
-                bounds.Encapsulate(renderers[i].bounds);
+                if (!r.enabled) continue;
+                if (!found) { bounds = r.bounds; found = true; }
+                else bounds.Encapsulate(r.bounds);
             }
+            if (!found) return;
 
             float correction = spawnPoint.position.y - bounds.min.y;
             Vector3 position = targetObj.transform.position;

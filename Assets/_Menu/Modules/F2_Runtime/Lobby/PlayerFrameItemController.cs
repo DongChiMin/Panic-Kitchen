@@ -21,7 +21,9 @@ namespace PanicKitchen.Menu.Runtime
         private void OnEnable()
         {
             if (view != null && view.PlayerButton != null)
-                view.PlayerButton.onClick.AddListener(OpenProfile);
+                view.PlayerButton.onClick.AddListener(OnAvatarClicked);
+            if (view != null && view.InfoButton != null)
+                view.InfoButton.onClick.AddListener(OpenProfile);
             if (view != null && view.KickButton != null)
                 view.KickButton.onClick.AddListener(KickRequest);
             if (view != null)
@@ -36,7 +38,9 @@ namespace PanicKitchen.Menu.Runtime
         {
             avatarRequest++;
             if (view != null && view.PlayerButton != null)
-                view.PlayerButton.onClick.RemoveListener(OpenProfile);
+                view.PlayerButton.onClick.RemoveListener(OnAvatarClicked);
+            if (view != null && view.InfoButton != null)
+                view.InfoButton.onClick.RemoveListener(OpenProfile);
             if (view != null && view.KickButton != null)
                 view.KickButton.onClick.RemoveListener(KickRequest);
             if (view != null)
@@ -57,13 +61,28 @@ namespace PanicKitchen.Menu.Runtime
             view?.SetAvatar(Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), new Vector2(0.5f, 0.5f)));
         }
 
+        // Host bấm người khác => menu Info/Kick; còn lại mở thẳng profile.
+        private void OnAvatarClicked()
+        {
+            if (view != null && view.CanKick) view.ToggleMenu();
+            else OpenProfile();
+        }
+
         private void OpenProfile()
         {
+            view?.CloseMenu();
             if (view == null || string.IsNullOrEmpty(view.UserId) || profilePanelEvent == null) return;
             profilePanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Open, targetUserId: view.UserId));
         }
 
-        private async void KickRequest()
+        private void KickRequest()
+        {
+            if (view == null || string.IsNullOrEmpty(view.UserId)) return;
+            view.CloseMenu();
+            DongChiMin.Shared.ConfirmData.Ask("KICK PLAYER", $"Kick {view.PlayerName} from the lobby?", KickConfirmed, "KICK");
+        }
+
+        private async void KickConfirmed()
         {
             if (view == null || string.IsNullOrEmpty(view.UserId)) return;
             if (LobbyData.Instance == null || !LobbyData.Instance.IsHost) return;

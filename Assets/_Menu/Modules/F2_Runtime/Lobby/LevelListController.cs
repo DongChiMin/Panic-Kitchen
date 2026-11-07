@@ -16,7 +16,6 @@ namespace PanicKitchen.Menu.Runtime
         [Header("Events")]
         [SerializeField] private MenuPanelEvent levelListPanelEvent;
 
-        private int _chapterIndex;
         private LevelSO _pendingLevel;
         private int _maxUnlockedOrder = 1;
 
@@ -42,8 +41,6 @@ namespace PanicKitchen.Menu.Runtime
         {
             if (view == null) return;
             view.CloseButton?.onClick.AddListener(Close);
-            view.PreviousChapterButton?.onClick.AddListener(PreviousChapter);
-            view.NextChapterButton?.onClick.AddListener(NextChapter);
             view.ConfirmButton?.onClick.AddListener(ConfirmSelection);
         }
 
@@ -51,8 +48,6 @@ namespace PanicKitchen.Menu.Runtime
         {
             if (view == null) return;
             view.CloseButton?.onClick.RemoveListener(Close);
-            view.PreviousChapterButton?.onClick.RemoveListener(PreviousChapter);
-            view.NextChapterButton?.onClick.RemoveListener(NextChapter);
             view.ConfirmButton?.onClick.RemoveListener(ConfirmSelection);
         }
 
@@ -69,7 +64,6 @@ namespace PanicKitchen.Menu.Runtime
 
             gameObject.SetActive(true);
             transform.SetAsLastSibling();
-            _chapterIndex = FindSelectedChapter();
             _pendingLevel = lobbyController != null ? lobbyController.FindLevel(lobbyController.SelectedLevelName) : null;
             Refresh();
             view.Show();
@@ -82,44 +76,25 @@ namespace PanicKitchen.Menu.Runtime
             }
         }
 
-        private int FindSelectedChapter()
-        {
-            if (lobbyController == null || string.IsNullOrEmpty(lobbyController.SelectedLevelName)) return 0;
-            LevelSO selected = levelDatabase.FindLevel(lobbyController.SelectedLevelName);
-
-            for (int chapterIndex = 0; chapterIndex < levelDatabase.ChapterCount; chapterIndex++)
-            {
-                LevelChapter chapter = levelDatabase.GetChapter(chapterIndex);
-                if (chapter == null) continue;
-                foreach (LevelSO level in chapter.Levels)
-                {
-                    if (level == selected) return chapterIndex;
-                }
-            }
-            return 0;
-        }
-
         private void Refresh()
         {
-            LevelChapter chapter = levelDatabase.GetChapter(_chapterIndex);
-            view.SetChapter(chapter != null ? chapter.ChapterName : "NO CHAPTER", _chapterIndex, levelDatabase.ChapterCount);
-
-            var visible = VisibleLevels(chapter);
-            LevelCardView[] cards = view.LevelCards;
-            for (int i = 0; i < cards.Length; i++)
+            int chapterCount = levelDatabase.ChapterCount;
+            var sections = view.EnsureSections(chapterCount);
+            for (int c = 0; c < chapterCount; c++)
             {
-                if (cards[i] == null) continue;
-                LevelSO level = i < visible.Count ? visible[i] : null;
-                if (level == null)
-                {
-                    cards[i].Clear();
-                    continue;
-                }
+                LevelChapter chapter = levelDatabase.GetChapter(c);
+                LevelChapterView section = sections[c];
+                section.SetTitle(chapter != null ? chapter.ChapterName : "NO CHAPTER");
 
-                LevelSO capturedLevel = level;
-                bool unlocked = Mathf.Max(1, level.unlockOrder) <= _maxUnlockedOrder;
-                cards[i].Bind(level, unlocked, unlocked && level == _pendingLevel,
-                    () => SelectLevel(capturedLevel));
+                var visible = VisibleLevels(chapter);
+                section.SetComingSoon(visible.Count == 0);
+                var cards = section.EnsureCards(view.CardPrefab, visible.Count);
+                for (int i = 0; i < visible.Count && i < cards.Count; i++)
+                {
+                    LevelSO level = visible[i];
+                    bool unlocked = Mathf.Max(1, level.unlockOrder) <= _maxUnlockedOrder;
+                    cards[i].Bind(level, unlocked, unlocked && level == _pendingLevel, () => SelectLevel(level));
+                }
             }
 
             view.SetSelectedLevel(_pendingLevel);
@@ -128,22 +103,6 @@ namespace PanicKitchen.Menu.Runtime
         private void SelectLevel(LevelSO level)
         {
             _pendingLevel = level;
-            Refresh();
-        }
-
-        private void PreviousChapter()
-        {
-            if (_chapterIndex <= 0) return;
-            _chapterIndex--;
-            _pendingLevel = FirstLevelInCurrentChapter();
-            Refresh();
-        }
-
-        private void NextChapter()
-        {
-            if (_chapterIndex + 1 >= levelDatabase.ChapterCount) return;
-            _chapterIndex++;
-            _pendingLevel = FirstLevelInCurrentChapter();
             Refresh();
         }
 
@@ -157,17 +116,6 @@ namespace PanicKitchen.Menu.Runtime
                 if (level != null && (showDebug || !level.isDebug)) result.Add(level);
             }
             return result;
-        }
-
-        private LevelSO FirstLevelInCurrentChapter()
-        {
-            LevelChapter chapter = levelDatabase.GetChapter(_chapterIndex);
-            if (chapter == null) return null;
-            foreach (LevelSO level in VisibleLevels(chapter))
-            {
-                if (level != null) return level;
-            }
-            return null;
         }
 
         private async void ConfirmSelection()
