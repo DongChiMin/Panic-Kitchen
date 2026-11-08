@@ -303,18 +303,20 @@ namespace PanicKitchen.Menu.Core
         {
             if (playerObject == null) return;
 
-            playerObject.transform.SetPositionAndRotation(
-                FindClearGameplaySpawn(PreferredGameplayPosition(slotIndex)), Quaternion.identity);
+            Vector3 spawn = FindClearGameplaySpawn(PreferredGameplayPosition(slotIndex));
+            // Player là owner-authority: phải nhờ owner tự dịch chuyển, server đặt transform thì bị owner ghi đè lại.
+            if (playerObject.TryGetComponent<PlayerInputNetworkAdapter>(out var adapter)) adapter.Server_Teleport(spawn, Quaternion.identity);
+            else playerObject.transform.SetPositionAndRotation(spawn, Quaternion.identity);
 
             if (playerObject.TryGetComponent<Rigidbody>(out var body))
             {
                 body.linearVelocity = Vector3.zero;
                 body.angularVelocity = Vector3.zero;
-                body.isKinematic = false;
+                body.isKinematic = !playerObject.IsOwner; // bản sao của client khác do NetworkTransform điều khiển
                 body.useGravity = true;
             }
 
-            if (playerObject.TryGetComponent<PlayerMover>(out var mover)) mover.enabled = true;
+            if (playerObject.TryGetComponent<PlayerMover>(out var mover)) mover.enabled = playerObject.IsOwner;
         }
 
         /// <summary>

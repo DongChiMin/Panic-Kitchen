@@ -32,6 +32,7 @@ namespace PanicKitchen.Network.Gameplay
         private bool _isThrowing;
 
         private Vector3 currentMoveDirection;
+        private Vector3 _lastSentMoveDir;
         private IInteractable _currentInteractable;
 
         public int CharacterIndex => _characterIndex.Value;
@@ -86,7 +87,9 @@ namespace PanicKitchen.Network.Gameplay
                 "Gameplay",
                 System.StringComparison.OrdinalIgnoreCase);
             _playerSkin.SetVisible(isGameplayScene);
-            playerMover.enabled = isGameplayScene;
+            // Owner-authority: chỉ máy sở hữu mô phỏng di chuyển (không chờ server); các bản sao chỉ nhận vị trí qua NetworkTransform.
+            playerMover.enabled = isGameplayScene && IsOwner;
+            if (TryGetComponent(out Rigidbody body)) body.isKinematic = !IsOwner;
 
             // Chỉ server chạy đoạn lệnh này
             if (IsServer)
@@ -106,16 +109,14 @@ namespace PanicKitchen.Network.Gameplay
             }
         }
 
+        // Cùng bảng màu theo slot như vòng chân ở lobby. Slot = vị trí trong snapshot (thứ tự lobby), không phải clientId.
         private static Color GetPlayerIndicatorColor(ulong clientId)
         {
-            switch (clientId % 4)
-            {
-                case 0: return new Color(0.1f, 0.35f, 1f);
-                case 1: return Color.yellow;
-                case 2: return Color.red;
-                case 3: return new Color(0.15f, 0.8f, 0.2f);
-                default: return Color.white;
-            }
+            var players = DongChiMin.Shared.GameplaySessionData.Snapshot?.Players;
+            if (players != null)
+                for (int slot = 0; slot < players.Length; slot++)
+                    if (players[slot].ClientId == clientId) return DongChiMin.Shared.LobbySlotColors.Get(slot);
+            return DongChiMin.Shared.LobbySlotColors.Get((int)(clientId % 4));
         }
 
         public override void OnNetworkDespawn()
@@ -147,16 +148,21 @@ namespace PanicKitchen.Network.Gameplay
                 Vector2 moveInput = inputHandler.MovementInput;
                 Vector3 moveDir = new Vector3(moveInput.x, 0f, moveInput.y).normalized;
 
-                SubmitMovementServerRpc(moveDir);
+                playerMover.SetMoveDirection(moveDir); // owner tự di chuyển ngay, không chờ server
+                // Server chỉ cần biết khi hướng đổi (dừng interact, đồng bộ animation cho máy khác).
+                if ((moveDir - _lastSentMoveDir).sqrMagnitude > 0.0001f)
+                {
+                    _lastSentMoveDir = moveDir;
+                    SubmitMovementServerRpc(moveDir);
+                }
                 // Update the owning player's animation immediately; the NetworkVariable
                 // continues to synchronize the same state to other clients.
                 _playerSkin.SetMovementSpeed(moveInput.magnitude);
             }
 
-            // 2. Phía Server: Gọi PlayerMover thực thi di chuyển
+            // 2. Phía Server: không mô phỏng di chuyển nữa, chỉ phát lại trạng thái cho animation
             if (IsServer)
             {
-                playerMover.SetMoveDirection(currentMoveDirection);
                 _movementSpeed.Value = Mathf.Clamp01(currentMoveDirection.magnitude);
                 _isDashing.Value = playerMover.IsDashing;
 
@@ -184,7 +190,8 @@ namespace PanicKitchen.Network.Gameplay
         #region RPCs - Dash & Throw
         private void HandleDashInput()
         {
-            RequestDashServerRpc();
+            // Owner dash tại chỗ; cooldown/hướng do PlayerMover local quyết định.
+            if (playerMover.TryStartDash()) RequestDashServerRpc();
         }
 
         private void HandleThrowInput()
@@ -195,10 +202,38 @@ namespace PanicKitchen.Network.Gameplay
         [ServerRpc]
         private void RequestDashServerRpc()
         {
-            if (playerMover.TryStartDash())
+            // Host-owner đã tự bắt đầu dash ở HandleDashInput; bản sao của client khác chỉ ghi trạng thái để phát _isDashing.
+            if (!IsOwner) playerMover.TryStartDash();
+            Server_TryStopInteract();
+        }
+
+        /// <summary>Server đặt lại vị trí player. Owner-authority nên phải báo cho owner tự dịch chuyển.</summary>
+        public void Server_Teleport(Vector3 position, Quaternion rotation)
+        {
+            transform.SetPositionAndRotation(position, rotation);
+            if (IsOwner) TeleportLocal(position, rotation);
+            else TeleportOwnerClientRpc(position, rotation, new ClientRpcParams
             {
-                Server_TryStopInteract();
+                Send = new ClientRpcSendParams { TargetClientIds = new[] { OwnerClientId } }
+            });
+        }
+
+        [ClientRpc]
+        private void TeleportOwnerClientRpc(Vector3 position, Quaternion rotation, ClientRpcParams rpcParams = default)
+        {
+            if (IsOwner) TeleportLocal(position, rotation);
+        }
+
+        private void TeleportLocal(Vector3 position, Quaternion rotation)
+        {
+            transform.SetPositionAndRotation(position, rotation);
+            if (TryGetComponent(out Rigidbody body))
+            {
+                body.linearVelocity = Vector3.zero;
+                body.angularVelocity = Vector3.zero;
             }
+            if (TryGetComponent(out Unity.Netcode.Components.NetworkTransform networkTransform))
+                networkTransform.Teleport(position, rotation, transform.localScale);
         }
 
         [ServerRpc]
