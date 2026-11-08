@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using DG.Tweening;
 using PanicKitchen.Item;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -23,6 +24,8 @@ namespace PanicKitchen.Gameplay.UI
         [SerializeField] private Image _dishImage;
         [SerializeField] private RectTransform _cookGuideContainer;
         [SerializeField] private Slider _timerSlider; // Optional: hiển thị thời gian còn lại (1 → 0)
+        [Tooltip("Giá tiền của món (DishSO.BaseScore).")]
+        [SerializeField] private TMP_Text _priceText;
 
         [Header("Feedback")]
         [SerializeField] private Color _fillFull = new Color(0.45f, 0.85f, 0.3f);
@@ -93,6 +96,7 @@ namespace PanicKitchen.Gameplay.UI
         {
             _dishSO = dishSO;
             _dishImage.sprite = dishSO.DishIcon;
+            if (_priceText != null) _priceText.text = dishSO.BaseScore.ToString(); // icon coin nằm cạnh text trong prefab
 
             _timeLimit = dishSO.OrderTimeLimit;
             _remainingTime = _timeLimit;

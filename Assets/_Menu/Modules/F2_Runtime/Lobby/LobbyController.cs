@@ -19,7 +19,7 @@ namespace PanicKitchen.Menu.Runtime
         [SerializeField] private CharacterDatabaseSO characterDatabase;
         [SerializeField] private LevelDatabaseSO levelDatabase;
 
-        private string _selectedMap = "Level 1";
+        private string _selectedMap = string.Empty; // chưa chọn level thì để trống, host phải chọn trước khi Start
         private bool _isLocalReady = false;
         private Coroutine _heartbeatCoroutine;
         private CharacterSelectView _cachedCharacterSelectView;
@@ -201,7 +201,7 @@ namespace PanicKitchen.Menu.Runtime
             string code = LobbyData.Instance != null ? LobbyData.Instance.LobbyCode : string.Empty;
             _selectedMap = LobbyData.Instance != null && !string.IsNullOrEmpty(LobbyData.Instance.SelectedMap)
                 ? LobbyData.Instance.SelectedMap
-                : "Level 1";
+                : string.Empty;
 
             if (view != null)
             {

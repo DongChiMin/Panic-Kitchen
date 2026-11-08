@@ -470,8 +470,8 @@ namespace PanicKitchen.Menu.Runtime
             }
             indicatorObject.SetActive(true);
 
-            ring.startColor = LobbySlotColors.Get(slotIndex);
-            ring.endColor = LobbySlotColors.Get(slotIndex);
+            ring.startColor = DongChiMin.Shared.LobbySlotColors.Get(slotIndex);
+            ring.endColor = DongChiMin.Shared.LobbySlotColors.Get(slotIndex);
         }
 
         private static Material GetIndicatorMaterial()

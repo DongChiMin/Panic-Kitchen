@@ -117,6 +117,14 @@ namespace PanicKitchen.Menu.Presentation
             Bind(null, false, false, null);
         }
 
+        /// <summary>Thẻ trống kèm dòng chữ (vd "NO LEVEL SELECTED"): không thumbnail, không điểm sao, không icon khóa.</summary>
+        public void ShowEmpty(string label)
+        {
+            Bind(null, false, false, null);
+            if (levelName != null) levelName.text = label;
+            if (lockedOverlay != null) lockedOverlay.SetActive(false);
+        }
+
         public void BindPreview(LevelSO level, int earnedStars = 0)
         {
             Bind(level, true, false, null, earnedStars);

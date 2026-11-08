@@ -319,7 +319,7 @@ namespace PanicKitchen.Network.Gameplay.EditorTools
 
                     var go = new GameObject($"{stationName}_{r}_{c}");
                     go.transform.SetParent(root.transform, false);
-                    go.transform.position = new Vector3((colF - (cols - 1) * 0.5f) * Cell, 0.5f, WallRowZ - r * Cell);
+                    go.transform.position = new Vector3((colF - (cols - 1) * 0.5f) * Cell, 0f, WallRowZ - r * Cell); // gốc Station nằm ở sàn (visual KayKit cao 0.6 tính từ gốc)
                     go.transform.rotation = Quaternion.Euler(0f, FacingYaw(ch, r, c, rows, cols), 0f);
 
                     var anchor = go.AddComponent<LevelAnchor>();

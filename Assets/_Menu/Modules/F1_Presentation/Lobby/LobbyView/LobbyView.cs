@@ -208,7 +208,7 @@ namespace PanicKitchen.Menu.Presentation
         public void SetLevelName(string levelName)
         {
             bool hasLevel = !string.IsNullOrEmpty(levelName);
-            string displayLevel = hasLevel ? (levelName.StartsWith("Level ") ? levelName : $"Level {levelName}") : "Level 1";
+            string displayLevel = hasLevel ? (levelName.StartsWith("Level ") ? levelName : $"Level {levelName}") : string.Empty;
 
             if (lv_View != null) lv_View.SetActive(true);
             if (selectText != null) selectText.SetActive(true);
@@ -244,6 +244,13 @@ namespace PanicKitchen.Menu.Presentation
                 rt.anchoredPosition = new Vector2(-190f, -15f);
                 rt.sizeDelta = new Vector2(200f, 45f);
                 txt_LevelName.alignment = TextAlignmentOptions.TopLeft;
+            }
+
+            // Chưa chọn level: để trống phần thông tin, chỉ hiện chữ nhắc.
+            if (!hasLevel)
+            {
+                EnsureSelectedLevelCard();
+                if (_selectedLevelCard != null) _selectedLevelCard.ShowEmpty("NO LEVEL SELECTED");
             }
         }
 

@@ -113,7 +113,8 @@ namespace PanicKitchen.Player
                         }
                         _characterVisuals[i].transform.localPosition = Vector3.zero;
                         SetWorldHeight(_characterVisuals[i].transform, _characterDisplayHeight);
-                        AlignVisualFeet(_characterVisuals[i]);
+                        // Không căn chân theo bounds nữa: bounds gồm cả mesh dụng cụ ẩn (m_Plate_wash thấp -0.59) làm nhân vật bị nâng ~0.6.
+                        // Chân model nằm sẵn ở gốc visual nên localPosition = 0 là chạm sàn.
                         ApplyAnimationState();
                     }
                 }
@@ -319,28 +320,6 @@ namespace PanicKitchen.Player
             }
         }
 
-        private void AlignVisualFeet(GameObject visual)
-        {
-            var renderers = visual.GetComponentsInChildren<Renderer>(true);
-            if (renderers.Length == 0)
-            {
-                return;
-            }
-
-            Bounds bounds = renderers[0].bounds;
-            for (int i = 1; i < renderers.Length; i++)
-            {
-                bounds.Encapsulate(renderers[i].bounds);
-            }
-
-            float correction = transform.position.y - bounds.min.y;
-            Vector3 position = visual.transform.position;
-            visual.transform.position = new Vector3(
-                transform.position.x,
-                position.y + correction,
-                transform.position.z);
-        }
-
         private void SetWorldHeight(Transform target, float worldHeight)
         {
             var renderers = target.GetComponentsInChildren<Renderer>(true);
@@ -372,11 +351,11 @@ namespace PanicKitchen.Player
                 createdLine.loop = true;
                 createdLine.useWorldSpace = false;
                 createdLine.positionCount = 32;
-                createdLine.widthMultiplier = 0.025f;
+                createdLine.widthMultiplier = 0.05f; // khớp vòng chân ở lobby
                 createdLine.material = new Material(Shader.Find("Sprites/Default"));
             }
 
-            _indicator.transform.localPosition = new Vector3(0f, 0.01f, 0f);
+            _indicator.transform.localPosition = new Vector3(0f, 0.03f, 0f);
             _indicator.transform.localRotation = Quaternion.identity;
             var line = _indicator.GetComponent<LineRenderer>();
             if (line == null)
@@ -389,7 +368,7 @@ namespace PanicKitchen.Player
             for (int i = 0; i < line.positionCount; i++)
             {
                 float angle = i * Mathf.PI * 2f / line.positionCount;
-                line.SetPosition(i, new Vector3(Mathf.Cos(angle) * radius, 0f, Mathf.Sin(angle) * radius));
+                line.SetPosition(i, new Vector3(Mathf.Cos(angle) * radius, 0.02f, Mathf.Sin(angle) * radius));
             }
             line.startColor = color;
             line.endColor = color;

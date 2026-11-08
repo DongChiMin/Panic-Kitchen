@@ -17,6 +17,8 @@ namespace PanicKitchen.UI
         [SerializeField] private TextMeshProUGUI _textCountdown;
         [SerializeField] private GameObject _levelIntroRoot;
         [SerializeField] private Button _btnReady;
+        [Tooltip("Dòng trạng thái: đang chờ người chơi / chờ host / đã đủ người.")]
+        [SerializeField] private TextMeshProUGUI _textStatus;
 
         [Header("Player Ready Item")]
         [SerializeField] private PlayerReadyItem _playerReadyItemPrefab;
@@ -46,6 +48,11 @@ namespace PanicKitchen.UI
         public void ToggleReadyButton(bool isActive)
         {
             _btnReady.gameObject.SetActive(isActive);
+        }
+
+        public void SetStatus(string text)
+        {
+            if (_textStatus != null) _textStatus.text = text;
         }
 
         public void RefreshPlayerList(IReadOnlyList<ulong> clientIds)

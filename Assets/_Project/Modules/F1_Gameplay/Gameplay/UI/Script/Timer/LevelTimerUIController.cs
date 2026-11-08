@@ -61,6 +61,14 @@ namespace PanicKitchen.Gameplay.UI
             _gameResumeEvent.Unregister(HandleGameResume);
         }
 
+        // Đồng hồ chỉ được arm sau countdown, nên ngay khi vào scene phải tự đặt HUD về thời gian đầy của level
+        // (không thì hiện giá trị mặc định lưu trong scene: 09:00 / 50%).
+        private void Start()
+        {
+            var level = GameplayLevelSelection.Resolve(_levelData);
+            if (level != null && level.levelDuration > 0f) _view.Initialize(level.levelDuration);
+        }
+
         private void HandleStartLevelTimer()
         {
             InitializeTimer();

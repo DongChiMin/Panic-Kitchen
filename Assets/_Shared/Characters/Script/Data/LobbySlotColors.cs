@@ -1,8 +1,8 @@
 using UnityEngine;
 
-namespace PanicKitchen.Menu.Presentation
+namespace DongChiMin.Shared
 {
-    /// <summary>Màu nhận diện từng slot người chơi — dùng chung cho vòng chân nhân vật 3D và viền PlayerFrame.</summary>
+    /// <summary>Màu nhận diện từng slot người chơi — dùng chung cho vòng chân nhân vật (lobby + gameplay) và viền PlayerFrame.</summary>
     public static class LobbySlotColors
     {
         private static readonly Color[] Colors =
