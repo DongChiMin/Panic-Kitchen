@@ -79,6 +79,10 @@ namespace PanicKitchen.Network.Gameplay
         private void BroadcastResultClientRpc(LevelSummaryResult result)
         {
             _onSummaryReady.Raise(result);
+            // Mỗi máy tự báo kết quả của mình cho lớp menu/backend (assembly gameplay không gọi được API trực tiếp).
+            OnSummaryReceived?.Invoke(result);
         }
+
+        public static event System.Action<LevelSummaryResult> OnSummaryReceived;
     }
 }

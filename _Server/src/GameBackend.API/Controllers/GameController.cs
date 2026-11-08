@@ -37,6 +37,14 @@ public class GameController : ControllerBase
         public int StarCollected { get; set; }
 
         public int PlayTime { get; set; }
+
+        // Thứ tự mở khoá của màn (LevelSO.unlockOrder). Client gửi lên vì bảng Stages không có thứ tự toàn cục.
+        public int StageOrder { get; set; }
+
+        // Chỉ dùng khi Stage chưa tồn tại trong DB (tự tạo từ dữ liệu LevelSO).
+        public int Star1Req { get; set; }
+        public int Star2Req { get; set; }
+        public int Star3Req { get; set; }
     }
 
     /// <summary>
@@ -65,9 +73,38 @@ public class GameController : ControllerBase
         var user = await _context.Users.FindAsync(request.UserId);
         if (user == null) return NotFound(new { message = "User not found." });
 
+        if (request.Score < 0 || request.PlayTime < 0 || request.StageOrder < 0)
+            return BadRequest(new { message = "Score, PlayTime and StageOrder must not be negative." });
+
+        // Stage không được seed sẵn trong repo → tự tạo từ dữ liệu client để lưu kết quả không bị 404.
         var stageExists = await _context.Stages.AnyAsync(s => s.Id == request.StageId);
         if (!stageExists)
-            return NotFound(new { message = $"Stage '{request.StageId}' not found." });
+        {
+            _context.Stages.Add(new Stage
+            {
+                Id          = request.StageId,
+                Level       = 1,
+                StageNumber = request.StageOrder,
+                Time        = request.PlayTime,
+                Star1Req    = request.Star1Req,
+                Star2Req    = request.Star2Req,
+                Star3Req    = request.Star3Req,
+            });
+        }
+
+        // TotalStars = tổng sao tốt nhất của từng stage (gồm cả lượt này).
+        var bestPerStage = await _context.UserProgresses
+            .Where(p => p.UserId == request.UserId)
+            .GroupBy(p => p.StageId)
+            .Select(g => new { StageId = g.Key, Best = g.Max(p => p.StarCollected) })
+            .ToListAsync();
+        var previousBest = bestPerStage.FirstOrDefault(b => b.StageId == request.StageId)?.Best ?? 0;
+        user.TotalStars = bestPerStage.Where(b => b.StageId != request.StageId).Sum(b => b.Best)
+                          + Math.Max(previousBest, request.StarCollected);
+
+        // Qua màn (>= 1 sao) thì mở màn kế tiếp.
+        if (request.StarCollected >= 1 && request.StageOrder > 0)
+            user.MaxStage = Math.Max(user.MaxStage, request.StageOrder + 1);
 
         // Lưu bản ghi lịch sử (mỗi lượt chơi = 1 dòng)
         var progress = new UserProgress
@@ -91,6 +128,8 @@ public class GameController : ControllerBase
             message      = "Game result saved.",
             progressId   = progress.Id,
             totalPlayed  = user.TotalPlayed,
+            totalStars   = user.TotalStars,
+            maxStage     = user.MaxStage,
         });
     }
 
