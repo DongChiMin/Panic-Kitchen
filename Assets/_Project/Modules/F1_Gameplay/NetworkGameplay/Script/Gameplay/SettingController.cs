@@ -22,6 +22,29 @@ namespace PanicKitchen.Network.Gameplay
             _settingPanelRequestCloseEvent.Register(RequestCloseServerRpc);
 
             _isSettingPanelOpen.OnValueChanged += HandleIsSettingPanelOpenChanged;
+
+            if (IsServer) NetworkManager.OnClientDisconnectCallback += HandleClientDisconnected;
+        }
+
+        // Người rời game: báo toast cho những người còn lại và nhả pause (nếu họ đang là người mở panel thì cả phòng sẽ kẹt pause).
+        private void HandleClientDisconnected(ulong clientId)
+        {
+            if (clientId == NetworkManager.ServerClientId || !IsSpawned || NetworkManager.ShutdownInProgress) return; // host đóng phòng: client tự nhận ServerNotification
+
+            _isSettingPanelOpen.Value = false;
+
+            string playerName = DongChiMin.Shared.GameplaySessionData.Snapshot != null &&
+                                DongChiMin.Shared.GameplaySessionData.Snapshot.TryGetPlayer(clientId, out var player) &&
+                                !string.IsNullOrEmpty(player.PlayerName)
+                ? player.PlayerName
+                : "A player";
+            PlayerLeftClientRpc(playerName);
+        }
+
+        [ClientRpc]
+        private void PlayerLeftClientRpc(string playerName)
+        {
+            DongChiMin.Shared.ToastData.Show($"{playerName} left the game");
         }
 
         public override void OnNetworkDespawn()
@@ -32,6 +55,8 @@ namespace PanicKitchen.Network.Gameplay
             _settingPanelRequestCloseEvent.Unregister(RequestCloseServerRpc);
 
             _isSettingPanelOpen.OnValueChanged -= HandleIsSettingPanelOpenChanged;
+
+            if (IsServer && NetworkManager != null) NetworkManager.OnClientDisconnectCallback -= HandleClientDisconnected;
         }
 
         [ServerRpc (RequireOwnership = false)]

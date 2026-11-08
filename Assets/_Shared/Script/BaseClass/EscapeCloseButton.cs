@@ -26,6 +26,14 @@ namespace DongChiMin.Shared
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatic() { Active.Clear(); _sequence = 0; _handledFrame = -1; _lastHandledTime = -10f; }
 
+        /// <summary>Có popup nào đang hiện với priority cao hơn <paramref name="priority"/> không (để Esc không đóng nhầm lớp dưới).</summary>
+        public static bool HasUsableAbove(int priority)
+        {
+            foreach (var candidate in Active)
+                if (candidate.priority > priority && candidate.IsUsable()) return true;
+            return false;
+        }
+
         private void Awake() => _button = GetComponent<Button>();
 
         private void OnEnable() { _shownOrder = ++_sequence; Active.Add(this); }

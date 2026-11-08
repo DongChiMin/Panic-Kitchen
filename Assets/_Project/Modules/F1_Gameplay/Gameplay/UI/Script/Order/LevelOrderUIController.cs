@@ -14,20 +14,31 @@ namespace PanicKitchen.Gameplay.UI
         [SerializeField] private LevelOrderUIView _view;
         private List<OrderItem> _activeOrderItems = new List<OrderItem>();
 
-        void OnEnable()
-        {
-            OrderManager.Instance.OnOrderSpawned += HandleOrderSpawned;
-            OrderManager.Instance.OnCorrectOrderDelivered += HandleCorrectOrderDelivered;
-            OrderManager.Instance.OnWrongOrderDelivered += HandleWrongOrderDelivered;
-            OrderManager.Instance.OnOrderExpired += HandleOrderExpired;
-        }
+        private OrderManager _subscribed;
+
+        void OnEnable() => TrySubscribe();
+
+        // OrderManager có thể chưa có Instance lúc OnEnable (thứ tự Awake không cố định) → thử lại ở Start.
+        void Start() => TrySubscribe();
 
         void OnDisable()
         {
-            OrderManager.Instance.OnOrderSpawned -= HandleOrderSpawned;
-            OrderManager.Instance.OnCorrectOrderDelivered -= HandleCorrectOrderDelivered;
-            OrderManager.Instance.OnWrongOrderDelivered -= HandleWrongOrderDelivered;
-            OrderManager.Instance.OnOrderExpired -= HandleOrderExpired;
+            if (_subscribed == null) return;
+            _subscribed.OnOrderSpawned -= HandleOrderSpawned;
+            _subscribed.OnCorrectOrderDelivered -= HandleCorrectOrderDelivered;
+            _subscribed.OnWrongOrderDelivered -= HandleWrongOrderDelivered;
+            _subscribed.OnOrderExpired -= HandleOrderExpired;
+            _subscribed = null;
+        }
+
+        private void TrySubscribe()
+        {
+            if (_subscribed != null || OrderManager.Instance == null) return;
+            _subscribed = OrderManager.Instance;
+            _subscribed.OnOrderSpawned += HandleOrderSpawned;
+            _subscribed.OnCorrectOrderDelivered += HandleCorrectOrderDelivered;
+            _subscribed.OnWrongOrderDelivered += HandleWrongOrderDelivered;
+            _subscribed.OnOrderExpired += HandleOrderExpired;
         }
 
         private void HandleOrderExpired(DishSO expiredOrder)

@@ -22,6 +22,7 @@ namespace PanicKitchen.Player
 
         private void OnEnable()
         {
+            inputActions ??= new PlayerInputActions(); // OnEnable có thể chạy trước Awake khi object spawn lại sau lần rời trận
             inputActions.Enable();
 
             inputActions.Player.Movement.performed += OnMovePerformed;

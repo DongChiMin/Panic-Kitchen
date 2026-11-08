@@ -13,21 +13,11 @@ namespace PanicKitchen.Core
 
         private Camera mainCamera;
 
-        void Start()
-        {
-            // Tự động tìm Main Camera trong scene nếu chưa gán
-            if (mainCamera == null)
-            {
-                if (Camera.main != null)
-                {
-                    mainCamera = Camera.main;
-                }
-            }
-        }
-
         // Sử dụng LateUpdate để tránh hiện tượng giật hình (jitter) khi camera di chuyển
         void LateUpdate()
         {
+            // Tìm lại mỗi frame khi chưa có: camera có thể sinh sau canvas hoặc bị thay giữa chừng (Start chỉ chạy 1 lần nên bị kẹt null).
+            if (mainCamera == null) mainCamera = Camera.main;
             if (mainCamera == null) return;
 
             if (lookAtCamera)

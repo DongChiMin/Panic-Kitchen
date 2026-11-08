@@ -18,8 +18,8 @@ namespace PanicKitchen.Gameplay.UI
         [SerializeField] private Slider _slider;
         [Tooltip("Transform chịu hiệu ứng nhảy số mỗi giây. Để trống thì dùng transform của Text.")]
         [SerializeField] private RectTransform _timerRoot;
-        [Tooltip("Transform chịu nhịp tim khi gấp gáp. Nên là cha của _timerRoot để 2 hiệu ứng không tranh nhau scale. Để trống thì dùng _timerRoot.")]
-        [SerializeField] private RectTransform _pulseRoot;
+        [Tooltip("Icon đồng hồ: lắc theo giai đoạn (bình thường / gấp gáp / nguy kịch). Panel không còn bị scale.")]
+        [SerializeField] private RectTransform _icon;
         [SerializeField] private Image _fillImage;
 
         [Header("Gap Number Effect")]
@@ -31,13 +31,19 @@ namespace PanicKitchen.Gameplay.UI
         [Header("Urgent Effect")]
         [Tooltip("Ngưỡng thời gian còn lại (giây) để bắt đầu hiệu ứng gấp gáp.")]
         [SerializeField] private float _urgentThreshold = 30f;
-        [Tooltip("Chu kỳ nhịp tim khi đã vào trạng thái gấp gáp.")]
-        [SerializeField] private float _urgentPulseDuration = 0.5f;
-        [SerializeField] private float _urgentPulseScale = 1.08f;
         [SerializeField] private Color _normalColor = Color.white;
         [SerializeField] private Color _urgentColor = new Color(1f, 0.25f, 0.2f, 1f);
-        [Tooltip("Số giây cuối cùng: nhịp tim đập nhanh hơn và biên độ lớn hơn.")]
+        [Tooltip("Số giây cuối cùng: icon lắc nhanh hơn và phình nhịp tim.")]
         [SerializeField] private float _criticalThreshold = 10f;
+
+        [Header("Icon Animation (góc xoay độ, nửa chu kỳ giây)")]
+        [SerializeField] private float _normalAngle = 4f;
+        [SerializeField] private float _normalHalfPeriod = 0.5f;
+        [SerializeField] private float _urgentAngle = 8f;
+        [SerializeField] private float _urgentHalfPeriod = 0.2f;
+        [SerializeField] private float _criticalAngle = 12f;
+        [SerializeField] private float _criticalHalfPeriod = 0.12f;
+        [SerializeField] private float _criticalScale = 1.12f;
 
         [Header("Slider Transition")]
         [Tooltip("Thời gian slider đuổi theo giá trị mới. 0 = cập nhật tức thời.")]
@@ -46,12 +52,14 @@ namespace PanicKitchen.Gameplay.UI
         [SerializeField] private Color _sliderUrgentColor = new Color(1f, 0.25f, 0.2f, 1f);
 
         private Tween _tickPunchTween;
-        private Tween _urgentPulseTween;
+        private Tween _iconTween;
+        private Tween _iconScaleTween;
         private Tween _sliderTween;
         private Tween _sliderColorTween;
         private Tween _textColorTween;
 
         private int _lastDisplayedSeconds = -1;
+        private int _iconStage = -1; // 0 bình thường, 1 gấp gáp, 2 nguy kịch
         private bool _isUrgent;
         private bool _isCritical;
 
@@ -65,7 +73,9 @@ namespace PanicKitchen.Gameplay.UI
             _lastDisplayedSeconds = -1;
             _isUrgent = false;
             _isCritical = false;
+            _iconStage = -1;
 
+            if (_icon != null && _icon.TryGetComponent(out Image iconImage)) iconImage.color = Color.white;
             if (_textTimer != null) _textTimer.color = _normalColor;
             if (_fillImage != null) _fillImage.color = _sliderNormalColor;
 
@@ -90,16 +100,49 @@ namespace PanicKitchen.Gameplay.UI
         /// <summary>Chạy hiệu ứng khi hết giờ.</summary>
         public void PlayTimeUp()
         {
-            StopUrgentPulse();
+            KillIconTweens();
+            _iconStage = -1;
+            if (_icon == null) return;
 
-            RectTransform target = ResolvePulseRoot();
-            if (target == null) return;
+            _icon.localRotation = Quaternion.identity;
+            _icon.localScale = Vector3.one;
+            _iconTween = _icon.DOPunchScale(Vector3.one * 0.5f, 0.6f, 8, 1f).SetUpdate(true).SetLink(gameObject);
+        }
 
-            _tickPunchTween?.Kill();
-            _tickPunchTween = target
-                .DOPunchScale(Vector3.one * 0.35f, 0.45f, 8, 1f)
-                .SetUpdate(true)
-                .SetLink(gameObject);
+        private void SetIconStage(int stage)
+        {
+            if (_icon == null || stage == _iconStage) return;
+            _iconStage = stage;
+            KillIconTweens();
+
+            float angle = stage == 2 ? _criticalAngle : stage == 1 ? _urgentAngle : _normalAngle;
+            float half = stage == 2 ? _criticalHalfPeriod : stage == 1 ? _urgentHalfPeriod : _normalHalfPeriod;
+
+            _icon.localRotation = Quaternion.Euler(0f, 0f, -angle);
+            _iconTween = _icon.DOLocalRotate(new Vector3(0f, 0f, angle), half)
+                .SetEase(Ease.InOutSine).SetLoops(-1, LoopType.Yoyo).SetUpdate(true).SetLink(gameObject);
+
+            if (stage == 2)
+            {
+                _iconScaleTween = _icon.DOScale(_criticalScale, 0.25f)
+                    .SetEase(Ease.InOutSine).SetLoops(-1, LoopType.Yoyo).SetUpdate(true).SetLink(gameObject);
+            }
+
+            if (_icon.TryGetComponent(out Image iconImage))
+                iconImage.DOColor(stage == 0 ? Color.white : _urgentColor, 0.25f).SetUpdate(true).SetLink(gameObject);
+        }
+
+        private void KillIconTweens()
+        {
+            _iconTween?.Kill();
+            _iconScaleTween?.Kill();
+            _iconTween = null;
+            _iconScaleTween = null;
+            if (_icon != null)
+            {
+                _icon.localRotation = Quaternion.identity;
+                _icon.localScale = Vector3.one;
+            }
         }
 
         private void UpdateSlider(float progress)
@@ -130,7 +173,10 @@ namespace PanicKitchen.Gameplay.UI
             {
                 _lastDisplayedSeconds = displayedSeconds;
                 PlayTickPunch();
-                if (timeRemaining <= _criticalThreshold && timeRemaining > 0f) GameFeelEvents.Raise(FeelEvent.TimerTick, Vector3.zero);
+                if (timeRemaining <= _criticalThreshold && timeRemaining > 0f)
+                {
+                    GameFeelEvents.Raise(FeelEvent.TimerTick, Vector3.zero); // beep mỗi giây ở 10s cuối
+                }
             }
 
             if (_textTimer != null)
@@ -167,67 +213,21 @@ namespace PanicKitchen.Gameplay.UI
                 _isUrgent = urgent;
                 TweenTextColor(urgent ? _urgentColor : _normalColor);
                 TweenSliderColor(urgent ? _sliderUrgentColor : _sliderNormalColor);
-            }
-
-            // Nhịp tim chỉ chạy trong vùng gấp gáp, và nhanh hơn khi đã nguy kịch.
-            if (critical != _isCritical)
-            {
-                _isCritical = critical;
-
-                if (critical)
+                if (urgent)
                 {
-                    StartUrgentPulse(_urgentPulseDuration * 0.5f, _urgentPulseScale + 0.04f);
+                    GameFeelEvents.Raise(FeelEvent.TimerTick, Vector3.zero); // beep cảnh báo khi chạm mốc 30s
                 }
             }
 
-            if (urgent && !critical && !IsPulseAlive())
-            {
-                StartUrgentPulse(_urgentPulseDuration, _urgentPulseScale);
-            }
-            else if (!urgent)
-            {
-                StopUrgentPulse();
-            }
+            _isCritical = critical;
+            SetIconStage(critical ? 2 : urgent ? 1 : 0);
         }
-
-        private bool IsPulseAlive() => _urgentPulseTween != null && _urgentPulseTween.IsActive();
 
         /// <summary>Transform cho hiệu ứng nhảy số; ưu tiên _timerRoot, không có thì lấy transform của Text.</summary>
         private RectTransform ResolveTickRoot()
         {
             if (_timerRoot != null) return _timerRoot;
             return _textTimer != null ? _textTimer.rectTransform : null;
-        }
-
-        /// <summary>Transform cho nhịp tim; ưu tiên _pulseRoot để không đụng vào hiệu ứng nhảy số.</summary>
-        private RectTransform ResolvePulseRoot()
-        {
-            return _pulseRoot != null ? _pulseRoot : _timerRoot;
-        }
-
-        private void StartUrgentPulse(float duration, float scale)
-        {
-            RectTransform target = ResolvePulseRoot();
-            if (target == null || duration <= 0f) return;
-
-            StopUrgentPulse();
-
-            target.localScale = Vector3.one;
-            _urgentPulseTween = target
-                .DOScale(scale, duration * 0.5f)
-                .SetEase(Ease.InOutSine)
-                .SetLoops(-1, LoopType.Yoyo)
-                .SetUpdate(true)
-                .SetLink(gameObject);
-        }
-
-        private void StopUrgentPulse()
-        {
-            _urgentPulseTween?.Kill();
-            _urgentPulseTween = null;
-
-            RectTransform target = ResolvePulseRoot();
-            if (target != null) target.localScale = Vector3.one;
         }
 
         private void TweenTextColor(Color targetColor)
@@ -263,19 +263,19 @@ namespace PanicKitchen.Gameplay.UI
 
             _isUrgent = false;
             _isCritical = false;
+            _iconStage = -1;
             _lastDisplayedSeconds = -1;
         }
 
         private void KillAllTweens()
         {
             _tickPunchTween?.Kill();
-            _urgentPulseTween?.Kill();
             _sliderTween?.Kill();
             _sliderColorTween?.Kill();
             _textColorTween?.Kill();
+            KillIconTweens();
 
             _tickPunchTween = null;
-            _urgentPulseTween = null;
             _sliderTween = null;
             _sliderColorTween = null;
             _textColorTween = null;
@@ -288,14 +288,6 @@ namespace PanicKitchen.Gameplay.UI
             {
                 tickRoot.DOKill();
                 tickRoot.localScale = Vector3.one;
-            }
-
-            // _pulseRoot có thể trùng _timerRoot, lúc đó đã reset ở trên rồi.
-            RectTransform pulseRoot = ResolvePulseRoot();
-            if (pulseRoot != null && pulseRoot != tickRoot)
-            {
-                pulseRoot.DOKill();
-                pulseRoot.localScale = Vector3.one;
             }
         }
 

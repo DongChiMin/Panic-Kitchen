@@ -53,14 +53,14 @@ namespace PanicKitchen.Gameplay.UI
         private void HandleSummaryReady(LevelSummaryResult result)
         {
             // Host tính xong broadcast tới mọi máy — mỗi máy tự chạy trình tự hiệu ứng.
-            _view.SetLevelName(_levelData != null ? _levelData.levelName : string.Empty);
+            var level = GameplayLevelSelection.Resolve(_levelData); // level đang chơi, không phải LevelSO mặc định của scene
             _view.SetSummaryData(result);
-            if (_levelData != null)
+            if (level != null)
                 _view.SetStarScoreThresholds(new[]
                 {
-                    _levelData.oneStarScore,
-                    _levelData.twoStarScore,
-                    _levelData.threeStarScore,
+                    level.oneStarScore,
+                    level.twoStarScore,
+                    level.threeStarScore,
                 });
 
             // Giữ màn TimesUp thêm một khoảng rồi mới sang summary.

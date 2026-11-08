@@ -129,6 +129,15 @@ namespace PanicKitchen.Network.Gameplay
             }
         }
 
+        /// <summary>Sinh thêm một đơn ngay (server), bỏ qua giới hạn đơn tối đa. Dùng cho cheat/debug.</summary>
+        public void Server_SpawnOrder()
+        {
+            if (!IsServer || !IsSpawned || _activeOrders == null || _activeOrders.Count == 0) return;
+            DishSO order = _activeOrders[UnityEngine.Random.Range(0, _activeOrders.Count)];
+            _currentOrdersNet.Add(order.DishID);
+            _pendingOrders.Add(new PendingOrder { Dish = order, RemainingTime = order.OrderTimeLimit });
+        }
+
         private void HandlePlateDelivered(PlateNetworkAdapter plateNet)
         {
             DishSO deliveredDish = plateNet.MatchingRecipe;

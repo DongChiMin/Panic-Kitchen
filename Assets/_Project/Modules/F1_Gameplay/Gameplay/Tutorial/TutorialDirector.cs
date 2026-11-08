@@ -213,7 +213,7 @@ namespace PanicKitchen.Gameplay.Tutorial
             var canvasGo = new GameObject("TutorialCanvas", typeof(Canvas), typeof(CanvasScaler));
             var canvas = canvasGo.GetComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            canvas.sortingOrder = 50;
+            canvas.sortingOrder = 0; // thấp hơn Canvas_HUD / Canvas_Panel (=1) để Pause và popup luôn nằm trên tutorial
             var scaler = canvasGo.GetComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1920, 1080);

@@ -216,3 +216,45 @@ Server instantiate layout khi vào Gameplay, nhưng **layout không chứa Netwo
 - Menu: component `EscapeCloseButton` (`_Shared/Script/BaseClass`) gắn lên nút đóng của panel → Esc sẽ `onClick.Invoke()` nút đó. Chọn nút `priority` cao nhất (popup = 10, ConfirmPanel Btn_Cancel = 20, dự phòng = 0: thoát game ở main menu, `Btn_OutLobby` ở lobby, nút Back ở Login/Register), cùng priority thì nút hiện sau cùng. Panel mới muốn hỗ trợ Esc chỉ cần gắn component này lên nút đóng.
 - `Btn_OutLobby` giờ hỏi xác nhận (`ConfirmData.Ask`) trước khi rời lobby.
 - Gameplay: `SettingUIController` (Gameplay/UI/Script/Pause) nghe Esc → mở menu tạm dừng (`SettingPanelRequestOpen`), bấm lại để tiếp tục; bỏ qua khi `LevelEndController.HasLevelEnded`.
+
+### HUD & panel gameplay (Gameplay.unity)
+- `Canvas_HUD`: LevelScore 340x96 (top-center), LevelTimer 380x112 (top-right), hàng nút `Setting/Button` (vàng) + `Report/Btn_Report` (xám) rộng 182x60, đặt ngay dưới timer, tổng rộng khớp timer (182+16+182).
+- `SettingPanel.prefab` thu còn 640x360 (chỉ có Resume); `ReportPanel.prefab` 760x380, đã bỏ TMP title trùng. Report vẫn là prototype (`ReportButtonUI` hard-code "PLayer1", panel chưa có nội dung).
+
+### Cheat / debug (Gameplay.unity)
+- `Canvas_HUD/Cheat`: nút `Btn_Cheat` (góc trái-dưới) + `CheatPanel` (+100/+1000 Score, Spawn Order, Skip 30s, End Level). `CheatPanelUI` chỉ hiện nút khi `CheatController.IsAvailable` = host/server **và** `Debug.isDebugBuild` (Editor / Development Build); build release ẩn và bỏ qua lệnh.
+- `CheatController` (NetworkBehaviour, gắn cùng object `LevelEndController`): gọi `ScoreManager.Server_AddScore`, `OrderManager.Server_SpawnOrder`, `SkipTimeClientRpc` → `LevelTimerUIController.Cheat_SkipTime` trên mọi máy (End Level = tua 100000s để luồng hết giờ → summary chạy bình thường).
+- Panel cheat không gắn Esc (Esc ở gameplay đang mở menu tạm dừng).
+
+### HUD gameplay v2 (kem sáng + viền nâu)
+- Style chung: `panel_2` (kem) + `UI.Outline` nâu (3px) cho LevelScore, LevelTimer, nút Setting, OrderItem; chữ nâu `(0.36,0.22,0.11)`.
+- Bố cục: trên-trái `LevelScore` (coin `deco_coin` + điểm + thanh tiến độ với 3 sao `deco_graystar` → `deco_shiningstar`), hàng dưới là `LevelOrder`; trên-phải `LevelTimer` + nút Setting dạng icon bánh răng (`settingIcon_brown.png`). Nút `Report` đã ẩn (`Canvas_HUD/Report` inactive) vì chức năng chưa hoàn thiện.
+- `LevelScoreView.SetThresholds` đặt vị trí sao trên thanh theo mốc/mốc cao nhất; `LevelScoreController` đọc mốc từ `LevelSO` qua `GameplayLevelSelection.Resolve`. `LevelTimerUIController` cũng dùng `Resolve` (trước đây dùng thẳng `_levelData` của scene).
+- `OrderItem.prefab`: thẻ ngang [ảnh món 88][CookGuide 60 …], thanh thời gian ở đáy; `CookGuide.prefab` ô vuông 60 với dụng cụ nấu là badge góc dưới phải.
+
+### HUD gameplay: cảnh báo hết giờ + gợi ý phím
+- `LevelTimerUIView`: chạm mốc `_urgentThreshold` (30s) → đỏ + nhịp tim + beep (`FeelEvent.TimerTick`) + rung `_pulseRoot` (`_shakeStrength`); 10s cuối beep + rung mỗi giây. `_normalColor` đặt nâu (không còn trắng).
+- `Canvas_HUD/ControlHints`: panel kem viền nâu giữa-dưới, 1 dòng TMP (WASD/E/Space/Shift/F/Esc). Phím lấy từ `PlayerInputActions.inputactions`; đổi binding thì sửa text.
+- `FaceCamera` (canvas World Space trên Pot/Pan/Plate/Sink/Ingredient): tìm `Camera.main` lại mỗi frame khi còn null (trước chỉ tìm ở Start).
+
+### Gameplay HUD v3: đơn dọc, Pause mới, rời game
+- `Canvas_HUD/LevelOrder/Layout Group`: VerticalLayoutGroup (scale 0.8) dưới panel điểm, mép trái. `OrderItem`: vào bằng cách xòe ngang từ trái; hết hạn → nhuộm đỏ + rung ~1s rồi thu lại (`_expiredTint`).
+- Slider (timer, tiến độ điểm, thẻ đơn): Image `pixelsPerUnitMultiplier = 9` vì sprite `slider_fill_2/background_2` border rất lớn → fill không còn mảnh.
+- `Report/SettingPanel.prefab` (Pause): 3 nút Resume / Settings / Leave Game (VLG). Esc: mở Pause ở `SettingUIController`; đóng bằng `EscapeCloseButton` (priority 5) trên Resume.
+- `Canvas_Panel/MenuSettingPanel`: instance prefab `_Menu/Prefabs/Panel/System/SettingPanel` dùng lại nguyên panel của menu. `Btn_Settings` có `MenuPanelOpenButton` (raise event `MenuEvents/Setting`); Back có `EscapeCloseButton` priority 10.
+- Rời game: Leave → `ConfirmData.Ask` → `GameSessionExit.Leave()` (Shared) → `GameplayExitBridge` (_Menu) = `LobbyManager.LeaveLobbyAsync` + `timeScale=1` + load `MainMenu_Scene`.
+  - Host rời: đóng lobby + Netcode shutdown → client nhận ServerNotification "Disconnected from Host" và về menu.
+  - Client rời: server (`SettingController` NetworkBehaviour) phát ClientRpc → toast "<tên> left the game" cho người còn lại; đồng thời nhả pause (tránh cả phòng kẹt pause nếu người đó đang mở Pause).
+
+### Sửa lỗi + chỉnh HUD (v4)
+- **HUD chết khi vào lại trận sau lúc rời giữa chừng**: `LevelScoreController`/`LevelOrderUIController` đăng ký event trong `OnEnable`, nhưng `ScoreManager/OrderManager.Instance` có thể chưa có (thứ tự Awake không cố định) → NRE, HUD không nhận điểm/đơn. Nay thử đăng ký ở `OnEnable` rồi `Start`. `PlayerInputHandler.OnEnable` tự tạo `inputActions` nếu Awake chưa chạy.
+- **Esc nhiều lần rồi Resume chỉ mất nền**: `PopScaleEffect.Show` DOKill tween Hide làm cờ `_isHiding` kẹt true → Hide lần sau return sớm. Nay Show/OnDisable reset cờ.
+- Fill thanh (timer/điểm/thẻ đơn): dùng sprite phẳng built-in `UISprite` (không viền), màu sáng (timer xanh lá, điểm vàng; thẻ đơn do `OrderItem`).
+- Cheat: nút + panel dùng panel_2 kem + `Outline` nâu, chữ nâu (giống nút Setting).
+- `ControlHints` chuyển vào `SettingPanel` (Pause) prefab, con của `Background`: chữ trắng nổi trên nền đen mờ, chỉ hiện khi pause (bỏ khỏi `Canvas_HUD`).
+
+## HUD v5 (timer icon, summary đếm số, fill ẩn khi 0)
+
+- `SliderFillAutoHide` (`_Shared/Script/BaseClass`): ẩn Fill khi Slider = min. Gắn trên slider timer, slider điểm (`LevelScore/ProgressSlider`) và `OrderItem.prefab/Slider`. Slider world-space (chop/cook) chưa gắn.
+- `LevelTimerUIView`: bỏ scale/rung cả panel; thêm `_icon` (`LevelTimer/Content/Icon`, sprite `timer_icon`) lắc theo giai đoạn: bình thường (±6°, chậm) → ≤30s (±14°, nhanh, đỏ) → ≤10s (±22°, rất nhanh + phình). Hết giờ: punch scale icon. Text vẫn nhảy mỗi giây.
+- `LevelSummaryUIView`: các dòng điểm và Total đếm từ 0 lên (`_countDuration`), rồi mới burst. Title lấy tên level qua `GameplayLevelSelection.Resolve`. `Btn_ReturnToMenu` đổi sprite sang `button_red_default_2`.

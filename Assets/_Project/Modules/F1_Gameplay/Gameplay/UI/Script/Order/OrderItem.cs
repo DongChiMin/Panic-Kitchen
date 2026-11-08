@@ -28,6 +28,7 @@ namespace PanicKitchen.Gameplay.UI
         [SerializeField] private Color _fillFull = new Color(0.45f, 0.85f, 0.3f);
         [SerializeField] private Color _fillMid = new Color(1f, 0.8f, 0.2f);
         [SerializeField] private Color _fillLow = new Color(0.95f, 0.25f, 0.2f);
+        [SerializeField] private Color _expiredTint = new Color(1f, 0.55f, 0.5f);
         [Tooltip("Tỉ lệ thời gian còn lại để bắt đầu nhịp tim cảnh báo.")]
         [SerializeField, Range(0.05f, 0.5f)] private float _urgentRatio = 0.25f;
 
@@ -124,8 +125,10 @@ namespace PanicKitchen.Gameplay.UI
 
         private void PlayEnter()
         {
-            transform.localScale = Vector3.zero;
-            transform.DOScale(1f, 0.35f).SetEase(Ease.OutBack).SetUpdate(true).SetLink(gameObject);
+            // Xòe ngang từ mép trái (pivot x = 0) thay vì phóng từ tâm: danh sách đơn xếp dọc sát mép trái màn hình.
+            ((RectTransform)transform).pivot = new Vector2(0f, 0.5f);
+            transform.localScale = new Vector3(0f, 1f, 1f);
+            transform.DOScaleX(1f, 0.35f).SetEase(Ease.OutBack).SetUpdate(true).SetLink(gameObject);
         }
 
         /// <summary>Phát hiệu ứng rời đi rồi tự hủy. Đơn giao đúng: phóng to + biến mất; hết hạn: rung + đỏ + thu nhỏ.</summary>
@@ -145,9 +148,14 @@ namespace PanicKitchen.Gameplay.UI
             }
             else
             {
+                // Hết hạn: giữ thẻ lại ~1s, nhuộm đỏ + rung để người chơi kịp nhận ra đơn bị mất rồi mới thu nhỏ.
                 if (_fillImage != null) _fillImage.color = _fillLow;
-                seq.Append(((RectTransform)transform).DOShakeAnchorPos(0.3f, new Vector2(14f, 0f), 30, 0f, false, true));
-                seq.Append(transform.DOScale(0f, 0.2f).SetEase(Ease.InBack));
+                transform.localScale = Vector3.one;
+                Image card = GetComponent<Image>();
+                if (card != null) seq.Join(card.DOColor(_expiredTint, 0.15f));
+                seq.Join(((RectTransform)transform).DOShakeAnchorPos(0.6f, new Vector2(14f, 0f), 30, 0f, false, true));
+                seq.AppendInterval(0.4f);
+                seq.Append(transform.DOScaleX(0f, 0.2f).SetEase(Ease.InBack));
             }
             seq.OnComplete(() => Destroy(gameObject));
         }

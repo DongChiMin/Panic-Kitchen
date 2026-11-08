@@ -14,6 +14,9 @@ namespace DongChiMin.Shared
 
         public override void Show(Action onComplete = null)
         {
+            // DOKill bên dưới giết cả tween Hide đang chạy (OnComplete không bao giờ gọi) → phải tự nhả cờ,
+            // nếu không Hide lần sau return sớm và panel không tắt (Esc liên tục rồi Resume chỉ mất nền).
+            _isHiding = false;
             transform.DOKill();
 
             transform.localScale = Vector3.zero;
@@ -29,6 +32,9 @@ namespace DongChiMin.Shared
 
         //isHiding flag để tránh trường hợp gọi Hide nhiều lần liên tiếp
         private bool _isHiding = false;
+
+        private void OnDisable() => _isHiding = false; // tween bị SetLink kill khi object tắt thì cờ cũng phải reset
+
         public override void Hide(Action onComplete = null)
         {
             if (_isHiding) return;

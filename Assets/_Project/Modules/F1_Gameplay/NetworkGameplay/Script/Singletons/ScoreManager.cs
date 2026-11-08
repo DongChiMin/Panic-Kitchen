@@ -49,6 +49,12 @@ namespace PanicKitchen.Network.Gameplay
             _currentScore.OnValueChanged -= HandleCurrentScoreChange;
         }
 
+        /// <summary>Cộng điểm trực tiếp (server). Dùng cho cheat/debug.</summary>
+        public void Server_AddScore(int amount)
+        {
+            if (IsServer) _currentScore.Value += amount;
+        }
+
         private void HandleCorrectOrderDelivered(DishSO dish)
         {
             if(IsServer)

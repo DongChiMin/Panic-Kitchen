@@ -79,7 +79,8 @@ namespace PanicKitchen.Gameplay.UI
         private void InitializeTimer()
         {
             // Mọi máy đọc cùng một LevelSO nên chỉ cần server time làm mốc chung.
-            _totalTime = _levelData != null ? _levelData.levelDuration : 0f;
+            var level = GameplayLevelSelection.Resolve(_levelData); // level người chơi đã chọn (giống OrderManager)
+            _totalTime = level != null ? level.levelDuration : 0f;
             _accumulatedTime = 0.0;
             _hasTimedOut = false;
             _isArmed = false;
@@ -138,6 +139,12 @@ namespace PanicKitchen.Gameplay.UI
 
             float progress = _totalTime > 0.0 ? (float)(timeRemaining / _totalTime) : 0f;
             _view.UpdateTimerUI(progress, (float)timeRemaining);
+        }
+
+        /// <summary>Cheat/debug: tua nhanh đồng hồ (cộng vào thời gian đã trôi). Chỉ có tác dụng khi đồng hồ đang chạy.</summary>
+        public void Cheat_SkipTime(float seconds)
+        {
+            if (_isRunning) _accumulatedTime += seconds;
         }
 
         private double GetElapsedSinceStart()

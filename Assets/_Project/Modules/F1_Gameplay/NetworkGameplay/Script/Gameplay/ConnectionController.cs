@@ -80,11 +80,19 @@ namespace PanicKitchen.Network.Gameplay
 
         void OnClientDisconnected(ulong clientId)
         {
-            if(!IsServer) return;
+            // Host rời trận: Shutdown dispose NetworkList trước rồi mới bắn callback này → đụng vào sẽ ném ObjectDisposedException.
+            if (!IsServer || !IsSpawned || NetworkManager.ShutdownInProgress) return;
 
-            _clientIds.Remove(clientId);
-            // Gỡ khỏi list ready để count không bị kẹt khi có người rớt kết nối giữa chừng.
-            _readyClientIds.Remove(clientId);
+            try
+            {
+                _clientIds.Remove(clientId);
+                // Gỡ khỏi list ready để count không bị kẹt khi có người rớt kết nối giữa chừng.
+                _readyClientIds.Remove(clientId);
+            }
+            catch (System.ObjectDisposedException)
+            {
+                return; // shortcut: lúc Shutdown, Netcode dispose NetworkList trước khi bắn callback mà các cờ IsSpawned/ShutdownInProgress chưa kịp đổi
+            }
             CheckAllClientReady();
         }
 

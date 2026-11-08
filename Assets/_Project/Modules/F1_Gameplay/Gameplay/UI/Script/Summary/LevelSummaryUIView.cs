@@ -42,6 +42,8 @@ namespace PanicKitchen.Gameplay.UI
         [Header("Effect Settings")]
         [SerializeField] private float _backgroundFadeDuration = 0.35f;
         [SerializeField] private float _rowAppearDuration = 0.3f;
+        [Tooltip("Thời gian số đếm từ 0 lên giá trị của mỗi dòng.")]
+        [SerializeField] private float _countDuration = 0.6f;
         [Tooltip("Khoảng nghỉ giữa từng dòng điểm.")]
         [SerializeField] private float _rowInterval = 0.35f;
         [Tooltip("Scale tăng đột biến của dòng Total.")]
@@ -54,7 +56,7 @@ namespace PanicKitchen.Gameplay.UI
         [Tooltip("Khoảng nghỉ giữa từng sao.")]
         [SerializeField] private float _starInterval = 0.3f;
         [Tooltip("Độ mờ của text mốc điểm khi sao chưa đạt.")]
-        [SerializeField] private float _lockedStarAlpha = 0.3f;
+        [SerializeField] private float _lockedStarAlpha = 0.35f;
 
         private Sequence _sequence;
         private readonly List<Tween> _tweens = new List<Tween>();
@@ -99,17 +101,38 @@ namespace PanicKitchen.Gameplay.UI
             if (_textLevelName != null) _textLevelName.text = levelName;
         }
 
+        private LevelSummaryResult _result;
+
         public void SetSummaryData(LevelSummaryResult result)
         {
-            if (_rowTexts.Count > 0 && _rowTexts[0] != null)
-                _rowTexts[0].text = $"Plate delivered : {result.DeliveredCount} x {result.DeliveredScore} = {result.DeliveredScore}";
-            if (_rowTexts.Count > 1 && _rowTexts[1] != null)
-                _rowTexts[1].text = $"Plate missed : {result.MissedCount} x 0 = {result.MissedScore}";
-            if (_rowTexts.Count > 2 && _rowTexts[2] != null)
-                _rowTexts[2].text = $"Tips: {result.Tips}";
-            if (_textTotal != null)
-                _textTotal.text = $"Total: {result.Total}";
+            _result = result;
+            RenderRows(0f);
+            RenderTotal(0f);
         }
+
+        // t = 0..1: các số chạy từ 0 lên giá trị thật.
+        private void RenderRow(int index, float t)
+        {
+            if (index >= _rowTexts.Count || _rowTexts[index] == null) return;
+            switch (index)
+            {
+                case 0: _rowTexts[0].text = $"Plate delivered : {Lerp(_result.DeliveredCount, t)} x {Lerp(_result.DeliveredScore, t)} = {Lerp(_result.DeliveredScore, t)}"; break;
+                case 1: _rowTexts[1].text = $"Plate missed : {Lerp(_result.MissedCount, t)} x 0 = {Lerp(_result.MissedScore, t)}"; break;
+                case 2: _rowTexts[2].text = $"Tips: {Lerp(_result.Tips, t)}"; break;
+            }
+        }
+
+        private void RenderRows(float t)
+        {
+            for (int i = 0; i < _rowTexts.Count; i++) RenderRow(i, t);
+        }
+
+        private void RenderTotal(float t)
+        {
+            if (_textTotal != null) _textTotal.text = $"Total: {Lerp(_result.Total, t)}";
+        }
+
+        private static int Lerp(int value, float t) => Mathf.RoundToInt(value * t);
 
         /// <summary>Điền mốc điểm đạt sao vào text dưới mỗi sao (từ LevelSO: 100/200/300).</summary>
         public void SetStarScoreThresholds(int[] thresholds)
@@ -143,15 +166,20 @@ namespace PanicKitchen.Gameplay.UI
                 TMP_Text row = _rowTexts[i];
                 if (row == null) continue;
 
+                int rowIndex = i;
                 row.transform.localScale = Vector3.zero;
+                RenderRow(rowIndex, 0f);
                 _sequence.Append(row.transform.DOScale(1f, _rowAppearDuration).SetEase(Ease.OutBack));
+                _sequence.Append(DOVirtual.Float(0f, 1f, _countDuration, t => RenderRow(rowIndex, t)).SetEase(Ease.OutQuad));
                 _sequence.AppendInterval(_rowInterval);
             }
 
-            // 2. Total burst: phóng to rồi co về
+            // 2. Total đếm từ 0 rồi burst: phóng to rồi co về
             if (_textTotal != null)
             {
+                RenderTotal(0f);
                 _textTotal.transform.localScale = Vector3.one;
+                _sequence.Append(DOVirtual.Float(0f, 1f, _countDuration * 1.5f, RenderTotal).SetEase(Ease.OutQuad));
                 _sequence.Append(_textTotal.transform.DOPunchScale(
                     Vector3.one * (_totalBurstScale - 1f), _totalBurstDuration, 6, 0.5f));
                 _sequence.AppendInterval(_starDelay);
@@ -164,20 +192,22 @@ namespace PanicKitchen.Gameplay.UI
                 RectTransform star = _stars[i];
                 if (star == null) continue;
 
+                // Sao luôn hiện sẵn (mờ); sao đạt thì tăng opacity lên 1 kèm hiệu ứng nảy.
                 star.gameObject.SetActive(true);
+                star.localScale = Vector3.one;
                 SetStarAlpha(star, _lockedStarAlpha);
 
                 if (i < starCount)
                 {
                     int starIndex = i;
-                    star.localScale = Vector3.zero;
-                    _sequence.AppendCallback(() => { SetStarAlpha(star, 1f); GameFeelEvents.Raise(FeelEvent.StarEarned, Vector3.zero, starIndex); });
-                    _sequence.Append(star.DOScale(1f, _starBurstDuration).SetEase(Ease.OutBack));
+                    _sequence.AppendCallback(() =>
+                    {
+                        star.localScale = Vector3.one * _starBurstScale;
+                        GameFeelEvents.Raise(FeelEvent.StarEarned, Vector3.zero, starIndex);
+                    });
+                    _sequence.Append(DOVirtual.Float(_lockedStarAlpha, 1f, _starBurstDuration, a => SetStarAlpha(star, a)));
+                    _sequence.Join(star.DOScale(1f, _starBurstDuration).SetEase(Ease.OutBack));
                     _sequence.AppendInterval(_starInterval);
-                }
-                else
-                {
-                    star.localScale = Vector3.one;
                 }
             }
 
