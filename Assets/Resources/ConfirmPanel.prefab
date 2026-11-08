@@ -658,6 +658,7 @@ GameObject:
   - component: {fileID: 8959120015416512069}
   - component: {fileID: 2951908511930248548}
   - component: {fileID: 183640306211656080}
+  - component: {fileID: 4908376520193611593}
   m_Layer: 0
   m_Name: Btn_Cancel
   m_TagString: Untagged
@@ -767,6 +768,19 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &4908376520193611593
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3914972218751538196}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8ddbc57711c5c334ea2484b316d77435, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  priority: 20
 --- !u!1 &5238264672913800444
 GameObject:
   m_ObjectHideFlags: 0

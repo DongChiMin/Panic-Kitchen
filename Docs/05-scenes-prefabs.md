@@ -208,3 +208,11 @@ Server instantiate layout khi vào Gameplay, nhưng **layout không chứa Netwo
 ### Nhận diện người chơi trong lobby
 - `LobbySlotColors` (F1_Presentation/Lobby/LobbyView): slot 0 xanh dương, 1 vàng, 2 đỏ, 3 xanh lá — dùng cho vòng chân nhân vật 3D (hiện cho cả 4 người). PlayerFrame không có viền màu.
 - Bảng tên trên đầu nhân vật: `Prefabs/CharacterSelect/LobbyNameplate.prefab` (canvas World Space, `LobbyNameplate`: chỉ hiện tên, người chơi local hiện "You" màu cam, billboard theo Camera.main). `LobbyCharacterVisualManager` tạo mỗi slot một bảng và đặt làm **con của model nhân vật** (reparent khi đổi nhân vật); vị trí = đỉnh bounds renderer + `_nameplateGap` (world, cố định), fallback `_fallbackHeadHeight` nếu bounds bất thường; `_nameplateScale` là scale world của canvas. Chỉ làm được vì `Players` đã ra khỏi Canvas_Lobby (canvas World Space lồng trong canvas Overlay sẽ bị render như UI).
+
+### Nút Start & chú thích (host)
+- `Btn_Start` bị disable (sprite xám `button_gray_default_2`) khi còn người chơi chưa ready hoặc chưa chọn level. `ButtonGroup/Hint_Start` ("Waiting for all players to be ready") hiện phía trên nút khi host còn người chưa ready (`LobbyView.startHint`, `UpdateButtons(..., waitingForReady)`).
+
+### Điều hướng bằng phím Esc
+- Menu: component `EscapeCloseButton` (`_Shared/Script/BaseClass`) gắn lên nút đóng của panel → Esc sẽ `onClick.Invoke()` nút đó. Chọn nút `priority` cao nhất (popup = 10, ConfirmPanel Btn_Cancel = 20, dự phòng = 0: thoát game ở main menu, `Btn_OutLobby` ở lobby, nút Back ở Login/Register), cùng priority thì nút hiện sau cùng. Panel mới muốn hỗ trợ Esc chỉ cần gắn component này lên nút đóng.
+- `Btn_OutLobby` giờ hỏi xác nhận (`ConfirmData.Ask`) trước khi rời lobby.
+- Gameplay: `SettingUIController` (Gameplay/UI/Script/Pause) nghe Esc → mở menu tạm dừng (`SettingPanelRequestOpen`), bấm lại để tiếp tục; bỏ qua khi `LevelEndController.HasLevelEnded`.

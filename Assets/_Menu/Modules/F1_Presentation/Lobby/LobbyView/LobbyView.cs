@@ -31,6 +31,7 @@ namespace PanicKitchen.Menu.Presentation
         [Header("Main Buttons")]
         [SerializeField] private Button btn_Ready;
         [SerializeField] private Button btn_Start;
+        [SerializeField] private GameObject startHint; // chú thích dưới/trên nút Start: phải đợi mọi người ready
         [SerializeField] private Button btn_OutLobby;
         [SerializeField] private Button btn_SelectLevel;
         [SerializeField] private Button btn_FriendList;
@@ -413,8 +414,9 @@ namespace PanicKitchen.Menu.Presentation
             }
         }
 
-        public void UpdateButtons(bool isHost, bool canStart, bool isLocalReady)
+        public void UpdateButtons(bool isHost, bool canStart, bool isLocalReady, bool waitingForReady = false)
         {
+            if (startHint != null) startHint.SetActive(isHost && waitingForReady);
             if (btn_Start != null)
             {
                 btn_Start.gameObject.SetActive(isHost);

@@ -326,7 +326,7 @@ namespace PanicKitchen.Menu.Runtime
             }
 
             bool canStart = isHost && !_isStartingGame && total > 0 && allClientsReady && FindLevel(_selectedMap) != null;
-            view.UpdateButtons(isHost, canStart, _isLocalReady);
+            view.UpdateButtons(isHost, canStart, _isLocalReady, !allClientsReady);
         }
 
         private async void OnReadyClicked()
@@ -435,9 +435,9 @@ namespace PanicKitchen.Menu.Runtime
             }
         }
 
-        private async void OnLeaveLobbyClicked()
+        private void OnLeaveLobbyClicked()
         {
-            await LobbyManager.LeaveLobbyAsync();
+            DongChiMin.Shared.ConfirmData.Ask("LEAVE LOBBY", "Are you sure you want to leave this lobby?", async () => await LobbyManager.LeaveLobbyAsync(), "LEAVE");
         }
 
         private void OnOpenSelectLevelClicked()
