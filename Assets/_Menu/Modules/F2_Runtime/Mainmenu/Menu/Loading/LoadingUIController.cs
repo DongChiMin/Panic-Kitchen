@@ -44,6 +44,15 @@ namespace PanicKitchen.Menu.Runtime
         private void OnDisable()
         {
             if (panelEvent != null) panelEvent.Unregister(OnLoading);
+
+            // Scene bị unload khi loading còn mở (vd thoát Gameplay): trả lại count static, nếu không canvas HUD
+            // của lần vào sau sẽ bị ẩn mãi vì _openCount không bao giờ về 0.
+            if (_isOpen)
+            {
+                _isOpen = false;
+                _openCount = Mathf.Max(0, _openCount - 1);
+                if (_openCount == 0) RestoreCanvases();
+            }
         }
 
         private void OnLoading(MenuPanelCommand command)
@@ -105,7 +114,7 @@ namespace PanicKitchen.Menu.Runtime
 
                 DOTween.Kill(group);
                 group.interactable = false;
-                group.DOFade(0f, FadeSeconds).SetUpdate(true).SetTarget(group)
+                group.DOFade(0f, FadeSeconds).SetUpdate(true).SetTarget(group).SetLink(canvas.gameObject)
                     .OnComplete(() => { if (canvas != null) canvas.enabled = false; });
             }
         }
@@ -116,8 +125,9 @@ namespace PanicKitchen.Menu.Runtime
             {
                 if (entry.Canvas == null) continue;
                 entry.Canvas.enabled = true;
+                if (entry.Group == null) continue;
                 DOTween.Kill(entry.Group);
-                entry.Group.DOFade(entry.Alpha, FadeSeconds).SetUpdate(true).SetTarget(entry.Group)
+                entry.Group.DOFade(entry.Alpha, FadeSeconds).SetUpdate(true).SetTarget(entry.Group).SetLink(entry.Canvas.gameObject)
                     .OnComplete(() => { if (entry.Group != null) entry.Group.interactable = true; });
             }
             Hidden.Clear();
