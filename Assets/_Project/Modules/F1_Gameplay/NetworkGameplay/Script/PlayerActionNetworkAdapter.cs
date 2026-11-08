@@ -47,7 +47,7 @@ namespace PanicKitchen.Network.Gameplay
         public ulong NetworkId => _networkId;
         public bool IsCarrying => _isCarrying;
         public IHoldable CarryingItem => _carryingItem;
-        public Transform Transform => Transform;
+        public Transform Transform => transform;
 
         public bool CanCarry(IHoldable holdable)
         {

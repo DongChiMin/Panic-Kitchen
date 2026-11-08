@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.UI;
 using PanicKitchen.Menu.Presentation;
 using PanicKitchen.Menu.Data;
 using PanicKitchen.Menu.Core;
@@ -19,7 +20,6 @@ namespace PanicKitchen.Menu.Runtime
         [SerializeField] private MenuPanelEvent menuPanelEvent;
 
         private Coroutine _inviteCooldownRoutine;
-        private CanvasGroup _inviteButtonCanvasGroup;
         private ItemAvatarLoader _avatarLoader;
 
         public PlayerItemView View => view;
@@ -118,10 +118,10 @@ namespace PanicKitchen.Menu.Runtime
                 return;
             }
 
-            if (view.Btn_JoinLobby != null) view.Btn_JoinLobby.interactable = false;
+            SetButtonDimmed(view.Btn_JoinLobby, true);
             await JoinRequestFlow.RequestAsync(roomId, (success, err) =>
             {
-                if (view != null && view.Btn_JoinLobby != null) view.Btn_JoinLobby.interactable = true;
+                if (view != null) SetButtonDimmed(view.Btn_JoinLobby, false);
                 if (success)
                     OnJoinLobbyClicked?.Invoke(view);
                 else if (!string.IsNullOrEmpty(err))
@@ -191,17 +191,16 @@ namespace PanicKitchen.Menu.Runtime
 
         private void SetInviteButtonCooldown(bool isCoolingDown)
         {
-            if (view == null || view.Btn_Invite == null) return;
+            if (view != null) SetButtonDimmed(view.Btn_Invite, isCoolingDown);
+        }
 
-            if (_inviteButtonCanvasGroup == null)
-            {
-                _inviteButtonCanvasGroup = view.Btn_Invite.GetComponent<CanvasGroup>();
-                if (_inviteButtonCanvasGroup == null)
-                    _inviteButtonCanvasGroup = view.Btn_Invite.gameObject.AddComponent<CanvasGroup>();
-            }
-
-            view.Btn_Invite.interactable = !isCoolingDown;
-            _inviteButtonCanvasGroup.alpha = isCoolingDown ? 0.45f : 1f;
+        // Disable + làm mờ nút (dùng chung cho Invite cooldown và Join đang chờ host).
+        private static void SetButtonDimmed(Button button, bool dimmed)
+        {
+            if (button == null) return;
+            if (!button.TryGetComponent(out CanvasGroup group)) group = button.gameObject.AddComponent<CanvasGroup>();
+            button.interactable = !dimmed;
+            group.alpha = dimmed ? 0.45f : 1f;
         }
     }
 }
