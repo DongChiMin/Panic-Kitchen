@@ -285,10 +285,17 @@ namespace PanicKitchen.Network.Gameplay
             PotNetworkAdapter potAdapter = holdable?.GetTransform().GetComponent<PotNetworkAdapter>();
             if(potAdapter != null)
             {
-                if(potAdapter.IsAllIngredientsCooked && potAdapter.MatchingRecipe != null)
+                if(!potAdapter.IsAllIngredientsCooked || potAdapter.MatchingRecipe == null) return false;
+
+                //Đĩa đã có đồ (vd bánh): đồ trong nồi cộng đồ trên đĩa phải ghép được món và không trùng nguyên liệu
+                _ingredientsTemp.Clear();
+                _ingredientsTemp.AddRange(_carryingItemsLocal);
+                foreach(IngredientRequirement fromPot in potAdapter.IngredientsInPot)
                 {
-                    return true;
+                    if(_carryingItemsLocal.Exists(i => i.ingredient == fromPot.ingredient && i.requiredState == fromPot.requiredState)) return false;
+                    _ingredientsTemp.Add(fromPot);
                 }
+                return GetFirstMatchRecipe(_ingredientsTemp) != null;
             }
 
             //Nếu holdable không phải là nguyên liệu -> không thể đặt lên đĩa

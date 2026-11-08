@@ -325,7 +325,7 @@ namespace PanicKitchen.Network.Gameplay
 
                     //Nếu đang cầm plate trống và carrier là nồi -> thử lấy món từ nồi
                     PotNetworkAdapter carrierPot = carrier.Transform.GetComponent<PotNetworkAdapter>();
-                    if(carryingPlate != null && carryingPlate.IsCarrying == false && carrierPot != null)
+                    if(carryingPlate != null && carrierPot != null)
                     {
                         IHoldable holdablePot = carrierPot.GetComponent<IHoldable>();
                         if(carryingPlate.CanCarry(holdablePot))
@@ -342,7 +342,7 @@ namespace PanicKitchen.Network.Gameplay
 
                     //Nếu đang cầm plate trống và trên carrier có nồi -> thử lấy món từ nồi
                     PotNetworkAdapter potOnCarrier = itemOnCarrier?.GetTransform().GetComponent<PotNetworkAdapter>();
-                    if(carryingPlate != null && carryingPlate.IsCarrying == false && potOnCarrier != null)
+                    if(carryingPlate != null && potOnCarrier != null)
                     {
                         IHoldable holdablePot = potOnCarrier.GetComponent<IHoldable>();
                         if(carryingPlate.CanCarry(holdablePot))
@@ -380,7 +380,7 @@ namespace PanicKitchen.Network.Gameplay
 
                     //Nếu đang cầm Pot có món ăn và carrier là đĩa -> thử trút món ra đĩa
                     carrier.Transform.TryGetComponent(out PlateNetworkAdapter carrierPlate);
-                    if(carryingPot != null && carrierPlate != null && !carrierPlate.IsCarrying)
+                    if(carryingPot != null && carrierPlate != null)
                     {
                         IHoldable holdablePot = carryingPot.GetComponent<IHoldable>();
                         if(carrierPlate.CanCarry(holdablePot))
@@ -400,7 +400,7 @@ namespace PanicKitchen.Network.Gameplay
                     if(itemOnCarrier != null)
                     {
                         itemOnCarrier.GetTransform().TryGetComponent(out PlateNetworkAdapter plateOnCarrier);
-                        if(carryingPot != null && plateOnCarrier != null && !plateOnCarrier.IsCarrying)
+                        if(carryingPot != null && plateOnCarrier != null)
                         {
                             IHoldable holdablePot = carryingPot.GetComponent<IHoldable>();
                             if(plateOnCarrier.CanCarry(holdablePot))

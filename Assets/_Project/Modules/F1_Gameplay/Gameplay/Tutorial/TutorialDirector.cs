@@ -87,7 +87,7 @@ namespace PanicKitchen.Gameplay.Tutorial
             if (_index < _steps.Count && _steps[_index].IsDone())
             {
                 _holdTimer = StepHoldSeconds;
-                _body.text = "<color=#7CFF7C>✔</color>  " + _steps[_index].Text;
+                _body.text = "<color=#7CFF7C>" + _steps[_index].Text + "</color>"; // font Lilita không có glyph ✔
             }
         }
 

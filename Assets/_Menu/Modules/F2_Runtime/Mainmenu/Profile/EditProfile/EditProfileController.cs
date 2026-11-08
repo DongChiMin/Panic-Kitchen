@@ -12,6 +12,8 @@ namespace PanicKitchen.Menu.Runtime
         [SerializeField] private ProfileController profileController;
         [SerializeField] private MenuPanelEvent editProfilePanelEvent;
 
+        private const int MaxAvatarBytes = 5 * 1024 * 1024; // khớp giới hạn của backend
+
         private byte[] _pendingAvatarBytes;
         private string _pendingAvatarFileName;
 
@@ -41,6 +43,11 @@ namespace PanicKitchen.Menu.Runtime
             {
                 if (string.IsNullOrEmpty(path)) return;
                 var bytes = System.IO.File.ReadAllBytes(path);
+                if (bytes.Length > MaxAvatarBytes)
+                {
+                    ToastData.Error($"Avatar must be under 5MB (yours is {bytes.Length / 1048576f:0.0}MB).");
+                    return;
+                }
                 var texture = new Texture2D(2, 2);
                 if (!texture.LoadImage(bytes))
                 {
@@ -86,10 +93,14 @@ namespace PanicKitchen.Menu.Runtime
                 return;
             }
 
+            UserSession.UpdateUsername(newName);
+
             bool avatarSaved = true;
+            string avatarError = null;
             if (_pendingAvatarBytes != null)
             {
-                string url = await ProfileClient.UpdateAvatarAsync(_pendingAvatarBytes, _pendingAvatarFileName);
+                string url;
+                (url, avatarError) = await ProfileClient.UpdateAvatarAsync(_pendingAvatarBytes, _pendingAvatarFileName);
                 if (this == null) return;
                 avatarSaved = !string.IsNullOrEmpty(url);
                 if (avatarSaved) UserSession.UpdateAvatarUrl(url);
@@ -98,7 +109,7 @@ namespace PanicKitchen.Menu.Runtime
             _pendingAvatarBytes = null;
             view.SetSaving(false);
             if (avatarSaved) ToastData.Success("Profile updated");
-            else ToastData.Error("Profile saved, but the new avatar couldn't be uploaded.");
+            else ToastData.Error($"Profile saved, but the avatar wasn't updated: {avatarError ?? "upload failed."}");
             Close();
             profileController.LoadProfileAsync();
         }

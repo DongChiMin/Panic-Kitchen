@@ -60,7 +60,6 @@ namespace PanicKitchen.Menu.Presentation
         [Header("Player Slots")]
         [SerializeField] private PlayerSlotUI[] playerSlots = new PlayerSlotUI[4];
 
-        private readonly Dictionary<string, Sprite> _avatarCache = new Dictionary<string, Sprite>();
 
         public Button Btn_Ready => btn_Ready;
         public Button Btn_Start => btn_Start;
@@ -349,7 +348,7 @@ namespace PanicKitchen.Menu.Presentation
             }
         }
 
-        public async void UpdateSlot(int index, string userId, string playerName, string avatarUrl, bool isOccupied, bool isReady, bool isHost, bool isLocalPlayer = false, bool isLocalHost = false)
+        public void UpdateSlot(int index, string userId, string playerName, string avatarUrl, bool isOccupied, bool isReady, bool isHost, bool isLocalPlayer = false, bool isLocalHost = false)
         {
             if (playerSlots == null || index < 0 || index >= playerSlots.Length) return;
             var slot = playerSlots[index];
@@ -368,8 +367,6 @@ namespace PanicKitchen.Menu.Presentation
 
             if (slot.txtPlayerName == null && slot.playerInfo != null)
                 slot.txtPlayerName = slot.playerInfo.GetComponentInChildren<TMP_Text>(true);
-            if (slot.imgAvatar == null && slot.playerInfo != null)
-                slot.imgAvatar = slot.playerInfo.GetComponent<Image>();
 
             if (isOccupied)
             {
@@ -381,31 +378,7 @@ namespace PanicKitchen.Menu.Presentation
                     slot.txtPlayerName.text = playerName;
                     slot.txtPlayerName.color = isLocalPlayer ? Color.red : Color.black;
                 }
-
-                if (slot.imgAvatar != null)
-                {
-                    if (!string.IsNullOrEmpty(avatarUrl))
-                    {
-                        if (_avatarCache.TryGetValue(avatarUrl, out var cachedSprite))
-                        {
-                            slot.imgAvatar.sprite = cachedSprite;
-                            slot.imgAvatar.color = Color.white;
-                            slot.imgAvatar.enabled = true;
-                        }
-                        else
-                        {
-                            Texture2D tex = await ProfileClient.DownloadAvatarAsync(avatarUrl);
-                            if (tex != null && slot.imgAvatar != null)
-                            {
-                                var spr = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f));
-                                _avatarCache[avatarUrl] = spr;
-                                slot.imgAvatar.sprite = spr;
-                                slot.imgAvatar.color = Color.white;
-                                slot.imgAvatar.enabled = true;
-                            }
-                        }
-                    }
-                }
+                // Avatar do PlayerFrameItemView (slot.frame.SetPlayer) tự lo; không gán vào slot.imgAvatar vì nó trỏ tới nền Btn_PlayerInfo.
             }
             else
             {

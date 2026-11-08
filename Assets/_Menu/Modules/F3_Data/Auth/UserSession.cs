@@ -136,6 +136,12 @@ namespace PanicKitchen.Menu.Data
             MenuRealtimeData.Instance?.ClearOnLogout();
         }
 
+        // Backend trả Username = FullName nên đổi tên ở Edit Profile phải đồng bộ lại ở đây (menu, lobby đọc từ session).
+        public static void UpdateUsername(string username)
+        {
+            if (!string.IsNullOrEmpty(username)) Username = username;
+        }
+
         public static void UpdateAvatarUrl(string avatarUrl)
         {
             AvatarUrl = avatarUrl;

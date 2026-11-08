@@ -71,9 +71,10 @@ namespace PanicKitchen.Menu.Data
         }
 
         // ─── POST /api/profile/avatar — upload ảnh avatar (multipart) ──
-        public static async Task<string> UpdateAvatarAsync(byte[] avatarBytes, string avatarFileName = "avatar.jpg")
+        // Trả (url, error): error là lý do server từ chối (vd "Avatar file size must be under 5MB") để hiện lên toast.
+        public static async Task<(string url, string error)> UpdateAvatarAsync(byte[] avatarBytes, string avatarFileName = "avatar.jpg")
         {
-            if (avatarBytes == null || avatarBytes.Length == 0) return null;
+            if (avatarBytes == null || avatarBytes.Length == 0) return (null, "No image selected.");
 
             try
             {
@@ -84,10 +85,13 @@ namespace PanicKitchen.Menu.Data
                     return UnityWebRequest.Post(ApiConfig.Profile.Avatar, form);
                 });
                 var resp = JsonUtility.FromJson<AvatarResponseDto>(json);
-                return resp?.AvatarUrl ?? string.Empty;
+                return (resp?.AvatarUrl ?? string.Empty, null);
             }
-            catch (Exception ex) { Debug.LogError($"[ProfileClient] UpdateAvatar failed: {ex.Message}"); }
-            return null;
+            catch (Exception ex)
+            {
+                Debug.LogError($"[ProfileClient] UpdateAvatar failed: {ex.Message}");
+                return (null, ex.Message);
+            }
         }
 
         // ─── Tải ảnh từ URL (dùng để hiển thị avatar) ─────────────────

@@ -71,7 +71,7 @@ namespace PanicKitchen.Menu.Runtime
                 {
                     DOTween.Kill(group);
                     group.alpha = 0f;
-                    group.DOFade(1f, FadeSeconds).SetUpdate(true).SetTarget(group);
+                    group.DOFade(1f, FadeSeconds).SetUpdate(true).SetTarget(group).SetLink(group.gameObject);
                 }
                 view.Show();
                 return;
@@ -93,7 +93,7 @@ namespace PanicKitchen.Menu.Runtime
             if (group != null)
             {
                 DOTween.Kill(group);
-                group.DOFade(0f, FadeSeconds).SetUpdate(true).SetTarget(group).OnComplete(Finish);
+                group.DOFade(0f, FadeSeconds).SetUpdate(true).SetTarget(group).SetLink(group.gameObject).OnComplete(Finish);
             }
         }
 
