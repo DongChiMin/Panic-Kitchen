@@ -71,6 +71,7 @@ namespace PanicKitchen.Network.Gameplay
             if(NetworkManager.Singleton.SpawnManager.SpawnedObjects.TryGetValue(carrierId, out NetworkObject netObj))
             {
                 _carrierRef.Value = new NetworkObjectReference(netObj);
+                _inFlight = false;
                 return;
             }
             Debug.LogError($"Cannot find NetworkObject for carrierId {carrierId}. Pickup failed.");
@@ -78,6 +79,8 @@ namespace PanicKitchen.Network.Gameplay
 
         public void Server_OnDropped()
         {
+            // Nhớ người vừa thả để không tự bắt lại đồ mình ném
+            _carrierRef.Value.TryGet(out _lastCarrier);
             _carrierRef.Value = default;
         }
 
@@ -98,6 +101,25 @@ namespace PanicKitchen.Network.Gameplay
             _item.Rigidbody.isKinematic = false;
             _item.Collider.enabled = true;
             _item.Rigidbody.linearVelocity = velocity;
+            _inFlight = true;
+        }
+
+        // Đang bay: chạm player khác (tay trống) thì player đó bắt luôn; chạm bất cứ thứ gì khác thì hết bay.
+        private bool _inFlight;
+        private NetworkObject _lastCarrier;
+
+        private void OnCollisionEnter(Collision collision)
+        {
+            if (!IsServer || !_inFlight) return;
+
+            PlayerActionNetworkAdapter player = collision.collider.GetComponentInParent<PlayerActionNetworkAdapter>();
+            if (player == null) { _inFlight = false; return; }
+            if (player.NetworkObject == _lastCarrier) return;
+            if (player.CarryingItem != null) { _inFlight = false; return; }
+
+            Server_OnPickedUp(player);
+            player.Server_CarryItem(this);
+            if (player.TryGetComponent(out PlayerInputNetworkAdapter input)) input._isCarrying.Value = true;
         }
         #endregion
         #endregion
