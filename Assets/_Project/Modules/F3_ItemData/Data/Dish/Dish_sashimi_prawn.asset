@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: de340dd5d40497146bf9e05d58b18aa2, type: 3}
+  m_Name: Dish_sashimi_prawn
+  m_EditorClassIdentifier: 
+  DishID: sashimi_prawn
+  DishName: Prawn Sashimi
+  DishIcon: {fileID: 21300000, guid: 3634cdefca5bdec4995f97f5025de3bf, type: 3}
+  BaseScore: 40
+  CookTime: 0
+  OrderTimeLimit: 50
+  requiredIngredients:
+  - ingredient: {fileID: 11400000, guid: 7508525b8bf071f4a9f6bf1b13914080, type: 2}
+    requiredState: 1
+  DishPrefab: {fileID: 4905917781229906849, guid: e21b2529a94e11a42bca00afd7847bff, type: 3}

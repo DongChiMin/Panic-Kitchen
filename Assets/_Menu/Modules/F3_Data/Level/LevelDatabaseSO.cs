@@ -31,7 +31,7 @@ namespace PanicKitchen.Menu.Data
         {
             if (string.IsNullOrWhiteSpace(levelName)) return null;
 
-            // Prefer stable, explicit names. Multiple entries may share an unlock order
+            // Prefer stable IDs and explicit names. Multiple entries may share an unlock order
             // (Tutorial and Level 1 currently both use order 1), so checking the generated
             // "Level N" alias in the same pass can return the wrong asset.
             foreach (LevelChapter chapter in chapters)
@@ -40,7 +40,8 @@ namespace PanicKitchen.Menu.Data
                 foreach (LevelSO level in chapter.Levels)
                 {
                     if (level != null &&
-                        (string.Equals(level.levelName, levelName, StringComparison.OrdinalIgnoreCase) ||
+                        (string.Equals(level.ID, levelName, StringComparison.OrdinalIgnoreCase) ||
+                         string.Equals(level.levelName, levelName, StringComparison.OrdinalIgnoreCase) ||
                          string.Equals(level.name, levelName, StringComparison.OrdinalIgnoreCase)))
                     {
                         return level;

@@ -1,4 +1,6 @@
 // Thuộc Assembly: PanicKitchen.Network.Gameplay.Editor
+using System.Linq;
+using PanicKitchen.Item;
 using Unity.Netcode;
 using UnityEditor;
 using UnityEngine;
@@ -6,29 +8,148 @@ using UnityEngine;
 namespace PanicKitchen.Network.Gameplay.EditorTools
 {
     /// <summary>
-    /// Dựng lại toàn bộ Layout_Tutorial (giữ LevelRoot):
-    ///   Layout — anchor station từ <see cref="Grid"/> (ký hiệu như World1LevelBuilder), bước lưới = đúng 1 ô station (1.5) để quầy khít nhau.
-    ///   Environment — nhà hàng quanh bếp: bếp (sàn caro, tường cutaway phía trước, hàng sau đặt tủ lạnh/lò nướng/quầy trang trí
-    ///   không tương tác) · phòng ăn sau cửa sổ giao món · hiên ăn ngoài trời bên trái · sân sau bên phải · vỉa hè + đường phía trước.
+    /// Dựng Tutorial + các level World 1 (mỗi level một lưới 11×7 riêng, chung khung nhà hàng):
+    ///   Layout — anchor station từ lưới (ký hiệu ở World1LevelBuilder), bước lưới = đúng 1 ô station (1.5) để quầy khít nhau.
+    ///   Environment — nhà hàng quanh bếp: bếp (sàn caro, tường cutaway phía trước, hàng sau đặt tủ lạnh/lò nướng không tương tác
+    ///   ở các ô trống) · phòng ăn sau cửa sổ giao món · hiên ăn ngoài trời bên trái · sân sau bên phải · vỉa hè + đường phía trước.
+    ///   LevelSO (món, thời gian, sao, đĩa bẩn) + thumbnail render từ góc camera gameplay + đồng bộ LevelDatabase (panel chọn level ở lobby).
     /// Collider chỉ đặt ở bếp (tường + đồ hàng sau) để người chơi không đi xuyên; phần ngoài bếp thuần visual.
-    /// Menu: PanicKitchen/KayKit/Build Tutorial Level
+    /// Ràng buộc lưới: 7 hàng × 11 cột; hàng 0 có "DD" ở cột 5-6 (cửa sổ giao món trong tường sau) và cột 4 trống (cửa nhân viên).
+    /// Menu: PanicKitchen/KayKit/Build Tutorial Level · PanicKitchen/World 1/Build Levels
     /// </summary>
-    public static class TutorialEnvironmentBuilder
+    public static class KitchenLevelBuilder
     {
-        // Tutorial chỉ có salad xà lách + salad cà chua: không thịt/bánh, không bếp nấu, không bồn rửa.
-        // P = PlateStation: nơi đĩa (sạch, vì Level_Tutorial.PlateBeDirty = false) quay về sau khi giao món.
-        public static readonly string[] Grid =
+        public class LevelDef
         {
-            "#....DD...#",
-            "t.........q",
-            "l.........q",
-            "#.........P",
-            "#.........#",
-            "#.........#",
-            "#c#c###T###",
+            public string asset, layout, thumb, id, name;
+            public int order, orders, one, two, three;
+            public float duration;
+            public bool tutorial, dirty;
+            public string[] dishes, grid;
+        }
+
+        const string LevelDir = "Assets/_Project/Modules/F3_ItemData/Data/Level/";
+        const string ThumbDir = "Assets/_Project/Modules/F3_ItemData/Data/IconKK/";
+        const string LevelDbPath = "Assets/_Menu/Modules/F3_Data/Level/LevelDatabase.asset";
+        const string PotPath = "Assets/_Project/Modules/F2_RuntimeEntities/Holdables/Pot/Prefab/Pot.prefab";
+        const string PanPath = "Assets/_Project/Modules/F2_RuntimeEntities/Holdables/Pan/Prefab/Pan.prefab";
+
+        // Tutorial chỉ có salad xà lách + salad cà chua: không bếp nấu, không bồn rửa.
+        // P = PlateStation: nơi đĩa (sạch, vì PlateBeDirty = false) quay về sau khi giao món.
+        public static readonly LevelDef Tutorial = new LevelDef
+        {
+            asset = LevelDir + "Level_Tutorial.asset", layout = "Layout_Tutorial", thumb = "Thumb_Level_Tutorial", id = "tutorial", name = "Tutorial",
+            tutorial = true, order = 1, duration = 300, orders = 1, one = 80, two = 160, three = 240, dishes = new[] { "salad_l", "salad_lt" },
+            grid = new[]
+            {
+                "#....DD...#",
+                "t.........q",
+                "l.........q",
+                "#.........P",
+                "#.........#",
+                "#.........#",
+                "#c#c###T###",
+            },
         };
 
-        const string LayoutPath = "Assets/_Project/Modules/F3_ItemData/Data/Level/Prefab/Layout_Tutorial.prefab";
+        // Mỗi level một kiểu bếp: chữ L + đảo · đảo thớt giữa · hai bếp nhỏ ngăn bởi vách quầy · nguyên liệu ở tường sau + đảo ·
+        // hành lang (vách quầy ngang, hai lối hai đầu) · hai đảo nhỏ. Không có thịt → không chảo; bếp 'S' có sẵn nồi.
+        public static readonly LevelDef[] World1 =
+        {
+            new LevelDef // 1-1 Sashimi (cá hoặc tôm) — quầy chữ L + đảo đặt đồ
+            {
+                asset = "Assets/Resources/Levels/Level_1.asset", layout = "Layout_W1_1", thumb = "Thumb_Level_1", id = "w1_1", name = "Level 1",
+                order = 1, duration = 180, orders = 2, one = 120, two = 240, three = 360, dishes = new[] { "sashimi_fish", "sashimi_prawn" },
+                grid = new[]
+                {
+                    "#....DD....",
+                    "f..........",
+                    "w......##..",
+                    "#......##..",
+                    "c..........",
+                    "c..........",
+                    "#q#q#P#T###",
+                },
+            },
+            new LevelDef // 1-2 Sushi cá — đảo thớt giữa bếp, nồi cơm bên phải
+            {
+                asset = LevelDir + "Level_W1_2.asset", layout = "Layout_W1_2", thumb = "Thumb_Level_W1_2", id = "w1_2", name = "Level 2",
+                order = 2, duration = 180, orders = 2, one = 200, two = 400, three = 600, dishes = new[] { "sushi_fish" },
+                grid = new[]
+                {
+                    "#....DD...#",
+                    "i.........S",
+                    "n..#c#c#..S",
+                    "f.........#",
+                    "#.........q",
+                    "#.........q",
+                    "#P#T#######",
+                },
+            },
+            new LevelDef // 1-3 Sashimi tôm + Sushi dưa chuột — hai bếp nhỏ: sơ chế (trái) | nấu + rửa (phải), một lối giữa
+            {
+                asset = LevelDir + "Level_W1_3.asset", layout = "Layout_W1_3", thumb = "Thumb_Level_W1_3", id = "w1_3", name = "Level 3",
+                dirty = true, order = 3, duration = 210, orders = 3, one = 240, two = 480, three = 720, dishes = new[] { "sashimi_prawn", "sushi_cucumber" },
+                grid = new[]
+                {
+                    "#....DD...#",
+                    "w....#....S",
+                    "u....#....S",
+                    "#.........#",
+                    "c....#....q",
+                    "c....#....q",
+                    "#in#T#KK#P#",
+                },
+            },
+            new LevelDef // 1-4 Sushi cá / dưa chuột — nguyên liệu dọc tường sau, đảo giữa
+            {
+                asset = LevelDir + "Level_W1_4.asset", layout = "Layout_W1_4", thumb = "Thumb_Level_W1_4", id = "w1_4", name = "Level 4",
+                dirty = true, order = 4, duration = 240, orders = 3, one = 300, two = 550, three = 800, dishes = new[] { "sushi_fish", "sushi_cucumber" },
+                grid = new[]
+                {
+                    "#fni.DD...#",
+                    "u.........S",
+                    "#...###...S",
+                    "c.........#",
+                    "c.........q",
+                    "#.........q",
+                    "#T##KK#P###",
+                },
+            },
+            new LevelDef // 1-5 Pasta sốt cà chua — hành lang: vách quầy ngang chia bếp trên (sơ chế, giao) / dưới (nấu, rửa)
+            {
+                asset = LevelDir + "Level_W1_5.asset", layout = "Layout_W1_5", thumb = "Thumb_Level_W1_5", id = "w1_5", name = "Level 5",
+                dirty = true, order = 5, duration = 240, orders = 3, one = 240, two = 480, three = 720, dishes = new[] { "pasta_tomato" },
+                grid = new[]
+                {
+                    "#a...DD...#",
+                    "t.........#",
+                    "c.........P",
+                    ".###q#q###.",
+                    "#.........S",
+                    "#.........S",
+                    "#c##KK#T##S",
+                },
+            },
+            new LevelDef // 1-6 Salad + Sushi — hai đảo nhỏ, nhiều thớt
+            {
+                asset = LevelDir + "Level_W1_6.asset", layout = "Layout_W1_6", thumb = "Thumb_Level_W1_6", id = "w1_6", name = "Level 6",
+                dirty = true, order = 6, duration = 240, orders = 4, one = 300, two = 600, three = 900, dishes = new[] { "salad_l", "salad_lt", "sushi_fish" },
+                grid = new[]
+                {
+                    "#lt..DD..i#",
+                    "n.........S",
+                    "f..##.##..S",
+                    "c.........#",
+                    "c..#c.c#..q",
+                    "#.........q",
+                    "#T#P#KK####",
+                },
+            },
+        };
+
+        static string[] Grid; // lưới của level đang dựng
+
         const float K = KayKitVisualSwapper.ItemScale;   // 0.6 — cùng scale với station
         const float T = 4f * K;                           // 2.4 — một tấm tường / ô sàn
         const float Cell = KayKitVisualSwapper.StationFootprint; // 1.5 — ô station, đặt khít không khe
@@ -45,21 +166,64 @@ namespace PanicKitchen.Network.Gameplay.EditorTools
         static Material _grass, _pave, _patio, _yard, _wood, _leaf, _trunk, _pole, _lamp, _hedge, _road, _bin;
 
         [MenuItem("PanicKitchen/KayKit/Build Tutorial Level")]
-        public static void Build()
+        public static void BuildTutorial() => BuildLevels(new[] { Tutorial });
+
+        [MenuItem("PanicKitchen/World 1/Build Levels")]
+        public static void BuildWorld1() => BuildLevels(World1);
+
+        static void BuildLevels(LevelDef[] defs)
         {
             KayKitVisualSwapper.EnsureMaterials();
             CreateMaterials();
+            var report = new System.Text.StringBuilder("[KitchenLevelBuilder]\n");
+            foreach (LevelDef def in defs)
+            {
+                string error = ValidateGrid(def.grid);
+                if (error != null) { Debug.LogError("[KitchenLevelBuilder] " + def.id + ": " + error); continue; }
+                Grid = def.grid;
+                GameObject layout = BuildLayoutPrefab(LevelDir + "Prefab/" + def.layout + ".prefab");
+                if (layout == null) continue;
+                LevelSO level = BuildLevelSO(def, layout);
+                level.thumbnail = RenderThumbnail(def, layout);
+                EditorUtility.SetDirty(level);
+                report.AppendLine("  " + def.id + " → " + def.layout + " (" + string.Join(", ", def.dishes) + ")");
+            }
+            SyncLevelDatabase();
+            AssetDatabase.SaveAssets();
+            Debug.Log(report.ToString());
+        }
 
-            var root = PrefabUtility.LoadPrefabContents(LayoutPath);
+        static string ValidateGrid(string[] g)
+        {
+            if (g.Length != 7) return "lưới phải 7 hàng";
+            foreach (string row in g) if (row.Length != 11) return "mỗi hàng phải 11 ký tự: '" + row + "'";
+            if (g[0][5] != 'D' || g[0][6] != 'D') return "hàng 0 cột 5-6 phải là DD (cửa sổ giao món)";
+            if (g[0][4] != '.') return "hàng 0 cột 4 phải trống (cửa nhân viên)";
+            return null;
+        }
+
+        // Prefab layout: LevelRoot + Environment + Layout. Prefab chưa có thì copy khuôn tutorial; prefab cũ (anchor nằm thẳng dưới root)
+        // được nâng cấp tại chỗ — giữ GUID nên LevelSO đang trỏ tới không vỡ.
+        static GameObject BuildLayoutPrefab(string path)
+        {
+            if (!System.IO.File.Exists(path)) AssetDatabase.CopyAsset(LevelDir + "Prefab/Layout_Tutorial.prefab", path);
+            var root = PrefabUtility.LoadPrefabContents(path);
             try
             {
+                root.name = System.IO.Path.GetFileNameWithoutExtension(path);
+                for (int i = root.transform.childCount - 1; i >= 0; i--)
+                {
+                    Transform child = root.transform.GetChild(i);
+                    if (child.name != LevelRoot.EnvironmentName && child.name != LevelRoot.LayoutName) Object.DestroyImmediate(child.gameObject);
+                }
+                Transform env = root.transform.Find(LevelRoot.EnvironmentName) ?? Group(root.transform, LevelRoot.EnvironmentName);
+                Transform layout = root.transform.Find(LevelRoot.LayoutName) ?? Group(root.transform, LevelRoot.LayoutName);
                 var levelRoot = root.GetComponent<LevelRoot>();
-                Transform env = levelRoot != null ? levelRoot.Environment : null;
-                Transform layout = levelRoot != null ? levelRoot.Layout : null;
-                if (env == null || layout == null) { Debug.LogError("[TutorialEnvironmentBuilder] Layout_Tutorial thiếu LevelRoot/Environment/Layout"); return; }
-                if (!BuildLayout(layout)) return;
-                for (int i = env.childCount - 1; i >= 0; i--) Object.DestroyImmediate(env.GetChild(i).gameObject);
+                if (levelRoot == null) levelRoot = root.AddComponent<LevelRoot>();
+                levelRoot.Configure(env, layout);
 
+                if (!BuildLayout(layout)) return null;
+                for (int i = env.childCount - 1; i >= 0; i--) Object.DestroyImmediate(env.GetChild(i).gameObject);
                 _floor = Group(env, "Floor"); _walls = Group(env, "Walls"); _kitchen = Group(env, "KitchenDecor");
                 _dining = Group(env, "Dining"); _outside = Group(env, "Outside"); _blockers = Group(env, "Blockers");
 
@@ -71,16 +235,18 @@ namespace PanicKitchen.Network.Gameplay.EditorTools
                 BuildYard();
                 BuildStreet();
 
-                PrefabUtility.SaveAsPrefabAsset(root, LayoutPath);
-                Debug.Log("[TutorialEnvironmentBuilder] Đã dựng lại Environment của " + LayoutPath);
+                PrefabUtility.SaveAsPrefabAsset(root, path);
             }
             finally { PrefabUtility.UnloadPrefabContents(root); }
+            return AssetDatabase.LoadAssetAtPath<GameObject>(path);
         }
 
         // ───────────────────────── Station (Layout) ─────────────────────────
         static bool BuildLayout(Transform layout)
         {
             var lookup = World1LevelBuilder.BuildStationLookup();
+            var pot = AssetDatabase.LoadAssetAtPath<GameObject>(PotPath);
+            var pan = AssetDatabase.LoadAssetAtPath<GameObject>(PanPath);
             int rows = Grid.Length, cols = Grid[0].Length;
             for (int i = layout.childCount - 1; i >= 0; i--) Object.DestroyImmediate(layout.GetChild(i).gameObject);
             for (int r = 0; r < rows; r++)
@@ -89,12 +255,12 @@ namespace PanicKitchen.Network.Gameplay.EditorTools
                     char ch = Grid[r][c];
                     if (ch == '.') continue;
                     float colF = c;
-                    if (ch == 'D') { if (c > 0 && Grid[r][c - 1] == ch) continue; colF = c + 0.5f; } // station 2 ô đặt ở trung điểm
+                    if (ch == 'D' || ch == 'K') { if (c > 0 && Grid[r][c - 1] == ch) continue; colF = c + 0.5f; } // station 2 ô đặt ở trung điểm
                     string name;
                     NetworkObject prefab;
                     if (!World1LevelBuilder.StationByChar.TryGetValue(ch, out name) || !lookup.TryGetValue(name, out prefab))
                     {
-                        Debug.LogError("[TutorialEnvironmentBuilder] Ký tự '" + ch + "' chưa có station trong NetworkPrefabs.");
+                        Debug.LogError("[KitchenLevelBuilder] Ký tự '" + ch + "' chưa có station trong NetworkPrefabs.");
                         return false;
                     }
                     var go = new GameObject(name + "_" + r + "_" + c);
@@ -103,9 +269,91 @@ namespace PanicKitchen.Network.Gameplay.EditorTools
                     go.transform.rotation = Quaternion.Euler(0f, World1LevelBuilder.FacingYaw(ch, r, c, rows, cols), 0f);
                     var so = new SerializedObject(go.AddComponent<LevelAnchor>());
                     so.FindProperty("_stationPrefab").objectReferenceValue = prefab;
+                    if (ch == 'S') so.FindProperty("_initialItemPrefab").objectReferenceValue = pot;
+                    else if (ch == 'F') so.FindProperty("_initialItemPrefab").objectReferenceValue = pan;
                     so.ApplyModifiedPropertiesWithoutUndo();
                 }
             return true;
+        }
+
+        // ───────────────────────── LevelSO + thumbnail + LevelDatabase ─────────────────────────
+        static LevelSO BuildLevelSO(LevelDef def, GameObject layout)
+        {
+            var level = AssetDatabase.LoadAssetAtPath<LevelSO>(def.asset);
+            if (level == null) { level = ScriptableObject.CreateInstance<LevelSO>(); AssetDatabase.CreateAsset(level, def.asset); }
+            level.ID = def.id;
+            level.levelName = def.name;
+            level.levelDuration = def.duration;
+            level.PlateBeDirty = def.dirty;
+            level.isDebug = false;
+            level.isTutorial = def.tutorial;
+            level.world = AssetDatabase.LoadAssetAtPath<WorldSO>("Assets/_Project/Modules/F3_ItemData/Data/World/World_Burger.asset");
+            level.levelPrefab = layout;
+            level.oneStarScore = def.one;
+            level.twoStarScore = def.two;
+            level.threeStarScore = def.three;
+            level.unlockOrder = def.order;
+            level.MaxConcurrentOrders = def.orders;
+            level.availableRecipes = new System.Collections.Generic.List<DishSO>();
+            foreach (string id in def.dishes)
+            {
+                var dish = AssetDatabase.LoadAssetAtPath<DishSO>("Assets/_Project/Modules/F3_ItemData/Data/Dish/Dish_" + id + ".asset");
+                if (dish == null) Debug.LogError("[KitchenLevelBuilder] Thiếu Dish_" + id + " — chạy 'Build Menu Content' trước.");
+                else level.availableRecipes.Add(dish);
+            }
+            return level;
+        }
+
+        // Thumbnail cho panel chọn level: layout + station chụp từ góc camera gameplay.
+        static Sprite RenderThumbnail(LevelDef def, GameObject layout)
+        {
+            string path = ThumbDir + def.thumb + ".png";
+            Snapshot.Render(path, 640, 360, false, new Vector3(0f, 15.5f, -9.2f), new Vector3(58f, 0f, 0f), 45f, root =>
+            {
+                var inst = (GameObject)PrefabUtility.InstantiatePrefab(layout, root);
+                inst.transform.localPosition = Vector3.zero;
+                foreach (LevelAnchor anchor in inst.GetComponentsInChildren<LevelAnchor>(true))
+                {
+                    if (anchor.StationPrefab == null) continue;
+                    var st = (GameObject)PrefabUtility.InstantiatePrefab(anchor.StationPrefab.gameObject, root);
+                    st.transform.SetPositionAndRotation(anchor.SpawnPosition, anchor.SpawnRotation);
+                }
+            });
+            return AssetDatabase.LoadAssetAtPath<Sprite>(path);
+        }
+
+        // Panel chọn level ở lobby đọc LevelDatabase (khu _Menu, không tham chiếu được kiểu → sửa qua SerializedObject):
+        // Tutorial + World 1 theo đúng thứ tự ở đầu chapter 0; giữ các level khác (như MechanicTest) phía sau.
+        static void SyncLevelDatabase()
+        {
+            var ordered = new System.Collections.Generic.List<Object>();
+            foreach (LevelDef def in new[] { Tutorial }.Concat(World1))
+            {
+                var level = AssetDatabase.LoadAssetAtPath<LevelSO>(def.asset);
+                if (level != null) ordered.Add(level);
+            }
+
+            var db = AssetDatabase.LoadMainAssetAtPath(LevelDbPath);
+            if (db == null) { Debug.LogError("[KitchenLevelBuilder] Không thấy " + LevelDbPath); return; }
+            var so = new SerializedObject(db);
+            var levels = so.FindProperty("chapters").GetArrayElementAtIndex(0).FindPropertyRelative("levels");
+            var rest = new System.Collections.Generic.List<Object>();
+            for (int i = 0; i < levels.arraySize; i++)
+            {
+                Object o = levels.GetArrayElementAtIndex(i).objectReferenceValue;
+                if (o != null && !ordered.Contains(o)) rest.Add(o);
+            }
+            levels.arraySize = ordered.Count + rest.Count;
+            for (int i = 0; i < ordered.Count; i++) levels.GetArrayElementAtIndex(i).objectReferenceValue = ordered[i];
+            for (int i = 0; i < rest.Count; i++) levels.GetArrayElementAtIndex(ordered.Count + i).objectReferenceValue = rest[i];
+            so.ApplyModifiedPropertiesWithoutUndo();
+
+            var world = AssetDatabase.LoadAssetAtPath<WorldSO>("Assets/_Project/Modules/F3_ItemData/Data/World/World_Burger.asset");
+            if (world != null)
+            {
+                world.levels = ordered.ConvertAll(o => (LevelSO)o);
+                EditorUtility.SetDirty(world);
+            }
         }
 
         // Tâm X của cột c trên lưới station.
@@ -195,14 +443,11 @@ namespace PanicKitchen.Network.Gameplay.EditorTools
             float z = RowZ0;                               // hàng sau của lưới station
             Vector3 s = new Vector3(Cell / 2f, K, Cell / 2f); // fbx rộng 2 → vừa ô 1.5 như station, giữ cao K
 
-            // Hàng sau chỉ dùng thiết bị cao (tủ lạnh, lò nướng) — không dùng quầy có đồ bày trên mặt để người chơi
-            // không nhầm là chỗ đặt đồ. Cột 4 để trống (lối ra cửa nhân viên).
-            Appliance("fridge_A", ColX(1), z, s);
-            Appliance("fridge_B", ColX(2), z, s);
-            Appliance("oven", ColX(3), z, s);
-            Appliance("oven", ColX(7), z, s);
-            Appliance("fridge_B", ColX(8), z, s);
-            Appliance("fridge_A", ColX(9), z, s);
+            // Ô trống ở hàng sau chỉ đặt thiết bị cao (tủ lạnh, lò nướng) — không dùng quầy có đồ bày trên mặt để người chơi
+            // không nhầm là chỗ đặt đồ. Cột 4 để trống (lối ra cửa nhân viên), cột 5-6 là cửa sổ giao món.
+            string[] byCol = { "fridge_A", "fridge_A", "fridge_B", "oven", null, null, null, "oven", "fridge_B", "fridge_A", "fridge_A" };
+            for (int c = 0; c < byCol.Length; c++)
+                if (byCol[c] != null && Grid[0][c] == '.') Appliance(byCol[c], ColX(c), z, s);
 
         }
 

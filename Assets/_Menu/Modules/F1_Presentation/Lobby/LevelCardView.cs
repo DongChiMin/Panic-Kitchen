@@ -98,7 +98,7 @@ namespace PanicKitchen.Menu.Presentation
                 }
             }
 
-            if (lockedOverlay != null) lockedOverlay.SetActive(!hasLevel || !unlocked);
+            if (lockedOverlay != null) lockedOverlay.SetActive(!hasLevel || level.levelPrefab == null);
             if (selectedFrame != null)
             {
                 bool showSelected = hasLevel && unlocked && selected;

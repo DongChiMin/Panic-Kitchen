@@ -19,6 +19,9 @@ namespace PanicKitchen.Menu.Runtime
         private int _chapterIndex;
         private LevelSO _pendingLevel;
         private int _maxUnlockedOrder = 1;
+#if UNITY_EDITOR
+        private bool _editorUnlockAll;
+#endif
 
         private void Awake()
         {
@@ -48,6 +51,9 @@ namespace PanicKitchen.Menu.Runtime
         private void AddListeners()
         {
             if (view == null) return;
+#if UNITY_EDITOR
+            view.GetEditorUnlockButton()?.onClick.AddListener(UnlockAllInEditor);
+#endif
             view.CloseButton?.onClick.AddListener(Close);
             view.PreviousChapterButton?.onClick.AddListener(PreviousChapter);
             view.NextChapterButton?.onClick.AddListener(NextChapter);
@@ -57,6 +63,9 @@ namespace PanicKitchen.Menu.Runtime
         private void RemoveListeners()
         {
             if (view == null) return;
+#if UNITY_EDITOR
+            view.GetEditorUnlockButton()?.onClick.RemoveListener(UnlockAllInEditor);
+#endif
             view.CloseButton?.onClick.RemoveListener(Close);
             view.PreviousChapterButton?.onClick.RemoveListener(PreviousChapter);
             view.NextChapterButton?.onClick.RemoveListener(NextChapter);
@@ -106,6 +115,9 @@ namespace PanicKitchen.Menu.Runtime
                 {
                     LevelSO level = visible[i];
                     bool unlocked = Mathf.Max(1, level.unlockOrder) <= _maxUnlockedOrder;
+#if UNITY_EDITOR
+                    unlocked |= _editorUnlockAll;
+#endif
                     cards[i].Bind(level, unlocked, unlocked && level == _pendingLevel, () => SelectLevel(level), LevelProgressData.GetStars(level.ID));
                 }
             }
@@ -144,11 +156,19 @@ namespace PanicKitchen.Menu.Runtime
             Refresh();
         }
 
+#if UNITY_EDITOR
+        private void UnlockAllInEditor()
+        {
+            _editorUnlockAll = true;
+            Refresh();
+        }
+#endif
+
         private static System.Collections.Generic.List<LevelSO> VisibleLevels(LevelChapter chapter)
         {
             var result = new System.Collections.Generic.List<LevelSO>();
             if (chapter == null) return result;
-            bool showDebug = Application.isEditor || Debug.isDebugBuild;
+            bool showDebug = Application.isEditor;
             foreach (LevelSO level in chapter.Levels)
             {
                 if (level != null && (showDebug || !level.isDebug)) result.Add(level);

@@ -7,7 +7,7 @@ namespace PanicKitchen.Network.Gameplay.EditorTools
 {
     /// <summary>
     /// Dựng môi trường tĩnh (sàn + tường + trang trí) cho World 1 từ KayKit. Thuần visual, không NetworkObject, không collider
-    /// (LevelLoader instantiate local ở mọi máy). Gọi từ World1LevelBuilder.EnsureEnvironment hoặc menu riêng.
+    /// (LevelLoader instantiate local ở mọi máy). Dùng cho WorldSO.environmentPrefab của layout kiểu cũ (không LevelRoot).
     /// Menu: PanicKitchen/KayKit/Build Environment
     /// </summary>
     public static class KayKitEnvironmentBuilder

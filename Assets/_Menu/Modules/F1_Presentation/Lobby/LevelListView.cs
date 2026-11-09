@@ -34,6 +34,30 @@ namespace PanicKitchen.Menu.Presentation
         public Button NextChapterButton => nextChapterButton;
         public LevelCardView CardPrefab => cardPrefab;
 
+#if UNITY_EDITOR
+        private Button _editorUnlockButton;
+
+        public Button GetEditorUnlockButton()
+        {
+            if (_editorUnlockButton != null) return _editorUnlockButton;
+            if (confirmButton == null) return null;
+
+            _editorUnlockButton = Instantiate(confirmButton, confirmButton.transform.parent);
+            _editorUnlockButton.name = "Btn_UnlockAllEditor";
+            RectTransform rect = (RectTransform)_editorUnlockButton.transform;
+            rect.sizeDelta = new Vector2(240f, 56f);
+            rect.anchoredPosition = new Vector2(-300f, -360f);
+            TMP_Text label = _editorUnlockButton.GetComponentInChildren<TMP_Text>(true);
+            if (label != null)
+            {
+                label.text = "UNLOCK ALL";
+                label.enableAutoSizing = false;
+                label.fontSize = 24f;
+            }
+            return _editorUnlockButton;
+        }
+#endif
+
         protected override void Awake()
         {
             base.Awake();

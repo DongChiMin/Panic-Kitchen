@@ -32,7 +32,7 @@ namespace PanicKitchen.Menu.Core
                 Score = result.Total,
                 StarCollected = Mathf.Clamp(result.StarCount, 0, 3),
                 PlayTime = Mathf.RoundToInt(level.levelDuration),
-                StageOrder = Mathf.Max(1, level.unlockOrder),
+                StageOrder = level.isTutorial ? 0 : Mathf.Max(1, level.unlockOrder),
                 Star1Req = level.oneStarScore,
                 Star2Req = level.twoStarScore,
                 Star3Req = level.threeStarScore,

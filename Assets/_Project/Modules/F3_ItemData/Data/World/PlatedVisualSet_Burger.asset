@@ -185,3 +185,93 @@ MonoBehaviour:
     - ingredient: {fileID: 11400000, guid: 38709b7b29d7aa3499e535fe3de3e328, type: 2}
       requiredState: 1
     visual: {fileID: 5125882508503497632, guid: beb3ba2cf5ccce34c909d45e0da68af7, type: 3}
+  - label: Fish
+    set:
+    - ingredient: {fileID: 11400000, guid: 86f854cd7fd40b74d89e3e1461844f0e, type: 2}
+      requiredState: 1
+    visual: {fileID: 4905917781229906849, guid: 962006b9fa891844ab90014ccc44c13a, type: 3}
+  - label: Prawn
+    set:
+    - ingredient: {fileID: 11400000, guid: 7508525b8bf071f4a9f6bf1b13914080, type: 2}
+      requiredState: 1
+    visual: {fileID: 4905917781229906849, guid: e21b2529a94e11a42bca00afd7847bff, type: 3}
+  - label: Rice
+    set:
+    - ingredient: {fileID: 11400000, guid: 5a33a2f9c44b79546b8fc2298d4791c1, type: 2}
+      requiredState: 2
+    visual: {fileID: 4905917781229906849, guid: 3c72f37a2f89bc64c95533c65e80df5d, type: 3}
+  - label: Seaweed
+    set:
+    - ingredient: {fileID: 11400000, guid: 806787be26aed36449b9c67d18313250, type: 2}
+      requiredState: 0
+    visual: {fileID: 4905917781229906849, guid: eebb03554d63a964ca52f0ae918bb55b, type: 3}
+  - label: Rice_Seaweed
+    set:
+    - ingredient: {fileID: 11400000, guid: 5a33a2f9c44b79546b8fc2298d4791c1, type: 2}
+      requiredState: 2
+    - ingredient: {fileID: 11400000, guid: 806787be26aed36449b9c67d18313250, type: 2}
+      requiredState: 0
+    visual: {fileID: 4905917781229906849, guid: 09d8863f0f573194a83b90d75f4393db, type: 3}
+  - label: Rice_Fish
+    set:
+    - ingredient: {fileID: 11400000, guid: 5a33a2f9c44b79546b8fc2298d4791c1, type: 2}
+      requiredState: 2
+    - ingredient: {fileID: 11400000, guid: 86f854cd7fd40b74d89e3e1461844f0e, type: 2}
+      requiredState: 1
+    visual: {fileID: 4905917781229906849, guid: 4057360478198d5449e648e91b80f75d, type: 3}
+  - label: Seaweed_Fish
+    set:
+    - ingredient: {fileID: 11400000, guid: 806787be26aed36449b9c67d18313250, type: 2}
+      requiredState: 0
+    - ingredient: {fileID: 11400000, guid: 86f854cd7fd40b74d89e3e1461844f0e, type: 2}
+      requiredState: 1
+    visual: {fileID: 4905917781229906849, guid: 42b1d86fad6d2a646bf921d7dfe10936, type: 3}
+  - label: Rice_Seaweed_Fish
+    set:
+    - ingredient: {fileID: 11400000, guid: 5a33a2f9c44b79546b8fc2298d4791c1, type: 2}
+      requiredState: 2
+    - ingredient: {fileID: 11400000, guid: 806787be26aed36449b9c67d18313250, type: 2}
+      requiredState: 0
+    - ingredient: {fileID: 11400000, guid: 86f854cd7fd40b74d89e3e1461844f0e, type: 2}
+      requiredState: 1
+    visual: {fileID: 4905917781229906849, guid: cc3af60ad0e26224eb2ef442c6a15f8d, type: 3}
+  - label: Rice_Cucumber
+    set:
+    - ingredient: {fileID: 11400000, guid: 5a33a2f9c44b79546b8fc2298d4791c1, type: 2}
+      requiredState: 2
+    - ingredient: {fileID: 11400000, guid: 2cd568c47bc44b442b2378546447f76d, type: 2}
+      requiredState: 1
+    visual: {fileID: 4905917781229906849, guid: 74554ec712d40424daa1bc150f3bac2b, type: 3}
+  - label: Seaweed_Cucumber
+    set:
+    - ingredient: {fileID: 11400000, guid: 806787be26aed36449b9c67d18313250, type: 2}
+      requiredState: 0
+    - ingredient: {fileID: 11400000, guid: 2cd568c47bc44b442b2378546447f76d, type: 2}
+      requiredState: 1
+    visual: {fileID: 4905917781229906849, guid: 96e10970678396e49b83c56d1ff1514c, type: 3}
+  - label: Rice_Seaweed_Cucumber
+    set:
+    - ingredient: {fileID: 11400000, guid: 5a33a2f9c44b79546b8fc2298d4791c1, type: 2}
+      requiredState: 2
+    - ingredient: {fileID: 11400000, guid: 806787be26aed36449b9c67d18313250, type: 2}
+      requiredState: 0
+    - ingredient: {fileID: 11400000, guid: 2cd568c47bc44b442b2378546447f76d, type: 2}
+      requiredState: 1
+    visual: {fileID: 4905917781229906849, guid: 88a071072be04ff4c830667863a99b44, type: 3}
+  - label: Pasta
+    set:
+    - ingredient: {fileID: 11400000, guid: ab43208a897f2cc418bdba2d2e724a04, type: 2}
+      requiredState: 2
+    visual: {fileID: 4905917781229906849, guid: 2d4bc58d9dfcb224e8abd5e9a05c8290, type: 3}
+  - label: Tomato_Cooked
+    set:
+    - ingredient: {fileID: 11400000, guid: beb91573f77232c4e913f5a4d56a700c, type: 2}
+      requiredState: 2
+    visual: {fileID: 4905917781229906849, guid: fb9d12e16cf268f4cab67596a61e455b, type: 3}
+  - label: Pasta_Tomato
+    set:
+    - ingredient: {fileID: 11400000, guid: ab43208a897f2cc418bdba2d2e724a04, type: 2}
+      requiredState: 2
+    - ingredient: {fileID: 11400000, guid: beb91573f77232c4e913f5a4d56a700c, type: 2}
+      requiredState: 2
+    visual: {fileID: 4905917781229906849, guid: 17e5e268858b06249800db0276d9d5a7, type: 3}

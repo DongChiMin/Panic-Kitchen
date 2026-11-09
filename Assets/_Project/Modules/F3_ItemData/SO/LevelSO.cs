@@ -12,7 +12,7 @@ namespace PanicKitchen.Item
         public float levelDuration = 180f;
         public bool PlateBeDirty = false;
 
-        [Tooltip("Level dùng để test mechanic: chỉ hiện trong Editor / Development Build, ẩn khỏi Level Select của người chơi.")]
+        [Tooltip("Level dùng để test mechanic: chỉ hiện trong Level Select khi chạy trong Unity Editor.")]
         public bool isDebug = false;
 
         [Tooltip("Level hướng dẫn: bật TutorialDirector (prompt từng bước) khi vào level này.")]
@@ -46,7 +46,8 @@ namespace PanicKitchen.Item
         public static bool Prepare(LevelSO level, string mapId)
         {
             if (level == null || string.IsNullOrWhiteSpace(mapId)) return false;
-            bool matches = string.Equals(level.levelName, mapId, StringComparison.OrdinalIgnoreCase) ||
+            bool matches = string.Equals(level.ID, mapId, StringComparison.OrdinalIgnoreCase) ||
+                           string.Equals(level.levelName, mapId, StringComparison.OrdinalIgnoreCase) ||
                            string.Equals(level.name, mapId, StringComparison.OrdinalIgnoreCase) ||
                            string.Equals($"Level {Mathf.Max(1, level.unlockOrder)}", mapId, StringComparison.OrdinalIgnoreCase);
             if (matches) _preparedLevel = level;

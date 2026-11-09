@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: de340dd5d40497146bf9e05d58b18aa2, type: 3}
+  m_Name: Dish_sushi_cucumber
+  m_EditorClassIdentifier: 
+  DishID: sushi_cucumber
+  DishName: Cucumber Sushi
+  DishIcon: {fileID: 21300000, guid: cd14ca853c0b71b4fbe984269b8af093, type: 3}
+  BaseScore: 80
+  CookTime: 8
+  OrderTimeLimit: 80
+  requiredIngredients:
+  - ingredient: {fileID: 11400000, guid: 5a33a2f9c44b79546b8fc2298d4791c1, type: 2}
+    requiredState: 2
+  - ingredient: {fileID: 11400000, guid: 806787be26aed36449b9c67d18313250, type: 2}
+    requiredState: 0
+  - ingredient: {fileID: 11400000, guid: 2cd568c47bc44b442b2378546447f76d, type: 2}
+    requiredState: 1
+  DishPrefab: {fileID: 4905917781229906849, guid: 88a071072be04ff4c830667863a99b44, type: 3}

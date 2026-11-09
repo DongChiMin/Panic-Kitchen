@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: de340dd5d40497146bf9e05d58b18aa2, type: 3}
+  m_Name: Dish_pasta_tomato
+  m_EditorClassIdentifier: 
+  DishID: pasta_tomato
+  DishName: Tomato Pasta
+  DishIcon: {fileID: 21300000, guid: de71d0f3456f1b04e9ce18b844c51c3d, type: 3}
+  BaseScore: 120
+  CookTime: 8
+  OrderTimeLimit: 90
+  requiredIngredients:
+  - ingredient: {fileID: 11400000, guid: ab43208a897f2cc418bdba2d2e724a04, type: 2}
+    requiredState: 2
+  - ingredient: {fileID: 11400000, guid: beb91573f77232c4e913f5a4d56a700c, type: 2}
+    requiredState: 2
+  DishPrefab: {fileID: 4905917781229906849, guid: 17e5e268858b06249800db0276d9d5a7, type: 3}

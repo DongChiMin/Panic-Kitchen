@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: de340dd5d40497146bf9e05d58b18aa2, type: 3}
+  m_Name: Dish_sashimi_fish
+  m_EditorClassIdentifier: 
+  DishID: sashimi_fish
+  DishName: Fish Sashimi
+  DishIcon: {fileID: 21300000, guid: ba525f8d4f98f0246801f51bb57d34dd, type: 3}
+  BaseScore: 40
+  CookTime: 0
+  OrderTimeLimit: 50
+  requiredIngredients:
+  - ingredient: {fileID: 11400000, guid: 86f854cd7fd40b74d89e3e1461844f0e, type: 2}
+    requiredState: 1
+  DishPrefab: {fileID: 4905917781229906849, guid: 962006b9fa891844ab90014ccc44c13a, type: 3}
