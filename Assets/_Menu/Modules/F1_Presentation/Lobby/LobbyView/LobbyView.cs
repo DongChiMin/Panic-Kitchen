@@ -268,7 +268,7 @@ namespace PanicKitchen.Menu.Presentation
             EnsureSelectedLevelCard();
             if (_selectedLevelCard != null)
             {
-                _selectedLevelCard.BindPreview(level);
+                _selectedLevelCard.BindPreview(level, PanicKitchen.Menu.Data.LevelProgressData.GetStars(level.ID));
                 return;
             }
 

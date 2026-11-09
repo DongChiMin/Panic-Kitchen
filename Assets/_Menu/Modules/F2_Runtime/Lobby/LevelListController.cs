@@ -30,10 +30,17 @@ namespace PanicKitchen.Menu.Runtime
         {
             levelListPanelEvent?.Register(HandlePanelCommand);
             AddListeners();
+            LevelProgressData.OnChanged += HandleProgressChanged;
+        }
+
+        private void HandleProgressChanged()
+        {
+            if (view != null && gameObject.activeInHierarchy) Refresh();
         }
 
         private void OnDisable()
         {
+            LevelProgressData.OnChanged -= HandleProgressChanged;
             levelListPanelEvent?.Unregister(HandlePanelCommand);
             RemoveListeners();
         }
@@ -99,7 +106,7 @@ namespace PanicKitchen.Menu.Runtime
                 {
                     LevelSO level = visible[i];
                     bool unlocked = Mathf.Max(1, level.unlockOrder) <= _maxUnlockedOrder;
-                    cards[i].Bind(level, unlocked, unlocked && level == _pendingLevel, () => SelectLevel(level));
+                    cards[i].Bind(level, unlocked, unlocked && level == _pendingLevel, () => SelectLevel(level), LevelProgressData.GetStars(level.ID));
                 }
             }
 

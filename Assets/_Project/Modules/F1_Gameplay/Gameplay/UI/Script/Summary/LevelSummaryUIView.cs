@@ -116,8 +116,8 @@ namespace PanicKitchen.Gameplay.UI
             if (index >= _rowTexts.Count || _rowTexts[index] == null) return;
             switch (index)
             {
-                case 0: _rowTexts[0].text = $"Plate delivered : {Lerp(_result.DeliveredCount, t)} x {Lerp(_result.DeliveredScore, t)} = {Lerp(_result.DeliveredScore, t)}"; break;
-                case 1: _rowTexts[1].text = $"Plate missed : {Lerp(_result.MissedCount, t)} x 0 = {Lerp(_result.MissedScore, t)}"; break;
+                case 0: _rowTexts[0].text = $"Plate delivered: {Lerp(_result.DeliveredCount, t)}"; break;
+                case 1: _rowTexts[1].text = $"Plate missed: {Lerp(_result.MissedCount, t)}"; break;
                 case 2: _rowTexts[2].text = $"Tips: {Lerp(_result.Tips, t)}"; break;
             }
         }
@@ -164,7 +164,7 @@ namespace PanicKitchen.Gameplay.UI
             for (int i = 0; i < _rowTexts.Count; i++)
             {
                 TMP_Text row = _rowTexts[i];
-                if (row == null) continue;
+                if (row == null || !row.gameObject.activeSelf) continue; // dòng bị ẩn (vd Tips) không chiếm thời gian animation
 
                 int rowIndex = i;
                 row.transform.localScale = Vector3.zero;

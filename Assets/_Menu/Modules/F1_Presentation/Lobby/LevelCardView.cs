@@ -54,7 +54,7 @@ namespace PanicKitchen.Menu.Presentation
 
         }
 
-        // Chưa có dữ liệu tiến độ theo level nên earnedStars mặc định 0 => sao xám (chưa chơi).
+        // earnedStars lấy từ LevelProgressData (sao tốt nhất của người chơi); chưa chơi => 0 => sao xám.
         public void Bind(LevelSO level, bool unlocked, bool selected, Action onClicked, int earnedStars = 0)
         {
             ResolveReferences();

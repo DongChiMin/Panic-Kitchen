@@ -39,6 +39,8 @@ namespace PanicKitchen.Menu.Core
             });
 
             if (response != null)
+                LevelProgressData.Record(level.ID, Mathf.Clamp(result.StarCount, 0, 3));
+            if (response != null)
                 Debug.Log($"[GameResultReporter] Saved {level.ID}: {result.StarCount}★ {result.Total} pts → stars {response.totalStars}, maxStage {response.maxStage}");
         }
     }

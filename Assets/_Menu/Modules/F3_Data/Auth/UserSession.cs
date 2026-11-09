@@ -133,6 +133,7 @@ namespace PanicKitchen.Menu.Data
             PlayerPrefs.DeleteKey(GetKey("RefreshToken"));
             PlayerPrefs.Save();
 
+            LevelProgressData.Clear(); // sao của tài khoản cũ không được lộ sang tài khoản khác
             MenuRealtimeData.Instance?.ClearOnLogout();
         }
 

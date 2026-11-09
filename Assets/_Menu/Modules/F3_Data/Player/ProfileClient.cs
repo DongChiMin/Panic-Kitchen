@@ -25,6 +25,7 @@ namespace PanicKitchen.Menu.Data
     {
         public string StageId;
         public int Score;
+        public int StarCollected;
         public string UpdateAt;
     }
 
@@ -50,7 +51,10 @@ namespace PanicKitchen.Menu.Data
             string url = string.IsNullOrEmpty(userId) ? ApiConfig.Profile.Base : $"{ApiConfig.Profile.Base}/{userId}";
             try
             {
-                return await ApiHttpClient.SendJsonAsync<ProfileResponseDto>(() => UnityWebRequest.Get(url));
+                var profile = await ApiHttpClient.SendJsonAsync<ProfileResponseDto>(() => UnityWebRequest.Get(url));
+                // Hồ sơ của chính mình → cập nhật sao theo level cho lobby / danh sách level.
+                if (profile != null && string.IsNullOrEmpty(userId)) LevelProgressData.SetFromProfile(profile.Progresses);
+                return profile;
             }
             catch (Exception ex) { Debug.LogError($"[ProfileClient] GetProfile failed: {ex.Message}"); }
             return null;

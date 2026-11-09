@@ -92,6 +92,7 @@ namespace PanicKitchen.Menu.Runtime
             _lastPlayerCount = -1;
             if (LobbyInviteData.Instance != null) LobbyInviteData.Instance.OnJoinRequestAccepted += HandleJoinRequestAccepted;
 
+            LevelProgressData.OnChanged += RefreshSelectedLevelStars;
             ResetUI();
 
             if (_cachedCharacterSelectView != null)
@@ -112,8 +113,16 @@ namespace PanicKitchen.Menu.Runtime
             if (LobbyData.Instance != null && LobbyData.Instance.IsHost) Invoke(nameof(OnOpenSelectLevelClicked), 0.3f);
         }
 
+        // Sao tốt nhất tải về / vừa cập nhật sau trận → vẽ lại thẻ level đang chọn.
+        private void RefreshSelectedLevelStars()
+        {
+            var level = FindLevel(_selectedMap);
+            if (view != null && level != null) view.SetLevelInfo(level);
+        }
+
         private void OnDisable()
         {
+            LevelProgressData.OnChanged -= RefreshSelectedLevelStars;
             CancelInvoke(nameof(OnOpenSelectLevelClicked));
             if (LobbyInviteData.Instance != null) LobbyInviteData.Instance.OnJoinRequestAccepted -= HandleJoinRequestAccepted;
             if (view != null)

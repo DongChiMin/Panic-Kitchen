@@ -152,8 +152,10 @@ namespace PanicKitchen.Network.Gameplay
             
             if(_matchingRecipe == null)
             {
-                _maxCarry = _potDishDectector.MaxCookedCountRecipe.GetCookedIngredientCount();
-                _potVisual.UpdateDishVisualLocally(_potDishDectector.MaxCookedCountRecipe, _carryingItemsLocal);
+                // Level không có món nào cần nấu (vd tutorial) thì MaxCookedCountRecipe null: giữ _maxCarry cũ, UI chịu được recipe null.
+                DishSO fallback = _potDishDectector.MaxCookedCountRecipe;
+                if (fallback != null) _maxCarry = fallback.GetCookedIngredientCount();
+                _potVisual.UpdateDishVisualLocally(fallback, _carryingItemsLocal);
             }
             else
             {
