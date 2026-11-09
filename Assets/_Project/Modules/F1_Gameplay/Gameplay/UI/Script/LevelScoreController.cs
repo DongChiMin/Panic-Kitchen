@@ -15,7 +15,11 @@ namespace PanicKitchen.Gameplay.UI
         {
             // Mốc sao đọc từ LevelSO của level đang chơi (cùng cách OrderManager / Timer lấy level).
             var level = GameplayLevelSelection.Resolve(_levelData);
-            if (level != null) _scoreView.SetThresholds(level.oneStarScore, level.twoStarScore, level.threeStarScore);
+            if (level != null)
+            {
+                _scoreView.SetThresholds(level.oneStarScore, level.twoStarScore, level.threeStarScore);
+                _scoreView.SetLevelName(level.levelName);
+            }
 
             TrySubscribe();
         }

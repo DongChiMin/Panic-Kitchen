@@ -9,6 +9,7 @@ namespace PanicKitchen.Gameplay.UI
     public class LevelScoreView : MonoBehaviour
     {
         [SerializeField] private TextMeshProUGUI _scoreText;
+        [SerializeField] private TextMeshProUGUI _levelNameText;
         [Header("Mốc sao")]
         [SerializeField] private Slider _progress;
         [SerializeField] private Image[] _stars = new Image[3];
@@ -38,6 +39,11 @@ namespace PanicKitchen.Gameplay.UI
                 if (_starLabels[i] != null) _starLabels[i].text = _thresholds[i].ToString();
             }
             Refresh(_lastScore, false);
+        }
+
+        public void SetLevelName(string levelName)
+        {
+            if (_levelNameText != null) _levelNameText.text = levelName;
         }
 
         public void UpdateScore(int newScore)
