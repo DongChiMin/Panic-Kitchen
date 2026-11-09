@@ -391,8 +391,10 @@ namespace PanicKitchen.Gameplay.Tutorial
                 Text = "Pick up a <b>Plate</b> and add the chopped ingredients. Match the order on the top of the screen!",
                 IsDone = () =>
                 {
+                    // Xong khi có đĩa chứa ĐÚNG và ĐỦ một món của level (salad xà lách chỉ 1 nguyên liệu, salad cà chua 2).
                     foreach (PlateNetworkAdapter plate in FindObjectsByType<PlateNetworkAdapter>(FindObjectsSortMode.None))
-                        if (plate.IsSpawned && plate.CarryingItems != null && plate.CarryingItems.Count >= 2) return true;
+                        if (plate.IsSpawned && plate.CarryingItems != null && plate.CarryingItems.Count > 0
+                            && plate.MatchingRecipe != null && plate.MatchingRecipe.IsContainAll(plate.CarryingItems)) return true;
                     return false;
                 },
                 FillTargets = (into, player) =>

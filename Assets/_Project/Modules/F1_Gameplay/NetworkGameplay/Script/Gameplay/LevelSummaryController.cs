@@ -49,18 +49,20 @@ namespace PanicKitchen.Network.Gameplay
 
             int delivered = orderManager != null ? orderManager.CompletedOrderCount : 0;
             int missed = orderManager != null ? orderManager.MissedOrderCount : 0;
-            // Điểm delivered suy ngược từ tổng điểm hiện có (ScoreManager cộng BaseScore mỗi món đúng).
-            int deliveredScore = scoreManager != null ? scoreManager.CurrentScore : 0;
+            int deliveredScore = orderManager != null ? orderManager.CompletedOrderScore : 0;
+            int total = scoreManager != null ? scoreManager.CurrentScore : deliveredScore;
+            const int tips = 0; // chưa có hệ thống tip
 
             LevelSummaryResult result = new LevelSummaryResult
             {
                 DeliveredCount = delivered,
                 DeliveredScore = deliveredScore,
                 MissedCount = missed,
-                MissedScore = 0,
-                Tips = 0,
+                // Phần chênh giữa điểm thực và điểm món giao = phạt (âm) — sau này trừ điểm khi lỡ đơn thì dòng Missed tự hiện số âm.
+                MissedScore = total - deliveredScore - tips,
+                Tips = tips,
+                Total = total,
             };
-            result.Total = result.DeliveredScore + result.MissedScore + result.Tips;
             result.StarCount = CountStars(result.Total);
             return result;
         }

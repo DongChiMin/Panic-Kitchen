@@ -114,8 +114,15 @@ namespace PanicKitchen.Network.Gameplay.EditorTools
             }
         }
 
-        // DeliveryCounter chiếm 2 ô: 2 quầy làm bệ nhận đĩa + cửa sổ order phía sau, liền mạch với dãy tường của environment.
-        static int BuildDelivery()
+        [MenuItem("PanicKitchen/KayKit/Rebuild DeliveryCounter")]
+        static void RebuildDeliveryMenu()
+        {
+            Debug.Log($"[KayKitStationRework] delivery {BuildDelivery()}.");
+        }
+
+        // DeliveryCounter chiếm 2 ô: chỉ còn cửa sổ order trong dãy tường (không quầy) + tấm đệm vàng có mũi tên trên sàn
+        // (đúng vùng collider 3.0 x 1.5) để người chơi nhận ra đây là chỗ nộp món.
+        public static int BuildDelivery()
         {
             int count = 0;
             foreach (string name in new[] { "DeliveryCounter", "DeliveryCounter_scale" })
@@ -134,10 +141,8 @@ namespace PanicKitchen.Network.Gameplay.EditorTools
                     var holder = new GameObject(KayKitVisualSwapper.NewVisual).transform;
                     holder.SetParent(root.transform, false);
 
-                    float half = 1.55f * 0.5f;
-                    AddPart(holder, "kitchencounter_straight_A", new Vector3(-half, 0, 0), new Vector3(0.75f, K, 0.75f));
-                    AddPart(holder, "kitchencounter_straight_A", new Vector3(half, 0, 0), new Vector3(0.75f, K, 0.75f));
                     AddPart(holder, "wall_orderwindow_decorated", new Vector3(0, 0, WindowBackZ), Vector3.one * K);
+                    AddDeliveryMarker(holder);
 
                     var box = root.GetComponent<BoxCollider>();
                     if (box != null) { box.center = new Vector3(0, K * 0.5f, 0); box.size = new Vector3(3.0f, K, 1.5f); }
@@ -152,6 +157,63 @@ namespace PanicKitchen.Network.Gameplay.EditorTools
                 }
             }
             return count;
+        }
+
+        // Tấm đệm vàng (viền cam + lõi sáng) phủ vùng nhận đĩa, 3 mũi tên cam chỉ về phía cửa sổ (+z).
+        static void AddDeliveryMarker(Transform holder)
+        {
+            var marker = new GameObject("DeliveryMarker").transform;
+            marker.SetParent(holder, false);
+
+            // Thảm trải sàn: viền đỏ cam dày + lòng vàng ấm + một mũi tên lớn — nổi trên sàn caro nhưng ít chi tiết, không chói.
+            Material border = MarkerMaterial("Mat_DeliveryBorder", new Color(0.82f, 0.36f, 0.22f));
+            Material inner = MarkerMaterial("Mat_DeliveryInner", new Color(0.98f, 0.80f, 0.45f));
+            Material arrow = MarkerMaterial("Mat_DeliveryArrow", new Color(0.82f, 0.36f, 0.22f));
+
+            AddSlab(marker, "RugBorder", new Vector3(0f, 0.025f, 0f), 0f, new Vector3(2.7f, 0.012f, 1.35f), border);
+            AddSlab(marker, "RugInner", new Vector3(0f, 0.032f, 0f), 0f, new Vector3(2.3f, 0.012f, 0.95f), inner);
+            // 2 mũi tên trượt liên tục về phía cửa sổ (ScrollingChevrons) để người chơi dễ chú ý.
+            var arrows = new GameObject("Arrows").transform;
+            arrows.SetParent(marker, false);
+            arrows.localPosition = new Vector3(0f, 0.04f, 0f);
+            arrows.gameObject.AddComponent<PanicKitchen.Stations.ScrollingChevrons>();
+            for (int i = 0; i < 2; i++)
+            {
+                var chevron = new GameObject("Chevron").transform;
+                chevron.SetParent(arrows, false);
+                // Hai thanh 0.45 x 0.13 xoay ±45°: tâm lệch x = ±(0.225 - 0.065)·cos45 ≈ ±0.113 để góc ngoài ở đỉnh chạm đúng x = 0 → mũi nhọn kín, không hở.
+                AddSlab(chevron, "ArrowL", new Vector3(-0.113f, 0f, 0f), 45f, new Vector3(0.13f, 0.012f, 0.45f), arrow);
+                AddSlab(chevron, "ArrowR", new Vector3(0.113f, 0f, 0f), -45f, new Vector3(0.13f, 0.012f, 0.45f), arrow);
+            }
+        }
+
+        static void AddSlab(Transform parent, string name, Vector3 localPos, float yaw, Vector3 size, Material mat)
+        {
+            GameObject slab = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            slab.name = name;
+            Object.DestroyImmediate(slab.GetComponent<Collider>());
+            slab.transform.SetParent(parent, false);
+            slab.transform.localPosition = localPos;
+            slab.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
+            slab.transform.localScale = size;
+            var r = slab.GetComponent<MeshRenderer>();
+            r.sharedMaterial = mat;
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        }
+
+        internal static Material MarkerMaterial(string name, Color color)
+        {
+            string path = KayKitVisualSwapper.MaterialDir + name + ".mat";
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (mat == null)
+            {
+                mat = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+                AssetDatabase.CreateAsset(mat, path);
+            }
+            mat.SetColor("_BaseColor", color);
+            mat.SetFloat("_Smoothness", 0f);
+            EditorUtility.SetDirty(mat);
+            return mat;
         }
 
         static void AddPart(Transform holder, string fbxName, Vector3 localPos, Vector3 scale)

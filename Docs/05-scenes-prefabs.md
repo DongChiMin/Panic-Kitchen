@@ -71,7 +71,7 @@
 |---|---|
 | `ChoppingBoard` | ChoppingBoard + ChoppingBoardNetworkAdapter + ChoppingBoardNetworkPause |
 | `CounterTop` | CounterTop + CounterTopNetworkAdapter |
-| `DeliveryCounter` | DeliveryCounter + DeliveryCounterNetworkAdapter |
+| `DeliveryCounter` | DeliveryCounter + DeliveryCounterNetworkAdapter; visual = cửa sổ order + thảm có mũi tên chạy (`ScrollingChevrons`, dựng bởi menu `PanicKitchen/KayKit/Rebuild DeliveryCounter`) |
 | `IngredientCrate` | IngredientCrate + IngredientCrateNetworkAdapter |
 | `PlateStation` | PlateStation + PlateStationNetworkAdapter + PlateSpawnerNetworkAdapter |
 | `SinkStation` | Sink + SinkNetworkAdapter + SinkNetworkPause + SinkPlateDropper + SinkPlateDropperNetworkAdapter |
@@ -122,7 +122,7 @@ Server instantiate layout khi vào Gameplay, nhưng **layout không chứa Netwo
 - **Món (4)**: `burger_plain`, `burger_cheese`, `salad_garden`, `stew_beef`. Plated stage (28) sinh tự động từ mọi tập con công thức → `PlatedVisualSet_Farmhouse`.
 - **World**: `World_Farmhouse` (ID `world_farmhouse`, đổi tên từ `World_Burger`, GUID giữ nguyên). Env `Env_World_Farmhouse` (sàn `floor_kitchen`, tường, cột, tủ lạnh).
 - **Level**: Tutorial, W1-1…W1-5, MechanicTest (debug). Thumbnail bake từ layout (`Data/IconKK/Thumb_*.png`).
-- **Tool Editor** (`NetworkGameplay/Editor`, menu `PanicKitchen/KayKit/`): `KayKitVisualSwapper` (Swap Station + Holdable Visuals) · `KayKitContentBuilder` (Build Content: SO, prefab, stage, icon) · `KayKitEnvironmentBuilder` (Build Environment) · `World1LevelBuilder` (World 1/Build Levels, ký hiệu lưới thêm `r` Carrot, `o` Onion, `p` Potato). Tất cả idempotent.
+- **Tool Editor** (`NetworkGameplay/Editor`, menu `PanicKitchen/KayKit/`): `KayKitVisualSwapper` (Swap Station + Holdable Visuals) · `KayKitContentBuilder` (Build Content: SO, prefab, stage, icon) · `KayKitEnvironmentBuilder` (Build Environment) · `TutorialEnvironmentBuilder` (Build Tutorial Level — dựng lại cả `Layout` (lưới `Grid` bước 1.5 khít, chỉ station cho salad: crate xà lách/cà chua, 2 thớt, quầy spawn đĩa, PlateStation trả đĩa sạch, thùng rác) lẫn `Environment` của `Layout_Tutorial`: bếp kín + phòng ăn sau cửa sổ giao món + hiên trái + sân sau phải + vỉa hè/đường; nhóm `Blockers` = BoxCollider layer Default chặn người chơi ở tường bếp và đồ trang trí hàng sau) · `World1LevelBuilder` (World 1/Build Levels, ký hiệu lưới thêm `r` Carrot, `o` Onion, `p` Potato). Tất cả idempotent.
 - **Vẫn dùng Overcooked 2 (nợ bản quyền)**: nhân vật + animation, TrashCan, audio, VFX, `Mechanics_Fire`. Asset OC không còn tham chiếu (4 world pack, phần lớn Food_Base/Utensils/Kitchen) đã xoá.
 - **Credit**: KayKit Restaurant Bits © Kay Lousberg (www.kaylousberg.com), CC0.
 

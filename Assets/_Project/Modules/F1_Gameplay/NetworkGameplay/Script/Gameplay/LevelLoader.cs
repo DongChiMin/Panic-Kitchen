@@ -55,14 +55,36 @@ namespace PanicKitchen.Network.Gameplay
         private GameObject _spawnedEnvironment;
 
         /// <summary>
-        /// Môi trường theme của world (sàn, trang trí) — thuần visual, không NetworkObject nên mọi máy
+        /// Môi trường (sàn, tường, trang trí) — thuần visual, không NetworkObject nên mọi máy
         /// (host lẫn client) tự instantiate cục bộ từ cùng LevelSO, không đi qua network.
+        ///
+        /// Level prefab có <see cref="LevelRoot"/>: môi trường nằm ngay trong prefab đó. Mọi máy
+        /// instantiate prefab; client bỏ nhánh Layout (chỉ server cần anchor), server giữ nguyên
+        /// làm layout để spawn station. Prefab kiểu cũ (không LevelRoot): dùng WorldSO.environmentPrefab.
         /// </summary>
         private void SpawnEnvironmentLocally()
         {
-            if (_spawnedEnvironment != null) return;
+            if (_spawnedEnvironment != null || _spawnedLayout != null) return;
 
             LevelSO level = GameplayLevelSelection.Resolve(_fallbackLevel);
+
+            if (level != null && level.levelPrefab != null && level.levelPrefab.GetComponent<LevelRoot>() != null)
+            {
+                GameObject instance = Instantiate(level.levelPrefab);
+                SceneManager.MoveGameObjectToScene(instance, gameObject.scene);
+
+                if (IsServer)
+                {
+                    _spawnedLayout = instance;
+                    return;
+                }
+
+                Transform layout = instance.GetComponent<LevelRoot>().Layout;
+                if (layout != null) Destroy(layout.gameObject);
+                _spawnedEnvironment = instance;
+                return;
+            }
+
             GameObject prefab = level != null && level.world != null ? level.world.environmentPrefab : null;
             if (prefab == null) return;
 
@@ -138,7 +160,8 @@ namespace PanicKitchen.Network.Gameplay
             if (_layoutSpawned || _level == null || _level.levelPrefab == null) return;
             _layoutSpawned = true;
 
-            _spawnedLayout = Instantiate(_level.levelPrefab);
+            // Level prefab có LevelRoot đã được instantiate sớm ở SpawnEnvironmentLocally.
+            if (_spawnedLayout == null) _spawnedLayout = Instantiate(_level.levelPrefab);
             Debug.Log($"[LevelLoader] Load layout '{_spawnedLayout.name}' cho level '{_level.levelName}'.");
 
             SpawnStationsFromAnchors();

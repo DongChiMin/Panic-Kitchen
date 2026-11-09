@@ -70,7 +70,7 @@ namespace PanicKitchen.Network.Gameplay
 
             if(newPlate != null)
             {
-                newPlate.SetDirty();
+                if (_plateBeDirty) newPlate.SetDirty(); // level không bật đĩa bẩn → trả đĩa sạch
             }
             else
             {
@@ -109,9 +109,10 @@ namespace PanicKitchen.Network.Gameplay
             int stackCount = _carryingItem.Count;
             float offset = _offsetPlatePos * (stackCount - 1);
 
+            // Xếp theo hướng của HoldPoint: HoldPoint xoay trên prefab (đĩa dựng đứng trong giá) thì đĩa xếp thành hàng dọc khe giá.
             holdable.GetTransform().SetParent(transform);
-            holdable.GetTransform().localPosition = Vector3.zero + _holdPoint.localPosition + offset * Vector3.up;
-            holdable.GetTransform().localRotation = Quaternion.identity;
+            holdable.GetTransform().localPosition = _holdPoint.localPosition + _holdPoint.localRotation * (offset * Vector3.up);
+            holdable.GetTransform().localRotation = _holdPoint.localRotation;
         }
         #endregion
 

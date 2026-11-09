@@ -50,17 +50,8 @@ namespace PanicKitchen.Network.Gameplay.EditorTools
             new LevelDef
             {
                 file = "Level_Tutorial", id = "tutorial", name = "Tutorial", order = 1, duration = 300, orders = 1, one = 80, two = 160, three = 240, tutorial = true,
-                dishes = new[] { "salad_lt", "burger_plain" },
-                grid = new[]
-                {
-                    "#....DD...#",
-                    "t.........q",
-                    "l.........F",
-                    "b.........q",
-                    "m.........q",
-                    "#.........c",
-                    "#c#P#KK#T##",
-                }
+                dishes = new[] { "salad_l", "salad_lt" },
+                grid = TutorialEnvironmentBuilder.Grid, // layout thật do TutorialEnvironmentBuilder dựng (lưới khít 1.5)
             },
             new LevelDef
             {
@@ -139,7 +130,7 @@ namespace PanicKitchen.Network.Gameplay.EditorTools
             },
         };
 
-        static readonly Dictionary<char, string> StationByChar = new Dictionary<char, string>
+        internal static readonly Dictionary<char, string> StationByChar = new Dictionary<char, string>
         {
             { '#', "CounterTop" }, { 'q', "CounterTop_isSpawn_HoldPoint" }, { 'c', "ChoppingBoard" }, { 'S', "StoveStation" }, { 'F', "StoveStation" }, { 'K', "SinkStation" },
             { 'P', "PlateStation" }, { 'D', "DeliveryCounter_scale" }, { 'T', "TrashCan" },
@@ -196,7 +187,7 @@ namespace PanicKitchen.Network.Gameplay.EditorTools
                 level.ID = def.id;
                 level.levelName = def.name;
                 level.levelDuration = def.duration;
-                level.PlateBeDirty = true;
+                level.PlateBeDirty = !def.tutorial; // tutorial: đĩa giao xong quay về PlateStation sạch
                 level.isDebug = false;
                 level.isTutorial = def.tutorial;
                 level.world = world;
@@ -261,7 +252,7 @@ namespace PanicKitchen.Network.Gameplay.EditorTools
             return b;
         }
 
-        static Dictionary<string, NetworkObject> BuildStationLookup()
+        internal static Dictionary<string, NetworkObject> BuildStationLookup()
         {
             var map = new Dictionary<string, NetworkObject>();
             foreach (var list in NetworkPrefabRegistration.FindAllLists())
@@ -338,7 +329,7 @@ namespace PanicKitchen.Network.Gameplay.EditorTools
 
         // Quầy xếp hình chữ U (cột trái, cột phải, hàng dưới), tường + DeliveryCounter ở hàng 0: mặt sau của station quay ra phía ngoài.
         // Thùng nguyên liệu không xoay để icon trên nắp luôn đứng thẳng với camera.
-        static float FacingYaw(char ch, int r, int c, int rows, int cols)
+        internal static float FacingYaw(char ch, int r, int c, int rows, int cols)
         {
             if ("ltrubmh".IndexOf(ch) >= 0) return 0f;
             if (r == rows - 1) return 180f;

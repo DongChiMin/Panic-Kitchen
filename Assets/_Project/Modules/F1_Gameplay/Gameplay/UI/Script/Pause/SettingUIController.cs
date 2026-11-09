@@ -37,12 +37,12 @@ namespace PanicKitchen.Gameplay.UI
         {
             var keyboard = UnityEngine.InputSystem.Keyboard.current;
             if (keyboard == null || !keyboard.escapeKey.wasPressedThisFrame || LevelEndController.HasLevelEnded) return;
-            if (!_isOpen) _settingPanelRequestOpenEvent.Raise();
-            // Esc lần sau đóng Pause, trừ khi đang có Settings/Confirm (priority > Resume) nằm trên: để chúng tự đóng trước.
-            else if (!EscapeCloseButton.HasUsableAbove(ResumeEscPriority)) _settingPanelRequestCloseEvent.Raise();
+            // Chỉ mở ở đây. Không đóng thêm lần nữa (EscapeCloseButton đã làm), và bỏ qua nếu chính lần Esc này vừa đóng panel
+            // (EscapeCloseButton.Update có thể chạy trước script này trong cùng frame) — nếu không panel sẽ bật lại ngay.
+            if (!_isOpen && _closedFrame != Time.frameCount) _settingPanelRequestOpenEvent.Raise();
         }
 
-        private const int ResumeEscPriority = 5; // phải khớp EscapeCloseButton trên Btn_Resume (SettingPanel.prefab)
+        private int _closedFrame = -1;
 
         private void HandleLeaveButtonClicked()
         {
@@ -61,6 +61,7 @@ namespace PanicKitchen.Gameplay.UI
         private void HandleClosePanel()
         {
             _isOpen = false;
+            _closedFrame = Time.frameCount;
             _settingUIView.Hide();
         }
 

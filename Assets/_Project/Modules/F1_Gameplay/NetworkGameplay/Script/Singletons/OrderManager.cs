@@ -3,6 +3,7 @@ using PanicKitchen.Item;
 using System.Collections.Generic;
 using System.Collections;
 using System;
+using System.Linq;
 using Unity.Netcode;
 using Unity.Collections;
 
@@ -23,6 +24,8 @@ namespace PanicKitchen.Network.Gameplay
 
         /// <summary>Số đơn đã giao đúng trong lượt chơi này (server authority, dùng cho panel tổng kết).</summary>
         public int CompletedOrderCount => _completedOrders != null ? _completedOrders.Count : 0;
+        /// <summary>Tổng BaseScore của các món đã giao đúng (server).</summary>
+        public int CompletedOrderScore => _completedOrders != null ? _completedOrders.Sum(d => d.BaseScore) : 0;
         /// <summary>Số đơn sinh ra mà chưa kịp giao khi hết giờ (dùng cho panel tổng kết).</summary>
         public int MissedOrderCount => _currentOrders != null ? _currentOrders.Count : 0;
 

@@ -87,9 +87,10 @@ namespace PanicKitchen.Gameplay.UI
                 var fake = new LevelSummaryResult
                 {
                     DeliveredCount = 5,
-                    DeliveredScore = _debugTotalScore,
+                    DeliveredScore = _debugTotalScore + 40,
                     MissedCount = 2,
-                    MissedScore = 0,
+                    MissedScore = -40, // xem trước dòng giá trị âm
+
                     Tips = 0,
                     Total = _debugTotalScore,
                 };

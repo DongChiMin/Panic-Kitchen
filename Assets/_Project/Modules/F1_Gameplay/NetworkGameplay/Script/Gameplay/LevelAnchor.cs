@@ -115,6 +115,32 @@ namespace PanicKitchen.Network.Gameplay
         }
 
 #if UNITY_EDITOR
+        // Preview bố cục trong Scene view / Prefab Mode: vẽ mesh station tại pose spawn. Không sinh object nào.
+        // shortcut: vẽ pose bind của SkinnedMesh (không animation), bỏ qua particle/sprite.
+        private void OnDrawGizmos()
+        {
+            if (Application.isPlaying || _stationPrefab == null) return;
+
+            Matrix4x4 toWorld = Matrix4x4.TRS(SpawnPosition, SpawnRotation, Vector3.one) * _stationPrefab.transform.worldToLocalMatrix;
+
+            foreach (Renderer r in _stationPrefab.GetComponentsInChildren<Renderer>())
+            {
+                Mesh mesh = r is SkinnedMeshRenderer sm ? sm.sharedMesh
+                    : r.TryGetComponent(out MeshFilter mf) ? mf.sharedMesh : null;
+                if (mesh == null) continue;
+
+                Matrix4x4 m = toWorld * r.transform.localToWorldMatrix;
+                Material[] mats = r.sharedMaterials;
+                for (int i = 0; i < mesh.subMeshCount && i < mats.Length; i++)
+                {
+                    if (mats[i] == null || !mats[i].SetPass(0)) continue;
+                    Graphics.DrawMeshNow(mesh, m, i);
+                }
+            }
+
+            UnityEditor.Handles.Label(SpawnPosition + Vector3.up * 1.5f, _stationPrefab.name);
+        }
+
         private void OnValidate()
         {
             if (_stationPrefab == null) return;

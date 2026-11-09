@@ -71,7 +71,7 @@ Interface hệ cầm đồ: `ICarrier` (giữ đồ), `IHoldable` (được cầ
 | `IngredientNetworkAdapter` | Nguyên liệu: `_carrierRef`, coroutine thái + slider |
 | `IngredientCrateNetworkAdapter` · `CounterTopNetworkAdapter` · `StoveStationNetworkAdapter` (chỉ nhận Pot; `Invoke("PotCook", 0.1f)` — magic delay) · `ChoppingBoardNetworkAdapter` · `DeliveryCounterNetworkAdapter` [S] · `PlateStationNetworkAdapter` (respawn đĩa bẩn 5s) · `PlateSpawnerNetworkAdapter` · `SinkNetworkAdapter` · `SinkPlateDropperNetworkAdapter` · `TrashCanNetworkAdapter` | Adapter network của từng station |
 | `ChoppingBoardNetworkPause`/`PotNetworkPause`/`SinkNetworkPause` | Lưu/khôi phục tương tác khi pause |
-| `LevelLoader` + `LevelAnchor` ⭐ | Load layout của `LevelSO.levelPrefab` + spawn station tại anchor (server-only, sau `OnLoadEventCompleted`); `LevelLoader.IsCurrentLevelReady` = map đã sẵn sàng |
+| `LevelLoader` + `LevelAnchor` ⭐ | Load layout của `LevelSO.levelPrefab` + spawn station tại anchor (server-only, sau `OnLoadEventCompleted`); `LevelLoader.IsCurrentLevelReady` = map đã sẵn sàng. Level prefab có `LevelRoot` (nhánh `Environment` + `Layout`): mọi máy instantiate prefab, client bỏ nhánh Layout, server giữ để spawn station; prefab cũ (không LevelRoot) vẫn dùng `WorldSO.environmentPrefab`. **Level Editor** (Play Mode, scene `Scenes/LevelEditor_Scene`, menu `PanicKitchen/Level Editor/`, code `NetworkGameplay/LevelEditor/`, asmdef `PanicKitchen.LevelEditor` chỉ build trong Editor) dựng/sửa level prefab + `LevelSO` rồi Lưu ngược vào asset |
 | `LevelEndController` + `LevelSummaryController` | Cuối ván: pause toàn mạng, server tính kết quả + sao (theo `LevelSO`) rồi `ClientRpc` → `LevelSummaryEvent` cho UI |
 | `LevelSummaryButtonController` | Nút Retry/Next/Return của màn summary (host-only, load scene qua NGO; Return to Room giữ kết nối → về lobby) |
 | Struct `IngredientRequirementNet`, `ProgressNet` | INetworkSerializable |
@@ -101,7 +101,6 @@ Không tồn tại class `GameController` (grep 0 kết quả); thư mục `Game
 - `DishSO.IsContainAny`: list rỗng log "Returning false" nhưng **return true** — log mâu thuẫn code.
 - `NetworkItemSpawner.Server_SpawnItem` trả **null** khi prefab chưa đăng ký (async 1 frame) — caller dễ nhận null.
 - `Sink.WashPlate` chồng coroutine nếu gọi liên tiếp (đoạn StopCoroutine bị comment).
-- `PlateStationNetworkAdapter` đọc `PlateBeDirty` nhưng không dùng — luôn respawn đĩa bẩn.
 - `_playerColor` NetworkVariable + `OnSkinChanged` rỗng — dữ liệu mạng chết.
 - Nhiều NetworkVariable khai perm `Owner` nhưng ghi qua `Server_*` — chỉ đúng vì server spawn/own; **vỡ nếu đổi ownership**.
 - Singleton lẫn liều: có nơi `Destroy(gameObject)`, có nơi `Destroy(this)`.

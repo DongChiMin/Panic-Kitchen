@@ -28,8 +28,9 @@ namespace PanicKitchen.Network.Gameplay.EditorTools
             new Rule { prefab = "CounterTop/Prefab/CounterTop.prefab", holdPath = "HoldPoint", part = "kitchencounter_straight_A" },
             new Rule { prefab = "StoveStation/Prefab/StoveStation.prefab", holdPath = "HoldPoint", part = "stove_single_countertop" },
             new Rule { prefab = "ChoppingBoard/Prefab/ChoppingBoard.prefab", holdPath = "HoldPoint", part = "cuttingboard" },
-            // Đĩa nằm trên thanh đáy của giá: đáy giá + chiều dày thanh.
-            new Rule { prefab = "PlateStation/Prefab/PlateStation.prefab", holdPath = "HoldPoint", part = "dishrack", useBottom = true, lift = 0.05f },
+            // Đĩa dựng đứng trong khe giá (HoldPoint xoay X 90° trên prefab, gốc đĩa = tâm mặt đáy):
+            // đáy giá + chiều dày thanh 0.05 + bán kính đĩa 0.475.
+            new Rule { prefab = "PlateStation/Prefab/PlateStation.prefab", holdPath = "HoldPoint", part = "dishrack", useBottom = true, lift = 0.525f },
             new Rule { prefab = "SinkStation/Prefab/SinkStation.prefab", holdPath = "PlateCarrier/HoldPoint", part = "kitchentable_A" },
         };
 
