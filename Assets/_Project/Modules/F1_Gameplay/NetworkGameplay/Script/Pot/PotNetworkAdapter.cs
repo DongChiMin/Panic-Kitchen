@@ -16,6 +16,8 @@ namespace PanicKitchen.Network.Gameplay
         public bool IsAllIngredientsCooked => _isAllIngredientCooked;
         public bool IsCarrying => _carryingItemsNet.Count > 0;
         public bool IsCooking => _isCooking;
+        /// <summary>Món trong nồi đã cháy: không nấu tiếp, không ra đĩa, không thêm nguyên liệu — chỉ đổ thùng rác.</summary>
+        public bool IsBurnt => IsAllInState(PreparationState.Burnt);
         public List<IngredientRequirement> IngredientsInPot => _carryingItemsLocal;
         [Header("References")]
         [SerializeField] private Pot _pot;
@@ -59,6 +61,8 @@ namespace PanicKitchen.Network.Gameplay
             _carryingItemsNet.OnListChanged += HandleCarryingItemsChanged;
             _cookingProgress.OnValueChanged += HandleCookingStateChanged;
             _potLogic.OnCookCompleted += Server_HandleCookComplete;
+            _potLogic.OnBurnt += Server_HandleBurnt;
+            _potLogic.OnHeatChanged += _potVisual.SetHeat;
 
             PotManager.Instance.RegisterPot(this);
         }
@@ -71,6 +75,8 @@ namespace PanicKitchen.Network.Gameplay
             _carryingItemsNet.OnListChanged -= HandleCarryingItemsChanged;
             _cookingProgress.OnValueChanged -= HandleCookingStateChanged;
             _potLogic.OnCookCompleted -= Server_HandleCookComplete;
+            _potLogic.OnBurnt -= Server_HandleBurnt;
+            _potLogic.OnHeatChanged -= _potVisual.SetHeat;
         }
 
         public void Init(LevelSO levelData)
@@ -81,7 +87,8 @@ namespace PanicKitchen.Network.Gameplay
 
         public void Server_StartCooking()
         {
-            if(!_cookingProgress.Value.IsStarted)
+            // Đã cháy thì đặt lại lên bếp cũng không nấu nữa
+            if(!_cookingProgress.Value.IsStarted && !IsBurnt)
             {
                 double cookTime = _potLogic.GetCookTime(_carryingItemsLocal);
 
@@ -164,11 +171,10 @@ namespace PanicKitchen.Network.Gameplay
             }
 
             //Nếu công thức khớp và tất cả nguyên liệu đều ở trạng thái Cooked -> nấu xong
-            if(_matchingRecipe != null && _potDishDectector.IsAllIngredientsCooked)
-            {
-                if (!_isAllIngredientCooked) GameFeelEvents.Raise(FeelEvent.CookDone, transform.position, GetInstanceID());
-                _isAllIngredientCooked = true;
-            }
+            //Phải tính lại mỗi lần (đổ bỏ / thêm nguyên liệu / cháy) để không giữ cờ "chín" cũ
+            bool isCookedNow = _matchingRecipe != null && _potDishDectector.IsAllIngredientsCooked;
+            if (isCookedNow && !_isAllIngredientCooked) GameFeelEvents.Raise(FeelEvent.CookDone, transform.position, GetInstanceID());
+            _isAllIngredientCooked = isCookedNow;
         }
 
         private void HandleCookingStateChanged(ProgressNet previousValue, ProgressNet newValue)
@@ -197,6 +203,31 @@ namespace PanicKitchen.Network.Gameplay
                 item.requiredState = PreparationState.Cooked;
                 _carryingItemsNet[i] = item;
             }
+        }
+
+        private void Server_HandleBurnt()
+        {
+            if(!IsServer || _carryingItemsNet.Count == 0) return;
+
+            for(int i = 0; i < _carryingItemsNet.Count; i++)
+            {
+                var item = _carryingItemsNet[i];
+                item.requiredState = PreparationState.Burnt;
+                _carryingItemsNet[i] = item;
+            }
+
+            // Tắt lửa + tiếng xèo; giữ nguyên progress để biết đã cháy
+            Server_StopCooking();
+        }
+
+        private bool IsAllInState(PreparationState state)
+        {
+            if (_carryingItemsLocal.Count == 0) return false;
+            foreach (var item in _carryingItemsLocal)
+            {
+                if (item.requiredState != state) return false;
+            }
+            return true;
         }
 
         #region IHoldable implementation
@@ -247,6 +278,9 @@ namespace PanicKitchen.Network.Gameplay
             //Nếu nguyên liệu vừa có thể thái vừa có thể nấu -> phải được thái trước khi nấu
             if(ingredientData.canBeChopped && ingredientData.canBeCooked && ingredientState != PreparationState.Chopped) return false;
             
+            //Món đã cháy -> phải đổ bỏ trước
+            if(IsBurnt) return false;
+
             //Nếu đạt số lượng tối đa nồi có thể đựng -> không thể đặt thêm nguyên liệu
             if(_carryingItemsNet.Count >= _maxCarry) return false;
 
@@ -276,11 +310,12 @@ namespace PanicKitchen.Network.Gameplay
 
             if (progress.IsStarted && progress.TotalTime > 0)
             {
-                currentProgress += Mathf.Clamp01(
+                currentProgress += Mathf.Max(0f,
                     (float)((currentTime - progress.StartTime) / progress.TotalTime));
             }
 
-            currentProgress *= 0.5f;
+            // Progress có thể > 1 (đang để quá lửa) -> chặn ở 1 rồi mới chia đôi, đồng hồ cháy reset theo
+            currentProgress = Mathf.Min(currentProgress, 1f) * 0.5f;
 
             _cookingProgress.Value = new ProgressNet
             {

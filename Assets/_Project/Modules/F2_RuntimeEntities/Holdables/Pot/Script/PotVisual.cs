@@ -15,9 +15,23 @@ namespace PanicKitchen.Holdable
         // Các renderer của súp (mặt súp, bong bóng) được nhuộm theo màu nguyên liệu.
         [SerializeField] private Renderer[] _liquidRenderers;
 
+        [Header("Màu theo nhiệt")]
+        [Tooltip("Màu than khi món cháy hẳn.")]
+        [SerializeField] private Color _burntColor = new Color(0.13f, 0.11f, 0.1f);
+        [Tooltip("Trong lúc cảnh báo, món sẫm dần về màu cháy tối đa bao nhiêu (0..1).")]
+        [SerializeField, Range(0f, 1f)] private float _maxScorchDuringWarning = 0.55f;
+        [Tooltip("Tốc độ màu đuổi theo màu đích (càng lớn càng nhanh).")]
+        [SerializeField, Min(0.1f)] private float _colorLerpSpeed = 6f;
+
         private static readonly int BaseColorID = Shader.PropertyToID("_BaseColor");
-        private static readonly Color CookedTint = new Color(0.32f, 0.18f, 0.08f);
         private MaterialPropertyBlock _propBlock;
+
+        private readonly List<IngredientRequirement> _ingredients = new List<IngredientRequirement>();
+        private float _cookAmount;   // 0..1 tiến độ nấu
+        private float _burnAmount;   // 0..1 tiến độ cảnh báo cháy
+        private Color _currentColor;
+        private Color _targetColor;
+        private bool _hasColor;
 
         public void Init(LevelSO levelData)
         {
@@ -31,22 +45,56 @@ namespace PanicKitchen.Holdable
             _liquidRoot.SetActive(false);
         }
 
+        void Update()
+        {
+            if (!_hasColor || _currentColor == _targetColor) return;
+
+            _currentColor = Color.Lerp(_currentColor, _targetColor, 1f - Mathf.Exp(-_colorLerpSpeed * Time.deltaTime));
+            TintLiquid(_currentColor);
+        }
+
         public void UpdateDishVisualLocally(DishSO showingRecipe, List<IngredientRequirement> localList)
         {
+            _ingredients.Clear();
+            _ingredients.AddRange(localList);
+
             // Nếu không có nguyên liệu nào, xóa visual hiện tại
             if (localList.Count == 0)
             {
                 _plateIngredientUI.UpdateIngredientUI(showingRecipe, localList);
                 _liquidRoot.SetActive(false);
+                _hasColor = false;
                 return;
             }
 
             //Hiển thị liquid và set màu dựa theo màu các nguyên liệu
+            bool justAppeared = !_liquidRoot.activeSelf || !_hasColor;
             _liquidRoot.SetActive(true);
-            TintLiquid(GetAverageColor(localList));
+            RefreshTargetColor(snap: justAppeared);
 
             // Cập nhật UI hiển thị nguyên liệu trong nồi
             _plateIngredientUI.UpdateIngredientUI(showingRecipe, localList);
+        }
+
+        /// <summary>Gọi mỗi frame khi đang nấu: cook 0..1 (sống → chín), burn 0..1 (chín → sắp cháy).</summary>
+        public void SetHeat(float cook, float burn)
+        {
+            if (Mathf.Approximately(cook, _cookAmount) && Mathf.Approximately(burn, _burnAmount)) return;
+
+            _cookAmount = cook;
+            _burnAmount = burn;
+            if (_ingredients.Count > 0) RefreshTargetColor(snap: false);
+        }
+
+        private void RefreshTargetColor(bool snap)
+        {
+            _targetColor = GetAverageColor(_ingredients);
+            if (snap || !_hasColor)
+            {
+                _currentColor = _targetColor;
+                _hasColor = true;
+                TintLiquid(_currentColor);
+            }
         }
 
         private void TintLiquid(Color color)
@@ -73,12 +121,21 @@ namespace PanicKitchen.Holdable
             return mixedColor;
         }
 
-        // Màu gốc của nguyên liệu có thể có alpha 0 (shader opaque bỏ qua alpha nhưng không nên dựa vào); nấu chín thì ngả nâu.
-        private static Color GetStateColor(IngredientRequirement requirement)
+        // Sống → chín đổi dần theo tiến độ nấu (không còn nhuộm nâu cứng); khi cảnh báo thì sẫm dần; cháy = màu than.
+        private Color GetStateColor(IngredientRequirement requirement)
         {
-            Color color = requirement.ingredient.Color;
-            color.a = 1f;
-            return requirement.requiredState == PreparationState.Cooked ? Color.Lerp(color, CookedTint, 0.55f) : color;
+            IngredientSO ingredient = requirement.ingredient;
+            if (requirement.requiredState == PreparationState.Burnt) return _burntColor;
+
+            Color raw = ingredient.Color;
+            raw.a = 1f;
+            Color cooked = ingredient.GetCookedColor();
+
+            Color color = requirement.requiredState == PreparationState.Cooked
+                ? cooked
+                : Color.Lerp(raw, cooked, Mathf.SmoothStep(0f, 1f, _cookAmount));
+
+            return Color.Lerp(color, _burntColor, _burnAmount * _maxScorchDuringWarning);
         }
     }
 }

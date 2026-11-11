@@ -39,6 +39,8 @@ namespace PanicKitchen.Network.Gameplay
         public override void OnNetworkDespawn()
         {
             base.OnNetworkDespawn();
+            // Bị despawn khi đang chặt (chặt xong / đổ bỏ) → chắc chắn tắt tiếng dao
+            StopChopFeel();
             _carrierRef.OnValueChanged -= OnCarrierChanged;
             _isChopping.OnValueChanged -= OnChoppingChanged;
         }
@@ -148,6 +150,11 @@ namespace PanicKitchen.Network.Gameplay
                 yield return null;
             }
 
+            // Chặt xong: dừng tiếng dao ngay trên mọi máy. Server sẽ despawn nguyên liệu này luôn
+            // nên _isChopping không bao giờ về false → nếu không tự dừng, loop "Chop" kêu thêm tới 20s.
+            StopChopFeel();
+            chopCoroutine = null;
+
             // Khi hoàn thành, gọi callback
             OnChopCompleted?.Invoke();
 
@@ -157,9 +164,26 @@ namespace PanicKitchen.Network.Gameplay
             ChopProgressCanvas.SetActive(false);
         }
 
+        private bool _isChopFeelPlaying;
+
+        private void StopChopFeel()
+        {
+            if (!_isChopFeelPlaying) return;
+            _isChopFeelPlaying = false;
+            GameFeelEvents.Raise(FeelEvent.ChopStop, transform.position, GetInstanceID());
+        }
+
         private void OnChoppingChanged(bool previousValue, bool newValue)
         {
-            GameFeelEvents.Raise(newValue ? FeelEvent.ChopStart : FeelEvent.ChopStop, transform.position, GetInstanceID());
+            if (newValue)
+            {
+                _isChopFeelPlaying = true;
+                GameFeelEvents.Raise(FeelEvent.ChopStart, transform.position, GetInstanceID());
+            }
+            else
+            {
+                StopChopFeel();
+            }
 
             if (newValue)
             {

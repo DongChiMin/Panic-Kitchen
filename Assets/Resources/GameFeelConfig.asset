@@ -255,6 +255,34 @@ MonoBehaviour:
     vfxPrefab: {fileID: 0}
     vfxOffset: {x: 0, y: 1, z: 0}
     vfxLifetime: 2
+  - name: CookWarning
+    trigger: 20
+    repeatUntilStop: 1
+    stopTrigger: 21
+    repeatInterval: 0.7
+    maxLoopSeconds: 20
+    clips:
+    - {fileID: 8300000, guid: cd59127c7f9ca03469c4e0d74b2cbda3, type: 3}
+    clipBySourceId: 0
+    volume: 0.55
+    pitchRange: {x: 0.96, y: 1.04}
+    vfxPrefab: {fileID: 0}
+    vfxOffset: {x: 0, y: 1, z: 0}
+    vfxLifetime: 2
+  - name: CookBurnt
+    trigger: 22
+    repeatUntilStop: 0
+    stopTrigger: 0
+    repeatInterval: 0.5
+    maxLoopSeconds: 20
+    clips:
+    - {fileID: 8300000, guid: 98c2a5b020907944ebb7817245108bd8, type: 3}
+    clipBySourceId: 0
+    volume: 0.8
+    pitchRange: {x: 0.96, y: 1.04}
+    vfxPrefab: {fileID: 1709254077376921, guid: 7deb5759b2a29ef4694f1c29917b550a, type: 3}
+    vfxOffset: {x: 0, y: 1, z: 0}
+    vfxLifetime: 3
   footsteps:
   - {fileID: 8300000, guid: 2929b61f8bf00724e8293dfa2ffe380a, type: 3}
   - {fileID: 8300000, guid: 849cdbff4f4105d4691822ae41b7e2ec, type: 3}

@@ -35,6 +35,8 @@ namespace PanicKitchen.Network.Gameplay.EditorTools
                 Cue("CookStart", FeelEvent.CookStart, 0.7f, Clips("PanSizzleStart"), null),
                 Cue("CookLoop", FeelEvent.CookStart, 0.5f, Clips("PanSizzle"), null, FeelEvent.CookStop, 3f),
                 Cue("CookDone", FeelEvent.CookDone, 0.8f, Clips("Tutorial_Pop_In"), Vfx("PFX_Respawn_Puff", 1.2f)),
+                Cue("CookWarning", FeelEvent.CookWarning, 0.55f, Clips("CookingWarning"), null, FeelEvent.CookWarningStop, 0.7f),
+                Cue("CookBurnt", FeelEvent.CookBurnt, 0.8f, Clips("FryingPanSizzleStop"), Vfx("PFX_FireSmoke", 3f)),
                 Cue("FireOn", FeelEvent.FireOn, 0.6f, Clips("FireIgnition"), null),
                 Cue("PickUp", FeelEvent.PickUp, 0.6f, Clips("AddIngredient_01", "AddIngredient_02"), null),
                 Cue("PutDown", FeelEvent.PutDown, 0.6f, Clips("AddIngredient_04", "AddIngredient_05"), null),

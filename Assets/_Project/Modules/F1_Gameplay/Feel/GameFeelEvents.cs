@@ -12,7 +12,9 @@ namespace PanicKitchen.Feel
         FireOn, FireOff,
         PickUp, PutDown,
         TimerTick, CountdownTick, LevelGo, StarEarned,
-        OrderSpawned, OrderDelivered, OrderWrong, OrderExpired
+        OrderSpawned, OrderDelivered, OrderWrong, OrderExpired,
+        // Thêm mới luôn đặt CUỐI enum: GameFeelConfig.asset lưu enum dạng số
+        CookWarning, CookWarningStop, CookBurnt
     }
 
     /// <summary>

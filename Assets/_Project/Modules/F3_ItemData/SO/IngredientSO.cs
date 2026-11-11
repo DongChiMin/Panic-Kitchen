@@ -24,6 +24,8 @@ namespace PanicKitchen.Item
         public string IngredientId;
         public string ingredientName;
         public Color Color;
+        [Tooltip("Màu khi nấu chín (súp/cơm trong nồi). Để alpha = 0 thì tự tính: giữ màu gốc, ấm nhẹ hơn một chút.")]
+        public Color cookedColor = new Color(0f, 0f, 0f, 0f);
         public Sprite Icon;
 
         [Header("Visual Prefabs")]
@@ -40,6 +42,23 @@ namespace PanicKitchen.Item
         [Header("Settings")]
         public float defaultChopTime = 3f;  // Thời gian cần thái (giây)
         public float defaultCookTime = 5f;  // Thời gian cần nấu (giây)
+
+        private static readonly Color AutoCookedWarmth = new Color(1f, 0.92f, 0.78f);
+
+        /// <summary>Màu hiển thị khi đã chín (luôn alpha 1).</summary>
+        public Color GetCookedColor()
+        {
+            if (cookedColor.a > 0f)
+            {
+                Color custom = cookedColor;
+                custom.a = 1f;
+                return custom;
+            }
+
+            Color raw = Color;
+            raw.a = 1f;
+            return Color.Lerp(raw, raw * AutoCookedWarmth, 0.6f);
+        }
 
         public GameObject GetPrefabForState(PreparationState state)
         {

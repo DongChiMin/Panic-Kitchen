@@ -12,6 +12,8 @@ namespace PanicKitchen.Holdable
         [SerializeField] private Sprite _defaultPlaceholderSprite;
         [SerializeField] private int _defaultPlaceholderCount = 1;
         [SerializeField] private bool _onlyCookedIngredients = false;
+        [Tooltip("Icon hiển thị thay cho nguyên liệu đã cháy (để trống = giữ icon nguyên liệu).")]
+        [SerializeField] private Sprite _burntSprite;
         
         public void Init(LevelSO levelData)
         {
@@ -60,7 +62,8 @@ namespace PanicKitchen.Holdable
                 {
                     if (i < ingredients.Count)
                     {
-                        _placeholderUI[i].sprite = ingredients[i].ingredient.Icon;
+                        bool isBurnt = ingredients[i].requiredState == PreparationState.Burnt && _burntSprite != null;
+                        _placeholderUI[i].sprite = isBurnt ? _burntSprite : ingredients[i].ingredient.Icon;
                     }
                 }
             }

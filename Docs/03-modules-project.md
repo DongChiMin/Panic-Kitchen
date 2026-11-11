@@ -67,7 +67,7 @@ Interface hệ cầm đồ: `ICarrier` (giữ đồ), `IHoldable` (được cầ
 | `PauseController` · `SettingController` | timeScale / đồng bộ setting qua NetworkVariable |
 | `NetworkItemSpawner` [S] ⭐ + `NetworkObjectPool`/`NetworkPoolableObject` | Pool + spawn/despawn network item (server-only) |
 | `PlateNetworkAdapter` ⭐ | Đĩa: NetworkList nguyên liệu, MatchingRecipe, dirty flag, visual local, nhận pot trút |
-| `PotNetworkAdapter` ⭐ + `PotCookLogic` + `PotDishDetector` (file ⚠️ typo `PotDishDectector.cs`) | Nồi: NetworkList, ProgressNet nấu, tìm công thức cooked-only |
+| `PotNetworkAdapter` ⭐ + `PotCookLogic` + `PotDishDetector` (file ⚠️ typo `PotDishDectector.cs`) | Nồi: NetworkList, ProgressNet nấu, tìm công thức cooked-only. Progress > 1 = để quá lửa: chín → an toàn `_safeSeconds` → dấu ! `BurnWarningIcon` `_warningSeconds` → **Burnt** (không ra đĩa/không thêm nguyên liệu, đổ thùng rác). `PotVisual.SetHeat` đổi màu mượt; màu chín lấy `IngredientSO.cookedColor`. Tool: `PanicKitchen/Cooking/Setup Burn Warning` |
 | `IngredientNetworkAdapter` | Nguyên liệu: `_carrierRef`, coroutine thái + slider |
 | `IngredientCrateNetworkAdapter` · `CounterTopNetworkAdapter` · `StoveStationNetworkAdapter` (chỉ nhận Pot; `Invoke("PotCook", 0.1f)` — magic delay) · `ChoppingBoardNetworkAdapter` · `DeliveryCounterNetworkAdapter` [S] · `PlateStationNetworkAdapter` (respawn đĩa bẩn 5s) · `PlateSpawnerNetworkAdapter` · `SinkNetworkAdapter` · `SinkPlateDropperNetworkAdapter` · `TrashCanNetworkAdapter` | Adapter network của từng station |
 | `ChoppingBoardNetworkPause`/`PotNetworkPause`/`SinkNetworkPause` | Lưu/khôi phục tương tác khi pause |
