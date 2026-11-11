@@ -27,6 +27,10 @@ namespace PanicKitchen.Network.Gameplay
         [SerializeField] private GameObject _cookProgressUI;
         [SerializeField] private UnityEngine.UI.Slider _slider;
 
+        [Header("Xong")]
+        [Tooltip("Icon dấu tick khi món đã chín (cùng chỗ với dấu !). Mặc định tắt.")]
+        [SerializeField] private RectTransform _doneIcon;
+
         [Header("Cháy")]
         [Tooltip("Icon dấu chấm than cảnh báo sắp cháy (con của Canvas trên nồi). Mặc định tắt.")]
         [SerializeField] private RectTransform _burnWarningIcon;
@@ -42,6 +46,8 @@ namespace PanicKitchen.Network.Gameplay
         private bool _burntFired;
         private bool _isWarning;
         private float _warningPhase;
+        private bool _isDone;
+        private float _donePop = 1f;
         private Coroutine _cookingCoroutine;
 
         public float BurnThresholdSeconds => _safeSeconds + _warningSeconds;
@@ -50,6 +56,19 @@ namespace PanicKitchen.Network.Gameplay
         {
             _cookProgressUI.SetActive(false);
             SetWarning(false);
+            if (_doneIcon != null) _doneIcon.gameObject.SetActive(false);
+        }
+
+        void Update()
+        {
+            // Dấu tick "nảy" lên khi vừa xuất hiện (ease-out-back ~0.3s)
+            if (!_isDone || _doneIcon == null || _donePop >= 1f) return;
+
+            _donePop = Mathf.Min(1f, _donePop + Time.deltaTime / 0.3f);
+            const float overshoot = 2.2f;
+            float t = _donePop - 1f;
+            float scale = 1f + (overshoot + 1f) * t * t * t + overshoot * t * t;
+            _doneIcon.localScale = new Vector3(scale, scale, 1f);
         }
 
         void OnDisable()
@@ -118,6 +137,8 @@ namespace PanicKitchen.Network.Gameplay
 
             // Nhấc nồi khỏi bếp → hết nguy hiểm, tắt cảnh báo; thanh tiến độ chỉ hiện khi đang nấu dở
             SetWarning(false);
+            // Nhấc nồi đã chín khỏi bếp: vẫn giữ dấu tick (không nảy lại)
+            SetDone(progress >= 1f && OverSeconds(progress) < BurnThresholdSeconds, pop: false);
             _slider.value = Mathf.Clamp01(progress);
             _cookProgressUI.SetActive(progress > 0f && progress < 1f);
             RaiseHeat(progress);
@@ -132,6 +153,7 @@ namespace PanicKitchen.Network.Gameplay
 
                 if (progress < 1f)
                 {
+                    SetDone(false);
                     _cookProgressUI.SetActive(true);
                     _slider.value = progress;
                 }
@@ -148,6 +170,7 @@ namespace PanicKitchen.Network.Gameplay
                     float over = OverSeconds(progress);
                     if (over >= BurnThresholdSeconds)
                     {
+                        SetDone(false);
                         SetWarning(false);
                         if (!_burntFired)
                         {
@@ -161,8 +184,13 @@ namespace PanicKitchen.Network.Gameplay
 
                     if (over >= _safeSeconds)
                     {
+                        SetDone(false);
                         SetWarning(true);
                         AnimateWarning((over - _safeSeconds) / _warningSeconds);
+                    }
+                    else
+                    {
+                        SetDone(true);
                     }
                 }
 
@@ -190,6 +218,17 @@ namespace PanicKitchen.Network.Gameplay
             float cook = Mathf.Clamp01(progress);
             float burn = _activeTotalTime > 0 ? Mathf.Clamp01((OverSeconds(progress) - _safeSeconds) / _warningSeconds) : 0f;
             OnHeatChanged?.Invoke(cook, burn);
+        }
+
+        private void SetDone(bool active, bool pop = true)
+        {
+            if (_isDone == active) return;
+            _isDone = active;
+            if (_doneIcon == null) return;
+
+            _doneIcon.gameObject.SetActive(active);
+            _donePop = active && pop ? 0f : 1f;
+            _doneIcon.localScale = active && pop ? Vector3.zero : Vector3.one;
         }
 
         private void SetWarning(bool active)

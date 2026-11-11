@@ -23,6 +23,15 @@ namespace PanicKitchen.Holdable
         [Tooltip("Tốc độ màu đuổi theo màu đích (càng lớn càng nhanh).")]
         [SerializeField, Min(0.1f)] private float _colorLerpSpeed = 6f;
 
+        [Header("Hơi nước khi đun")]
+        [Tooltip("Particle hơi nước bốc lên (con của nồi). Chỉ phát khi đang nấu trên bếp.")]
+        [SerializeField] private ParticleSystem _steam;
+        [Tooltip("Số hạt/giây lúc mới đun và lúc sôi hẳn (đã chín).")]
+        [SerializeField] private Vector2 _steamRate = new Vector2(2f, 6f);
+        [SerializeField] private Color _steamColor = new Color(1f, 1f, 1f, 0.45f);
+        [Tooltip("Màu khói khi sắp cháy (đổi dần trong lúc cảnh báo).")]
+        [SerializeField] private Color _scorchSmokeColor = new Color(0.25f, 0.23f, 0.22f, 0.6f);
+
         private static readonly int BaseColorID = Shader.PropertyToID("_BaseColor");
         private MaterialPropertyBlock _propBlock;
 
@@ -43,6 +52,35 @@ namespace PanicKitchen.Holdable
         {
             _propBlock = new MaterialPropertyBlock();
             _liquidRoot.SetActive(false);
+            if (_steam != null) _steam.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+        }
+
+        /// <summary>Bật/tắt hơi nước. Tắt thì chỉ ngừng phun, hạt cũ bay hết tự nhiên.</summary>
+        public void SetCooking(bool isCooking)
+        {
+            if (_steam == null) return;
+
+            if (isCooking)
+            {
+                UpdateSteam();
+                if (!_steam.isPlaying) _steam.Play(true);
+            }
+            else
+            {
+                _steam.Stop(true, ParticleSystemStopBehavior.StopEmitting);
+            }
+        }
+
+        private void UpdateSteam()
+        {
+            if (_steam == null) return;
+
+            var emission = _steam.emission;
+            float rate = Mathf.Lerp(_steamRate.x, _steamRate.y, _cookAmount) * (1f + _burnAmount);
+            emission.rateOverTime = rate;
+
+            var main = _steam.main;
+            main.startColor = Color.Lerp(_steamColor, _scorchSmokeColor, _burnAmount);
         }
 
         void Update()
@@ -83,6 +121,7 @@ namespace PanicKitchen.Holdable
 
             _cookAmount = cook;
             _burnAmount = burn;
+            UpdateSteam();
             if (_ingredients.Count > 0) RefreshTargetColor(snap: false);
         }
 

@@ -180,6 +180,7 @@ namespace PanicKitchen.Network.Gameplay
         private void HandleCookingStateChanged(ProgressNet previousValue, ProgressNet newValue)
         {
             _isCooking = newValue.IsStarted;
+            _potVisual.SetCooking(_isCooking);
             GameFeelEvents.Raise(_isCooking ? FeelEvent.CookStart : FeelEvent.CookStop, transform.position, GetInstanceID());
 
             if (_isCooking)
