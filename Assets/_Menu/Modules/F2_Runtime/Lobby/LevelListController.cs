@@ -16,6 +16,10 @@ namespace PanicKitchen.Menu.Runtime
         [Header("Events")]
         [SerializeField] private MenuPanelEvent levelListPanelEvent;
 
+        [Header("Trong ván (Select Level của host ở màn tổng kết / tạm dừng)")]
+        [Tooltip("Bật = không đi qua lobby: mở khi host bấm Select Level, Confirm gửi đề xuất đổi level cho các client.")]
+        [SerializeField] private bool inGameMode;
+
         private int _chapterIndex;
         private LevelSO _pendingLevel;
         private int _maxUnlockedOrder = 1;
@@ -34,6 +38,7 @@ namespace PanicKitchen.Menu.Runtime
             levelListPanelEvent?.Register(HandlePanelCommand);
             AddListeners();
             LevelProgressData.OnChanged += HandleProgressChanged;
+            if (inGameMode) PanicKitchen.Gameplay.UI.LevelChangePanelUI.SelectRequested += Open;
         }
 
         private void HandleProgressChanged()
@@ -44,6 +49,7 @@ namespace PanicKitchen.Menu.Runtime
         private void OnDisable()
         {
             LevelProgressData.OnChanged -= HandleProgressChanged;
+            if (inGameMode) PanicKitchen.Gameplay.UI.LevelChangePanelUI.SelectRequested -= Open;
             levelListPanelEvent?.Unregister(HandlePanelCommand);
             RemoveListeners();
         }
@@ -80,12 +86,14 @@ namespace PanicKitchen.Menu.Runtime
 
         public async void Open()
         {
-            if (lobbyController == null) lobbyController = FindFirstObjectByType<LobbyController>();
+            if (lobbyController == null && !inGameMode) lobbyController = FindFirstObjectByType<LobbyController>();
             if (view == null || levelDatabase == null) return;
 
             gameObject.SetActive(true);
             transform.SetAsLastSibling();
-            _pendingLevel = lobbyController != null ? lobbyController.FindLevel(lobbyController.SelectedLevelName) : null;
+            _pendingLevel = inGameMode
+                ? GameplayLevelSelection.Resolve(null)
+                : lobbyController != null ? lobbyController.FindLevel(lobbyController.SelectedLevelName) : null;
             _chapterIndex = FindSelectedChapter();
             Refresh();
             view.Show();
@@ -176,8 +184,19 @@ namespace PanicKitchen.Menu.Runtime
             return result;
         }
 
+        private void ConfirmInGame()
+        {
+            var controller = PanicKitchen.Network.Gameplay.LevelChangeController.Instance;
+            if (_pendingLevel == null || controller == null) return;
+            if (!controller.Host_Request(_pendingLevel)) return;
+
+            Close();
+            PanicKitchen.Gameplay.UI.LevelChangePanelUI.NotifyProposalSent();
+        }
+
         private async void ConfirmSelection()
         {
+            if (inGameMode) { ConfirmInGame(); return; }
             if (_pendingLevel == null || lobbyController == null || lobbyController.IsStartingGame ||
                 LobbyData.Instance == null || !LobbyData.Instance.IsHost) return;
 

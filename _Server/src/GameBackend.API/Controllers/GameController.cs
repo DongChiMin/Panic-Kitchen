@@ -102,8 +102,10 @@ public class GameController : ControllerBase
         user.TotalStars = bestPerStage.Where(b => b.StageId != request.StageId).Sum(b => b.Best)
                           + Math.Max(previousBest, request.StarCollected);
 
-        // Qua màn (>= 1 sao) thì mở màn kế tiếp.
-        if (request.StarCollected >= 1 && request.StageOrder > 0)
+        // Qua màn (>= 1 sao) thì mở màn kế tiếp — nhưng chỉ khi màn vừa chơi đã nằm trong phạm vi đã mở khóa của người này
+        // (StageOrder <= MaxStage). Người được mời chơi màn cao hơn tiến trình của mình vẫn được cộng sao / số ván
+        // nhưng không bị nhảy cóc qua các màn chưa chơi.
+        if (request.StarCollected >= 1 && request.StageOrder > 0 && request.StageOrder <= user.MaxStage)
             user.MaxStage = Math.Max(user.MaxStage, request.StageOrder + 1);
 
         // Lưu bản ghi lịch sử (mỗi lượt chơi = 1 dòng)

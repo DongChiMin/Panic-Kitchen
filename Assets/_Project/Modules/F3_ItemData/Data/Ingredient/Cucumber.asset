@@ -15,12 +15,14 @@ MonoBehaviour:
   IngredientId: cucumber
   ingredientName: Cucumber
   Color: {r: 0.3, g: 0.7, b: 0.3, a: 1}
-  Icon: {fileID: 21300000, guid: 5bd94538287cb1649bdd1c54cc51bde9, type: 3}
+  cookedColor: {r: 0, g: 0, b: 0, a: 0}
+  Icon: {fileID: 21300000, guid: 5d95e324953b03840a4ac3272802888e, type: 3}
   rawPrefab: {fileID: 3314101491512006781, guid: 9ebb1f99094c4334b9d68d1ce5ad4845, type: 3}
   choppedPrefab: {fileID: 3314101491512006781, guid: 73e237320e6f5894d86810e3b63137b7, type: 3}
   cookedPrefab: {fileID: 0}
   burntPrefab: {fileID: 0}
   canBeChopped: 1
   canBeCooked: 0
+  cookware: 0
   defaultChopTime: 1
   defaultCookTime: 5

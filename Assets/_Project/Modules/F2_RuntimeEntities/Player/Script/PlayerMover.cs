@@ -11,6 +11,8 @@ namespace PanicKitchen.Player
         [SerializeField] private float moveSpeed = 8f;
         [SerializeField] private float rotateSpeed = 15f;
         [SerializeField] private Rigidbody rb;
+        [Tooltip("Gia tốc tối đa (m/s²) khi đổi vận tốc. Càng thấp thì bị người khác đẩy càng rõ, nhưng điều khiển càng 'trượt'.")]
+        [SerializeField] private float _acceleration = 70f;
         private Vector3 currentMoveDirection;
 
         [Header("Dash Settings")]
@@ -69,8 +71,9 @@ namespace PanicKitchen.Player
                 currentMoveDirection.z * moveSpeed
             );
 
-            // Gán trực tiếp Linear Velocity
-            rb.linearVelocity = targetVelocity;
+            // Tiến dần tới vận tốc mục tiêu thay vì gán thẳng: lực đẩy từ người chơi khác (va chạm vật lý) còn tồn tại
+            // vài bước thay vì bị ghi đè ngay trong FixedUpdate kế tiếp.
+            rb.linearVelocity = Vector3.MoveTowards(rb.linearVelocity, targetVelocity, _acceleration * Time.fixedDeltaTime);
         }
 
         private void HandleRotation()

@@ -47,9 +47,14 @@ namespace PanicKitchen.Gameplay.UI
         private void HandleLeaveButtonClicked()
         {
             bool isHost = Unity.Netcode.NetworkManager.Singleton != null && Unity.Netcode.NetworkManager.Singleton.IsServer;
-            ConfirmData.Ask("LEAVE GAME",
-                isHost ? "You are the host. Leaving will end the game for everyone." : "Are you sure you want to leave this game?",
-                GameSessionExit.Leave, "LEAVE");
+            var summary = LevelSummaryButtonController.Instance;
+            if (isHost && summary != null)
+            {
+                // Host: cùng luồng với Return to Lobby ở màn tổng kết — cả phòng về lobby, không đóng phòng.
+                ConfirmData.Ask("RETURN TO LOBBY", "Everyone will return to the lobby.", summary.ReturnToLobby, "RETURN");
+                return;
+            }
+            ConfirmData.Ask("LEAVE GAME", "Are you sure you want to leave this game?", GameSessionExit.Leave, "LEAVE");
         }
 
         //Chỉ gửi request chứ không trực tiếp tắt
@@ -68,6 +73,13 @@ namespace PanicKitchen.Gameplay.UI
         private void HandleOpenPanel()
         {
             _isOpen = true;
+            // Host: nút này đưa cả phòng về lobby; client: rời phòng.
+            if (_settingUIView.LeaveButton != null)
+            {
+                var label = _settingUIView.LeaveButton.GetComponentInChildren<TMPro.TMP_Text>(true);
+                bool host = Unity.Netcode.NetworkManager.Singleton != null && Unity.Netcode.NetworkManager.Singleton.IsServer;
+                if (label != null) label.text = host ? "Return to Lobby" : "Leave Game";
+            }
             _settingUIView.Show();
         }
     }

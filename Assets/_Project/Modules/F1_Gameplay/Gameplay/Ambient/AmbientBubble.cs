@@ -28,8 +28,12 @@ namespace PanicKitchen.Gameplay.Ambient
             _animator.SetTrigger(PopHash);
         }
 
+        [Tooltip("Tắt = chỉ pop khi được gọi (dùng cho emote nhân vật).")]
+        [SerializeField] private bool _autoPop = true;
+
         private IEnumerator Start()
         {
+            if (!_autoPop) yield break;
             if (_animator == null || _icon == null || _sprites.Count == 0) yield break;
             yield return new WaitForSeconds(Random.Range(0f, _interval.y));
             while (true)

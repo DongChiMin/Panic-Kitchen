@@ -49,8 +49,7 @@ namespace PanicKitchen.Network.Gameplay
             // Nếu không phải là chủ sở hữu nhãn vật này, tắt phần đọc Input Local
             if (!IsOwner)
             {
-                inputHandler.enabled = false;
-            }
+                inputHandler.enabled = false;            }
             else
             {
                 // Đăng ký nhận sự kiện bấm nút từ Input Handler local

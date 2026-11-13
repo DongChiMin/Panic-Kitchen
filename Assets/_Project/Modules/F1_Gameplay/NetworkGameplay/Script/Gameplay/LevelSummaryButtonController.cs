@@ -31,9 +31,16 @@ namespace PanicKitchen.Network.Gameplay
         [SerializeField] private string _mainMenuScene = "MainMenu_Scene";
         [SerializeField] private string _gameplayScene = "Gameplay";
 
+        /// <summary>Để menu tạm dừng gọi chung luồng "về lobby" với nút Return to Lobby của màn tổng kết.</summary>
+        public static LevelSummaryButtonController Instance { get; private set; }
+
+        /// <summary>Host đưa cả phòng về lobby (client chuyển scene theo). Client gọi sẽ bị bỏ qua.</summary>
+        public void ReturnToLobby() => HandleReturnToRoom();
+
         public override void OnNetworkSpawn()
         {
             base.OnNetworkSpawn();
+            Instance = this;
 
             bool isHost = IsServer;
 
@@ -55,6 +62,7 @@ namespace PanicKitchen.Network.Gameplay
         public override void OnNetworkDespawn()
         {
             base.OnNetworkDespawn();
+            if (Instance == this) Instance = null;
             if (_btnReturnToRoom != null) _btnReturnToRoom.onClick.RemoveListener(HandleReturnToRoom);
             if (_btnRetry != null) _btnRetry.onClick.RemoveListener(HandleRetry);
             if (_btnNextLevel != null) _btnNextLevel.onClick.RemoveListener(HandleNextLevel);

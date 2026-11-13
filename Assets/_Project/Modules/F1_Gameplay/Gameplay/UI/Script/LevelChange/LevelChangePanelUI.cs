@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using DongChiMin.Shared; // BaseUIEffect, ToastData
 using PanicKitchen.Item;
 using PanicKitchen.Network.Gameplay;
@@ -10,25 +9,22 @@ using UnityEngine.UI;
 namespace PanicKitchen.Gameplay.UI
 {
     /// <summary>
-    /// Panel "Select Level" (chỉ host mở được) dùng ở cả màn tổng kết lẫn menu tạm dừng.
-    ///  - Host: chọn level → Confirm → chờ các client đồng ý (Cancel để hủy) → tự chuyển level.
+    /// "Select Level" (chỉ host mở được) dùng ở cả màn tổng kết lẫn menu tạm dừng.
+    ///  - Host: bấm nút → <see cref="SelectRequested"/> (panel chọn level dùng chung prefab với lobby, thuộc khu _Menu, tự mở)
+    ///    → chọn + Confirm → màn chờ các client đồng ý (Cancel để hủy) → tự chuyển level.
     ///  - Client: hiện popup Đồng ý / Từ chối khi host đề xuất.
     /// Mọi thứ hiển thị là prefab; script chỉ bật/tắt view và nối nút với <see cref="LevelChangeController"/>.
     /// </summary>
     public class LevelChangePanelUI : MonoBehaviour
     {
+        /// <summary>Host bấm Select Level: panel chọn level (khu _Menu) lắng nghe để tự mở.</summary>
+        public static event System.Action SelectRequested;
+
         [Header("Buttons mở panel (chỉ hiện với host)")]
         [SerializeField] private Button[] _openButtons;
 
         [Header("Gốc hiển thị của panel (ẩn mặc định)")]
         [SerializeField] private GameObject _content;
-
-        [Header("Select view (host)")]
-        [SerializeField] private GameObject _selectView;
-        [SerializeField] private Transform _cardsRoot;
-        [SerializeField] private LevelChangeCardUI _cardPrefab;
-        [SerializeField] private Button _cancelButton;
-        [SerializeField] private Button _confirmButton;
 
         [Header("Waiting view (host)")]
         [SerializeField] private GameObject _waitingView;
@@ -41,9 +37,7 @@ namespace PanicKitchen.Gameplay.UI
         [SerializeField] private Button _acceptButton;
         [SerializeField] private Button _declineButton;
 
-        private readonly List<LevelChangeCardUI> _cards = new List<LevelChangeCardUI>();
         private LevelChangeController _controller;
-        private LevelSO _selected;
         private bool? _isHost; // null = chưa áp dụng lần nào → lần đầu luôn ẩn/hiện đúng (client phải bị ẩn nút ngay)
 
         private static bool IsHostNow => NetworkManager.Singleton != null && NetworkManager.Singleton.IsServer;
@@ -51,8 +45,6 @@ namespace PanicKitchen.Gameplay.UI
         private void OnEnable()
         {
             foreach (Button b in _openButtons) if (b != null) b.onClick.AddListener(Open);
-            _cancelButton.onClick.AddListener(Hide);
-            _confirmButton.onClick.AddListener(Confirm);
             _waitingCancelButton.onClick.AddListener(CancelProposal);
             _acceptButton.onClick.AddListener(Accept);
             _declineButton.onClick.AddListener(Decline);
@@ -62,8 +54,6 @@ namespace PanicKitchen.Gameplay.UI
         private void OnDisable()
         {
             foreach (Button b in _openButtons) if (b != null) b.onClick.RemoveListener(Open);
-            _cancelButton.onClick.RemoveListener(Hide);
-            _confirmButton.onClick.RemoveListener(Confirm);
             _waitingCancelButton.onClick.RemoveListener(CancelProposal);
             _acceptButton.onClick.RemoveListener(Accept);
             _declineButton.onClick.RemoveListener(Decline);
@@ -107,47 +97,23 @@ namespace PanicKitchen.Gameplay.UI
         private void Open()
         {
             if (!IsHostNow || _controller == null) return;
+            SelectRequested?.Invoke();
+        }
 
-            BuildCards();
-            ShowView(_selectView);
+        /// <summary>Panel chọn level gọi sau khi gửi đề xuất: hiện màn chờ client đồng ý.</summary>
+        public static void NotifyProposalSent()
+        {
+            foreach (LevelChangePanelUI panel in FindObjectsByType<LevelChangePanelUI>(FindObjectsSortMode.None))
+                panel.ShowWaiting();
+        }
+
+        private void ShowWaiting()
+        {
+            if (_controller == null || !_controller.HasPendingProposal) return;
+            _waitingText.text = "Waiting for players to agree...";
+            ShowView(_waitingView);
             _content.SetActive(true);
             _content.transform.SetAsLastSibling();
-        }
-
-        private void BuildCards()
-        {
-            foreach (LevelChangeCardUI card in _cards) if (card != null) Destroy(card.gameObject);
-            _cards.Clear();
-            _selected = null;
-            _confirmButton.interactable = false;
-
-            LevelSO current = GameplayLevelSelection.Resolve(null);
-            foreach (LevelSO level in _controller.Levels)
-            {
-                if (level == null) continue;
-                LevelChangeCardUI card = Instantiate(_cardPrefab, _cardsRoot);
-                card.Bind(level, level == current, SelectCard);
-                _cards.Add(card);
-            }
-        }
-
-        private void SelectCard(LevelChangeCardUI picked)
-        {
-            _selected = picked.Level;
-            foreach (LevelChangeCardUI card in _cards) card.SetSelected(card == picked);
-            _confirmButton.interactable = true;
-        }
-
-        private void Confirm()
-        {
-            if (_selected == null || _controller == null) return;
-            if (!_controller.Host_Request(_selected)) return;
-
-            if (_controller.HasPendingProposal)
-            {
-                _waitingText.text = "Waiting for players to agree...";
-                ShowView(_waitingView);
-            }
         }
 
         private void CancelProposal()
@@ -205,7 +171,6 @@ namespace PanicKitchen.Gameplay.UI
 
         private void ShowView(GameObject view)
         {
-            _selectView.SetActive(view == _selectView);
             _waitingView.SetActive(view == _waitingView);
             _voteView.SetActive(view == _voteView);
 
