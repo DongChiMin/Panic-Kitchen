@@ -14,7 +14,11 @@ namespace PanicKitchen.Feel
         TimerTick, CountdownTick, LevelGo, StarEarned,
         OrderSpawned, OrderDelivered, OrderWrong, OrderExpired,
         // Thêm mới luôn đặt CUỐI enum: GameFeelConfig.asset lưu enum dạng số
-        CookWarning, CookWarningStop, CookBurnt
+        CookWarning, CookWarningStop, CookBurnt,
+        /// <summary>Còn ≤ 20s (bắn một lần) — môi trường chuyển sang ánh vàng.</summary>
+        LevelEnding,
+        /// <summary>Hết giờ — NPC trang trí ăn mừng.</summary>
+        TimeUp
     }
 
     /// <summary>

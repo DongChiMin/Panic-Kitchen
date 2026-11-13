@@ -58,6 +58,8 @@ namespace PanicKitchen.Gameplay.UI
         private Tween _sliderColorTween;
         private Tween _textColorTween;
 
+        private const float EndingThreshold = 20f;
+        private bool _endingRaised;
         private int _lastDisplayedSeconds = -1;
         private int _iconStage = -1; // 0 bình thường, 1 gấp gáp, 2 nguy kịch
         private bool _isUrgent;
@@ -168,6 +170,13 @@ namespace PanicKitchen.Gameplay.UI
         {
             // Chỉ chạy hiệu ứng nhảy số khi giây thực sự đổi, tránh punch mỗi frame.
             int displayedSeconds = Mathf.CeilToInt(timeRemaining);
+
+            if (timeRemaining > EndingThreshold) _endingRaised = false;
+            else if (!_endingRaised && timeRemaining > 0f)
+            {
+                _endingRaised = true;
+                GameFeelEvents.Raise(FeelEvent.LevelEnding, Vector3.zero);
+            }
 
             if (displayedSeconds != _lastDisplayedSeconds)
             {

@@ -1,4 +1,5 @@
 using PanicKitchen.Data;
+using PanicKitchen.Feel;
 using PanicKitchen.Item;
 using PanicKitchen.Network.Gameplay;
 using Unity.Netcode;
@@ -141,6 +142,7 @@ namespace PanicKitchen.Gameplay.UI
                 _view.UpdateTimerUI(0f, 0f);
                 _view.PlayTimeUp();
 
+                GameFeelEvents.Raise(FeelEvent.TimeUp, Vector3.zero);
                 _onLevelTimeOut.Raise();
                 return;
             }

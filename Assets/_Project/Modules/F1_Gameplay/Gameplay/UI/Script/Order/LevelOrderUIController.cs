@@ -58,6 +58,13 @@ namespace PanicKitchen.Gameplay.UI
 
             HudFeedback.FloatingTextAtRect($"+{deliveredOrder.BaseScore}", CorrectColor, from, 72f);
             HudFeedback.Flash(new Color(1f, 0.95f, 0.5f, 0.12f), 0.3f);
+
+            // Đồng xu toé ra từ quầy giao (nếu thấy trên màn hình) bay về điểm số
+            Camera cam = Camera.main;
+            DeliveryCounterNetworkAdapter counter = DeliveryCounterNetworkAdapter.Instance;
+            if (cam != null && counter != null)
+                HudFeedback.FlyCoins(cam.WorldToScreenPoint(counter.transform.position + Vector3.up * 1.2f),
+                    Mathf.Clamp(deliveredOrder.BaseScore / 20, 3, 8));
         }
 
         private void HandleOrderSpawned(DishSO newOrder)

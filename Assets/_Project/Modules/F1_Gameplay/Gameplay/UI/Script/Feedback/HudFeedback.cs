@@ -57,6 +57,44 @@ namespace PanicKitchen.Gameplay.UI
             FloatingText(text, color, screen, fontSize);
         }
 
+        /// <summary>Icon đồng xu trên HUD điểm — đích bay của <see cref="FlyCoins"/> (LevelScoreView tự đăng ký).</summary>
+        public static Image ScoreCoin;
+
+        /// <summary>Vài đồng xu toé ra từ một điểm trên màn hình rồi bay về icon điểm. Không có ScoreCoin = bỏ qua.</summary>
+        public static void FlyCoins(Vector2 fromScreen, int count = 6)
+        {
+            if (ScoreCoin == null || ScoreCoin.sprite == null) return;
+
+            Canvas canvas = EnsureCanvas();
+            var canvasRect = (RectTransform)canvas.transform;
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, fromScreen, null, out Vector2 start);
+            Vector2 toScreen = RectTransformUtility.WorldToScreenPoint(null, ScoreCoin.rectTransform.position);
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, toScreen, null, out Vector2 end);
+
+            for (int i = 0; i < count; i++)
+            {
+                var go = new GameObject("FlyCoin", typeof(RectTransform), typeof(Image));
+                go.transform.SetParent(canvas.transform, false);
+                var rect = (RectTransform)go.transform;
+                rect.sizeDelta = new Vector2(64f, 64f);
+                rect.anchoredPosition = start;
+                rect.localScale = Vector3.zero;
+                var image = go.GetComponent<Image>();
+                image.sprite = ScoreCoin.sprite;
+                image.preserveAspect = true;
+                image.raycastTarget = false;
+
+                Vector2 burst = start + Random.insideUnitCircle * 110f;
+                Sequence seq = DOTween.Sequence().SetUpdate(true).SetLink(go);
+                seq.AppendInterval(i * 0.05f);
+                seq.Append(rect.DOScale(1f, 0.18f).SetEase(Ease.OutBack));
+                seq.Join(rect.DOAnchorPos(burst, 0.3f).SetEase(Ease.OutCubic));
+                seq.Append(rect.DOAnchorPos(end, 0.55f).SetEase(Ease.InQuad));
+                seq.Join(rect.DOScale(0.5f, 0.55f));
+                seq.OnComplete(() => Object.Destroy(go));
+            }
+        }
+
         /// <summary>Rung ngang một RectTransform (đơn sai, chuông hết hạn...).</summary>
         public static void Shake(RectTransform target, float strength = 18f, float duration = 0.35f)
         {

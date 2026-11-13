@@ -16,6 +16,8 @@ namespace PanicKitchen.Item
         [Header("Theme")]
         [Tooltip("Môi trường tĩnh (sàn, tường, trang trí) — thuần visual, không NetworkObject.")]
         public GameObject environmentPrefab;
+        [Tooltip("Lớp trang trí sống động (khách ngồi bàn, NPC đi dạo, props...) — instantiate cục bộ mọi máy, độc lập với layout nên không mất khi tạo lại layout.")]
+        public GameObject ambientPrefab;
         public AudioClip music;
 
         [Header("Plating")]

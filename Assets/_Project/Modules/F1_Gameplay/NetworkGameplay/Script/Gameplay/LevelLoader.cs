@@ -92,9 +92,25 @@ namespace PanicKitchen.Network.Gameplay
             SceneManager.MoveGameObjectToScene(_spawnedEnvironment, gameObject.scene);
         }
 
+        private GameObject _spawnedAmbient;
+
+        /// <summary>Lớp trang trí động của world (WorldSO.ambientPrefab) — thuần visual, chạy cục bộ từng máy.</summary>
+        private void SpawnAmbientLocally()
+        {
+            if (_spawnedAmbient != null) return;
+
+            LevelSO level = GameplayLevelSelection.Resolve(_fallbackLevel);
+            GameObject prefab = level != null && level.world != null ? level.world.ambientPrefab : null;
+            if (prefab == null) return;
+
+            _spawnedAmbient = Instantiate(prefab);
+            SceneManager.MoveGameObjectToScene(_spawnedAmbient, gameObject.scene);
+        }
+
         public override void OnNetworkSpawn()
         {
             SpawnEnvironmentLocally();
+            SpawnAmbientLocally();
 
             if (!IsServer) return;
 
@@ -191,6 +207,12 @@ namespace PanicKitchen.Network.Gameplay
             {
                 Destroy(_spawnedEnvironment);
                 _spawnedEnvironment = null;
+            }
+
+            if (_spawnedAmbient != null)
+            {
+                Destroy(_spawnedAmbient);
+                _spawnedAmbient = null;
             }
 
             if (IsServer) IsCurrentLevelReady = false;

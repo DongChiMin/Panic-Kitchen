@@ -17,6 +17,13 @@ namespace PanicKitchen.Gameplay.UI
         [SerializeField] private Sprite _starOn;
         [SerializeField] private Sprite _starOff;
 
+        [Header("Đồng xu bay")]
+        [Tooltip("Icon đồng xu trên HUD điểm — đích của hiệu ứng đồng xu bay khi giao đúng món.")]
+        [SerializeField] private Image _coinIcon;
+
+        private void OnEnable() { if (_coinIcon != null) HudFeedback.ScoreCoin = _coinIcon; }
+        private void OnDisable() { if (HudFeedback.ScoreCoin == _coinIcon) HudFeedback.ScoreCoin = null; }
+
         private readonly int[] _thresholds = new int[3];
         private readonly bool[] _reached = new bool[3];
         private int _max = 1;

@@ -7,7 +7,7 @@ namespace PanicKitchen.Network.Gameplay
 {
     /// <summary>
     /// Nút bấm trên panel tổng kết cuối level.
-    /// Host thấy 3 nút (Return to Room / Retry / Next Level); client chỉ thấy chữ
+    /// Host thấy các nút (Return to Room / Retry / Select Level / Next Level — Select Level do LevelChangePanelUI xử lý); client chỉ thấy chữ
     /// "Waiting for host..." vì mọi quyết định đều do host đưa ra rồi sync scene.
     /// </summary>
     public class LevelSummaryButtonController : NetworkBehaviour
@@ -18,8 +18,6 @@ namespace PanicKitchen.Network.Gameplay
         [SerializeField] private Button _btnNextLevel;
         [Tooltip("GO chứa nhóm nút — ẩn toàn bộ với client.")]
         [SerializeField] private GameObject _buttonsRoot;
-        [Tooltip("Nút Select Level cũ — bỏ hẳn theo thiết kế mới.")]
-        [SerializeField] private GameObject _btnSelectLevel;
 
         [Header("Waiting (client only)")]
         [SerializeField] private GameObject _waitingText;
@@ -41,7 +39,6 @@ namespace PanicKitchen.Network.Gameplay
 
             if (_buttonsRoot != null) _buttonsRoot.SetActive(isHost);
             if (_waitingText != null) _waitingText.SetActive(!isHost);
-            if (_btnSelectLevel != null) _btnSelectLevel.SetActive(false);
 
             if (isHost)
             {
