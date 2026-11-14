@@ -59,6 +59,8 @@ namespace PanicKitchen.Menu.Data
             PlayerPrefs.SetString(GetKey("RefreshToken"), Encrypt(refreshToken));
             PlayerPrefs.Save();
 
+            DongChiMin.Shared.CharacterSessionData.LoadForUser(userId); // nhân vật đã chọn lần trước của tài khoản này
+
             MenuRealtimeData.Instance?.Connect();
         }
 
@@ -134,6 +136,7 @@ namespace PanicKitchen.Menu.Data
             PlayerPrefs.Save();
 
             LevelProgressData.Clear(); // sao của tài khoản cũ không được lộ sang tài khoản khác
+            DongChiMin.Shared.CharacterSessionData.LoadForUser(null);
             MenuRealtimeData.Instance?.ClearOnLogout();
         }
 

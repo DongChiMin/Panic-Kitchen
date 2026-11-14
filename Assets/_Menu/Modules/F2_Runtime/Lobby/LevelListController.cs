@@ -109,6 +109,10 @@ namespace PanicKitchen.Menu.Runtime
         private void Refresh()
         {
             int chapterCount = levelDatabase.ChapterCount;
+            // Mốc sao trên thẻ theo số người: lobby = số người đang trong phòng, trong ván = số người của ván.
+            int playerCount = inGameMode
+                ? PanicKitchen.Network.Gameplay.SessionPlayerCount.Current
+                : LobbyNetworkManager.Instance != null ? Mathf.Max(1, LobbyNetworkManager.Instance.LobbyPlayers.Count) : 1;
             var sections = view.EnsureSections(chapterCount);
             for (int c = 0; c < chapterCount; c++)
             {
@@ -126,7 +130,7 @@ namespace PanicKitchen.Menu.Runtime
 #if UNITY_EDITOR
                     unlocked |= _editorUnlockAll;
 #endif
-                    cards[i].Bind(level, unlocked, unlocked && level == _pendingLevel, () => SelectLevel(level), LevelProgressData.GetStars(level.ID));
+                    cards[i].Bind(level, unlocked, unlocked && level == _pendingLevel, () => SelectLevel(level), LevelProgressData.GetStars(level.ID), playerCount);
                 }
             }
 

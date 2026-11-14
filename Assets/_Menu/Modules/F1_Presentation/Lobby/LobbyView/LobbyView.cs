@@ -268,7 +268,9 @@ namespace PanicKitchen.Menu.Presentation
             EnsureSelectedLevelCard();
             if (_selectedLevelCard != null)
             {
-                _selectedLevelCard.BindPreview(level, PanicKitchen.Menu.Data.LevelProgressData.GetStars(level.ID));
+                var lobbyNetwork = PanicKitchen.Menu.Core.LobbyNetworkManager.Instance;
+                int playerCount = lobbyNetwork != null ? Mathf.Max(1, lobbyNetwork.LobbyPlayers.Count) : 1;
+                _selectedLevelCard.BindPreview(level, PanicKitchen.Menu.Data.LevelProgressData.GetStars(level.ID), playerCount);
                 return;
             }
 

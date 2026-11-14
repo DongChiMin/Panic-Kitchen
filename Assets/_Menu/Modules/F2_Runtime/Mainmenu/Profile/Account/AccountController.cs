@@ -110,12 +110,19 @@ namespace PanicKitchen.Menu.Runtime
         private void LogoutConfirmed()
         {
             UserSession.ClearSession();
+            // Account mở chồng lên menu chính hoặc Profile → đóng hết những gì đang mở phía dưới rồi mới về màn đăng nhập.
+            // Đóng panel đang ẩn vẫn gọi onComplete ngay (BasePanel.Hide) nên chuỗi này an toàn với cả hai đường mở.
+            void OpenLogin() => loginPanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Open));
+            void CloseMenu()
+            {
+                if (menuPanelEvent != null) menuPanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Close, onComplete: OpenLogin));
+                else OpenLogin();
+            }
             accountPanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Close, onComplete: () =>
             {
                 if (profilePanelEvent != null)
-                    profilePanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Close, onComplete: () =>
-                        loginPanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Open))));
-                else loginPanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Open));
+                    profilePanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Close, onComplete: CloseMenu));
+                else CloseMenu();
             }));
         }
     }

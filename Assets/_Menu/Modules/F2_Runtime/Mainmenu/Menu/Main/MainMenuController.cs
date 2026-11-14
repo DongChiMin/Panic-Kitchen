@@ -122,12 +122,14 @@ namespace PanicKitchen.Menu.Runtime
 
         private void OnAccountClicked()
         {
-            NavigateFromMenu(accountPanelEvent);
+            // Account mở chồng lên menu chính (menu vẫn hiện phía sau), không đóng menu như các trang khác.
+            accountPanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Open));
         }
 
         private void OnProfileClicked()
         {
-            NavigateFromMenu(profilePanelEvent);
+            // Profile (và Account mở từ Profile) chồng lên menu chính: menu vẫn hiện phía sau thay vì bị ẩn.
+            profilePanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Open));
         }
 
         private void OnSettingClicked()

@@ -58,7 +58,8 @@ namespace PanicKitchen.Menu.Presentation
         }
 
         // earnedStars lấy từ LevelProgressData (sao tốt nhất của người chơi); chưa chơi => 0 => sao xám.
-        public void Bind(LevelSO level, bool unlocked, bool selected, Action onClicked, int earnedStars = 0)
+        // playerCount: số người chơi trong phòng → điểm mốc sao trên thẻ đã nhân theo số người (LevelSO.GetStarThresholds).
+        public void Bind(LevelSO level, bool unlocked, bool selected, Action onClicked, int earnedStars = 0, int playerCount = 1)
         {
             ResolveReferences();
             bool hasLevel = level != null;
@@ -88,7 +89,7 @@ namespace PanicKitchen.Menu.Presentation
             }
 
             int[] scores = hasLevel
-                ? new[] { level.oneStarScore, level.twoStarScore, level.threeStarScore }
+                ? level.GetStarThresholds(playerCount)
                 : new[] { 0, 0, 0 };
             for (int i = 0; i < starScores.Length; i++)
             {
@@ -132,9 +133,9 @@ namespace PanicKitchen.Menu.Presentation
             if (lockedOverlay != null) lockedOverlay.SetActive(false);
         }
 
-        public void BindPreview(LevelSO level, int earnedStars = 0)
+        public void BindPreview(LevelSO level, int earnedStars = 0, int playerCount = 1)
         {
-            Bind(level, true, false, null, earnedStars);
+            Bind(level, true, false, null, earnedStars, playerCount);
             _onClicked = null;
             foreach (Button cardButton in GetComponentsInChildren<Button>(true))
             {

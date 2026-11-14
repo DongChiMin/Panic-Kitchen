@@ -36,6 +36,49 @@ namespace PanicKitchen.Item
         public int threeStarScore = 100;
         public int unlockOrder = 1;
 
+        /// <summary>Hệ số mốc sao mặc định theo số người chơi 1..4 (thêm người không nhân đôi năng suất nên tăng chậm dần).</summary>
+        public static readonly float[] DefaultStarScaling = { 1f, 1.5f, 1.9f, 2.2f };
+
+        [Header("Mốc sao theo số người chơi")]
+        [Tooltip("Tắt = dùng hệ số chung 1 / 1.5 / 1.9 / 2.2 cho 1–4 người. Bật = dùng 4 hệ số riêng bên dưới.")]
+        public bool overrideStarScaling;
+        [Tooltip("Hệ số nhân mốc sao cho 1, 2, 3, 4 người chơi (phần tử 0 = 1 người).")]
+        public float[] starScaling = { 1f, 1.5f, 1.9f, 2.2f };
+
+        /// <summary>Hệ số nhân mốc sao cho <paramref name="playerCount"/> người chơi thật (không tính nhân vật phụ).</summary>
+        public float GetStarScale(int playerCount)
+        {
+            float[] table = overrideStarScaling && starScaling != null && starScaling.Length > 0 ? starScaling : DefaultStarScaling;
+            int index = Mathf.Clamp(playerCount, 1, table.Length) - 1;
+            return Mathf.Max(0.1f, table[index]);
+        }
+
+        /// <summary>
+        /// Mốc 1/2/3 sao cho <paramref name="playerCount"/> người chơi thật. Chơi một mình level cần nhiều người
+        /// (điều khiển nhiều nhân vật) vẫn là 1 người → mốc gốc. Mốc đã nhân được làm tròn bội số 10.
+        /// </summary>
+        public int[] GetStarThresholds(int playerCount)
+        {
+            float scale = GetStarScale(playerCount);
+            return new[] { ScaleScore(oneStarScore, scale), ScaleScore(twoStarScore, scale), ScaleScore(threeStarScore, scale) };
+        }
+
+        /// <summary>Số sao (0–3) đạt được với tổng điểm <paramref name="total"/>.</summary>
+        public int CountStars(int total, int playerCount)
+        {
+            int[] thresholds = GetStarThresholds(playerCount);
+            if (total >= thresholds[2]) return 3;
+            if (total >= thresholds[1]) return 2;
+            if (total >= thresholds[0]) return 1;
+            return 0;
+        }
+
+        private static int ScaleScore(int score, float scale)
+        {
+            if (Mathf.Approximately(scale, 1f)) return score; // giữ nguyên mốc gốc đã thiết kế
+            return Mathf.RoundToInt(score * scale / 10f) * 10;
+        }
+
         [Header("Danh sách công thức ĐƯỢC PHÉP làm trong Level này")]
         public List<DishSO> availableRecipes;
 

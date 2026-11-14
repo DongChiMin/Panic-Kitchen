@@ -32,6 +32,10 @@ namespace PanicKitchen.Network.Gameplay
         [SerializeField] private DishDatabaseSO _dishDatabase;
         [SerializeField] private LevelSO _levelData;
         [SerializeField] private float _spawnInterval = 5f;
+        [Tooltip("Số đơn tối thiểu luôn có trên màn: thiếu là ra đơn mới ngay, không chờ nhịp _spawnInterval " +
+                 "(không vượt MaxConcurrentOrders của level).")]
+        [SerializeField] private int _minOrdersOnScreen = 2;
+        private bool _spawningStarted;
         private List<DishSO> _activeOrders;     //Danh sách món có thể xuất hiện
         private int _maxConcurrentOrders;       //Số lượng đơn tối đa có thể xuất hiện cùng lúc
         private List<DishSO> _currentOrders;        //Danh sách món đang chờ phục vụ
@@ -109,6 +113,26 @@ namespace PanicKitchen.Network.Gameplay
                 ExpiredOrderCount++;
                 ExpireOrderClientRPC(pending.Dish.DishID);
             }
+
+            TopUpOrders();
+        }
+
+        /// <summary>Server: giữ ít nhất <see cref="_minOrdersOnScreen"/> đơn trong lúc đang chơi (giao/hết hạn là bù ngay).</summary>
+        private void TopUpOrders()
+        {
+            // Chưa bắt đầu ra đơn / intro hoặc tạm dừng (timeScale = 0) / đã hết giờ thì không bù.
+            if (!_spawningStarted || LevelEndController.HasLevelEnded || Time.timeScale <= 0f) return;
+            if (_activeOrders == null || _activeOrders.Count == 0) return;
+
+            int minimum = Mathf.Min(_minOrdersOnScreen, Mathf.Max(1, _maxConcurrentOrders));
+            while (_pendingOrders.Count < minimum) SpawnRandomOrder();
+        }
+
+        private void SpawnRandomOrder()
+        {
+            DishSO order = _activeOrders[UnityEngine.Random.Range(0, _activeOrders.Count)];
+            _currentOrdersNet.Add(order.DishID);
+            _pendingOrders.Add(new PendingOrder { Dish = order, RemainingTime = order.OrderTimeLimit });
         }
 
         private void StartSpawn()
@@ -119,15 +143,12 @@ namespace PanicKitchen.Network.Gameplay
         IEnumerator SpawnOrders(List<DishSO> activeOrders, int maxConcurrentOrders)
         {
             yield return new WaitForSeconds(1f); // Delay before starting the spawn loop
+            _spawningStarted = true;
             while (true)
             {
                 //Nếu chưa đạt max số lượng đơn thì mới spawn
-                if (_currentOrders.Count < maxConcurrentOrders)
-                {
-                    DishSO newOrder = activeOrders[UnityEngine.Random.Range(0, activeOrders.Count)];
-                    _currentOrdersNet.Add(newOrder.DishID);
-                    _pendingOrders.Add(new PendingOrder { Dish = newOrder, RemainingTime = newOrder.OrderTimeLimit });
-                }
+                if (_pendingOrders.Count < maxConcurrentOrders && activeOrders != null && activeOrders.Count > 0)
+                    SpawnRandomOrder();
                 yield return new WaitForSeconds(_spawnInterval); // Adjust the spawn interval as needed
             }
         }
@@ -136,9 +157,7 @@ namespace PanicKitchen.Network.Gameplay
         public void Server_SpawnOrder()
         {
             if (!IsServer || !IsSpawned || _activeOrders == null || _activeOrders.Count == 0) return;
-            DishSO order = _activeOrders[UnityEngine.Random.Range(0, _activeOrders.Count)];
-            _currentOrdersNet.Add(order.DishID);
-            _pendingOrders.Add(new PendingOrder { Dish = order, RemainingTime = order.OrderTimeLimit });
+            SpawnRandomOrder();
         }
 
         private void HandlePlateDelivered(PlateNetworkAdapter plateNet)

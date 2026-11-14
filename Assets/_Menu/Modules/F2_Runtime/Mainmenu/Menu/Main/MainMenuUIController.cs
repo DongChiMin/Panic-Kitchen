@@ -38,6 +38,12 @@ namespace PanicKitchen.Menu.Runtime
 
             if (command.action == MenuPanelAction.Open)
             {
+                // Menu đang mở sẵn (vd. đóng Profile/Account mở chồng lên menu) thì không chạy lại hiệu ứng mở.
+                if (controller != null && controller.enabled)
+                {
+                    command.onComplete?.Invoke();
+                    return;
+                }
                 view.Show();
                 if (controller != null) controller.enabled = true;
             }

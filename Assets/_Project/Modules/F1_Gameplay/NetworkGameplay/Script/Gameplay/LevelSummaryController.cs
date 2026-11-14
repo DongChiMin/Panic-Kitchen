@@ -70,11 +70,7 @@ namespace PanicKitchen.Network.Gameplay
         private int CountStars(int total)
         {
             LevelSO level = GameplayLevelSelection.Resolve(null);
-            if (level == null) return 0;
-            if (total >= level.threeStarScore) return 3;
-            if (total >= level.twoStarScore) return 2;
-            if (total >= level.oneStarScore) return 1;
-            return 0;
+            return level != null ? level.CountStars(total, SessionPlayerCount.Current) : 0;
         }
 
         [ClientRpc]

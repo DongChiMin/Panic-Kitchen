@@ -56,12 +56,7 @@ namespace PanicKitchen.Gameplay.UI
             var level = GameplayLevelSelection.Resolve(_levelData); // level đang chơi, không phải LevelSO mặc định của scene
             _view.SetSummaryData(result);
             if (level != null)
-                _view.SetStarScoreThresholds(new[]
-                {
-                    level.oneStarScore,
-                    level.twoStarScore,
-                    level.threeStarScore,
-                });
+                _view.SetStarScoreThresholds(level.GetStarThresholds(SessionPlayerCount.Current)); // cùng mốc server dùng tính sao
 
             // Giữ màn TimesUp thêm một khoảng rồi mới sang summary.
             _delayTween?.Kill();
@@ -102,10 +97,7 @@ namespace PanicKitchen.Gameplay.UI
         private int CountStarsDebug(int total)
         {
             if (_levelData == null) return 0;
-            if (total >= _levelData.threeStarScore) return 3;
-            if (total >= _levelData.twoStarScore) return 2;
-            if (total >= _levelData.oneStarScore) return 1;
-            return 0;
+            return _levelData.CountStars(total, SessionPlayerCount.Current);
         }
 #endif
     }

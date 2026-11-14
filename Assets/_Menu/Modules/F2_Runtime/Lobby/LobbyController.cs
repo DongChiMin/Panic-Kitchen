@@ -245,6 +245,8 @@ namespace PanicKitchen.Menu.Runtime
             string username = !string.IsNullOrEmpty(UserSession.Username) ? UserSession.Username : "Chef";
             string avatarUrl = UserSession.AvatarUrl ?? string.Empty;
             LobbyNetworkManager.Instance?.SendPlayerInfo(username, avatarUrl, UserSession.UserId);
+            // Vào phòng là báo luôn nhân vật đã lưu, không chờ người chơi bấm chọn lại.
+            LobbyNetworkManager.Instance?.SendCharacterSelect(DongChiMin.Shared.CharacterSessionData.LocalCharacterIndex);
         }
 
         private async System.Threading.Tasks.Task SetLobbyPresenceAsync()

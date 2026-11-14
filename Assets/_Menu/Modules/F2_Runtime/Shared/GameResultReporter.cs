@@ -25,6 +25,7 @@ namespace PanicKitchen.Menu.Core
             if (level == null || level.isDebug || string.IsNullOrEmpty(level.ID)) return;
             if (!UserSession.IsLoggedIn || string.IsNullOrEmpty(UserSession.UserId)) return;
 
+            int[] starReq = level.GetStarThresholds(SessionPlayerCount.Current); // mốc đã nhân theo số người của ván
             var response = await GameResultClient.SubmitAsync(new GameResultRequestDto
             {
                 UserId = UserSession.UserId,
@@ -33,9 +34,9 @@ namespace PanicKitchen.Menu.Core
                 StarCollected = Mathf.Clamp(result.StarCount, 0, 3),
                 PlayTime = Mathf.RoundToInt(level.levelDuration),
                 StageOrder = level.isTutorial ? 0 : Mathf.Max(1, level.unlockOrder),
-                Star1Req = level.oneStarScore,
-                Star2Req = level.twoStarScore,
-                Star3Req = level.threeStarScore,
+                Star1Req = starReq[0],
+                Star2Req = starReq[1],
+                Star3Req = starReq[2],
             });
 
             if (response != null)
