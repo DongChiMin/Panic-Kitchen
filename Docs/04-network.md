@@ -10,7 +10,9 @@
 
 **NetworkConfig:** topology ClientServer · `ConnectionApproval=1` · PlayerPrefab = `_Project/.../Player/Prefab/Player.prefab` (gồm `PlayerInputNetworkAdapter`, `PlayerActionNetworkAdapter`, `PlayerMover`, `PlayerSkin`, `ObjectDetector`, `NetworkTransform`, Rigidbody) · NetworkPrefabsList = `Assets/DefaultNetworkPrefabs.asset` (22 prefab — chi tiết [05](05-scenes-prefabs.md)) · TickRate 30 · EnableSceneManagement=1 · ForceSamePrefabs=1 · RecycleNetworkIds (120s) · SpawnTimeout 10s · LoadSceneTimeOut 120s.
 
-**Connection approval** (`LobbyNetworkManager.ApprovalCheck`): từ chối khi host `_isStarting` hoặc lobby ≥ 4 người; nếu duyệt **`CreatePlayerObject = false`** → không có player object tự động: **lobby không giữ NetworkObject player nào**, server spawn player gameplay thủ công khi vào scene Gameplay (`SpawnGameplayPlayerForClient`).
+**Connection approval** (`LobbyNetworkManager.ApprovalCheck`): từ chối khi host `_isStarting` hoặc lobby ≥ 4 người; nếu duyệt **`CreatePlayerObject = false`** → không có player object tự động: **lobby không giữ NetworkObject player nào**, server spawn player gameplay thủ công khi vào scene Gameplay (`SpawnGameplayCharactersForClient`).
+
+**Nhiều nhân vật / spawn point**: số nhân vật = `max(số người, LevelSO.requiredPlayers)`; slot i đặt tại `PlayerSpawnPoint` index i trong layout (`LevelLoader.TryGetPlayerSpawn`, mỗi layout có sẵn 4 điểm; thiếu điểm thì xếp hàng quanh tâm). Nhân vật dư chia vòng cho người chơi theo thứ tự lobby (chơi một mình level cần 2 người = sở hữu 2 nhân vật cùng skin). `_spawnedPlayerObjects` là `clientId → List<NetworkObject>`; Retry/Next/Select Level dùng lại nhân vật cũ, thừa thì despawn. Phía client, `LocalCharacterSwitcher` giữ các nhân vật mình sở hữu, Tab đổi nhân vật; `PlayerInputNetworkAdapter.IsControlled` (NetworkVariable owner-write) chặn input của nhân vật không điều khiển và chỉ hiện vòng chân (to hơn khi có nhiều nhân vật) ở nhân vật đang điều khiển.
 
 ## 2. Transport + Relay + 3 tầng Authentication
 

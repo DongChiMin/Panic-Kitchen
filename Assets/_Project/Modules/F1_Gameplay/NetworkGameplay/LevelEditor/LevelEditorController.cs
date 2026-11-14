@@ -171,6 +171,7 @@ namespace PanicKitchen.Network.Gameplay.EditorTools
             _env.SetParent(_root.transform, false);
             _layout.SetParent(_root.transform, false);
             _root.AddComponent<LevelRoot>().Configure(_env, _layout);
+            PlayerSpawnPoint.EnsureDefaults(_layout); // mỗi level luôn có sẵn 4 vị trí xuất hiện để chỉnh
         }
 
         // Layout kiểu cũ: anchor nằm trực tiếp dưới root, env lấy từ WorldSO → gom vào 2 nhánh khi lưu.
@@ -204,6 +205,7 @@ namespace PanicKitchen.Network.Gameplay.EditorTools
             _deleted.Clear();
 
             _root.GetComponent<LevelRoot>().Configure(_env, _layout);
+            PlayerSpawnPoint.EnsureDefaults(_layout);
             _root.name = Path.GetFileNameWithoutExtension(path);
             GameObject saved = PrefabUtility.SaveAsPrefabAsset(_root, path, out bool ok);
 

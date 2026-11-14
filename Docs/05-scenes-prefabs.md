@@ -105,6 +105,8 @@
 
 Server instantiate layout khi vào Gameplay, nhưng **layout không chứa NetworkObject nào** — chỉ visual tĩnh + `LevelAnchor`. Mỗi anchor giữ `stationPrefab` (+ `rotationOffset`, + `initialItemPrefab` tùy chọn — vật phẩm đặt sẵn lên station khi bắt đầu, hiện dùng cho Pot trên StoveStation ở `Layout_Tutorial`); `LevelLoader` spawn station từ prefab gốc tại vị trí anchor. `StoveStation` mặc định tắt lửa (`_fireVisual`), chỉ bật khi nồi trên bếp đang nấu.
 
+Mỗi layout có nhóm `Layout/PlayerSpawns` với 4 `PlayerSpawnPoint` (index 0–3, gizmo P1–P4 + mũi tên hướng nhìn); kéo chúng tới đúng khu của từng người chơi. Level editor tự thêm 4 điểm mặc định khi tạo/lưu level. Level chia khu bắt buộc nhiều người: đặt `LevelSO.requiredPlayers` — thẻ level (`LevelCard.prefab`, con `PlayersBadge`) hiện nhãn "N PLAYERS", và khi một người điều khiển nhiều nhân vật thì HUD (`Canvas_HUD/SwitchCharacterHint`, script `SwitchCharacterHintUI`) hiện "TAB Switch Chef" dưới tên level.
+
 - Tooling: menu `PanicKitchen/Level Layout/` → *Phân tích* (dry-run) · *Convert layout đang chọn* · *Convert tất cả layout trong LevelSO* · *Kiểm tra layout* (validator).
 - Code: `_Project/Modules/F1_Gameplay/NetworkGameplay/Editor/` (`LevelAnchorConverter`, `LevelLayoutValidator`, `LevelLayoutMenu`, `NetworkPrefabRegistration`), assembly `PanicKitchen.Network.Gameplay.Editor`.
 - Layout hiện có: `F3_ItemData/Data/Level/Prefab/Layout_Tutorial.prefab` — 15 anchor, 0 NetworkObject.

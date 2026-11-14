@@ -470,6 +470,9 @@ namespace PanicKitchen.Gameplay.Tutorial
 
         private static PlayerInputNetworkAdapter FindLocalPlayer()
         {
+            // Điều khiển nhiều nhân vật (level cần nhiều người, chơi thiếu người): lấy nhân vật đang điều khiển.
+            PlayerInputNetworkAdapter controlled = LocalCharacterSwitcher.Controlled;
+            if (controlled != null && controlled.IsSpawned) return controlled;
             foreach (PlayerInputNetworkAdapter player in FindObjectsByType<PlayerInputNetworkAdapter>(FindObjectsSortMode.None))
                 if (player.IsSpawned && player.IsOwner) return player;
             return null;

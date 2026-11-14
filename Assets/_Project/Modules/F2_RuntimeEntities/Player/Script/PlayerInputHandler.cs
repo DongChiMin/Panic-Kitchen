@@ -7,6 +7,9 @@ namespace PanicKitchen.Player
     public class PlayerInputHandler : MonoBehaviour
     {
         public Vector2 MovementInput { get; private set; }
+
+        /// <summary>Tab: đổi nhân vật đang điều khiển (chỉ có tác dụng khi người chơi điều khiển nhiều nhân vật).</summary>
+        public bool SwitchCharacterPressedThisFrame => Keyboard.current != null && Keyboard.current.tabKey.wasPressedThisFrame;
         public event Action OnInteractPressed;
         public event Action OnPickDropPressed;
         public event Action OnDashPressed;

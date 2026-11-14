@@ -15,6 +15,9 @@ namespace PanicKitchen.Menu.Presentation
         [SerializeField] private TMP_Text[] starScores = new TMP_Text[3];
         [SerializeField] private GameObject lockedOverlay;
         [SerializeField] private GameObject selectedFrame;
+        [Tooltip("Nhãn \"2 PLAYERS\" cho level cần nhiều người (LevelSO.requiredPlayers > 1).")]
+        [SerializeField] private GameObject playersBadge;
+        [SerializeField] private TMP_Text playersBadgeLabel;
 
         private Action _onClicked;
 
@@ -99,6 +102,10 @@ namespace PanicKitchen.Menu.Presentation
             }
 
             if (lockedOverlay != null) lockedOverlay.SetActive(!hasLevel || level.levelPrefab == null);
+
+            int requiredPlayers = hasLevel ? level.requiredPlayers : 1;
+            if (playersBadge != null) playersBadge.SetActive(requiredPlayers > 1);
+            if (playersBadgeLabel != null && requiredPlayers > 1) playersBadgeLabel.text = $"{requiredPlayers} PLAYERS";
             if (selectedFrame != null)
             {
                 bool showSelected = hasLevel && unlocked && selected;

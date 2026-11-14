@@ -52,6 +52,33 @@ namespace PanicKitchen.Network.Gameplay
         /// </summary>
         public static bool IsCurrentLevelReady { get; private set; }
 
+        private static readonly PlayerSpawnPoint[] _playerSpawns = new PlayerSpawnPoint[PlayerSpawnPoint.MaxPoints];
+
+        /// <summary>
+        /// Server: vị trí xuất hiện thứ <paramref name="index"/> (0..3) của level hiện tại, lấy từ <see cref="PlayerSpawnPoint"/>
+        /// trong layout. False nếu level không đặt điểm đó (người gọi tự xếp vị trí dự phòng).
+        /// </summary>
+        public static bool TryGetPlayerSpawn(int index, out Vector3 position, out Quaternion rotation)
+        {
+            PlayerSpawnPoint point = index >= 0 && index < _playerSpawns.Length ? _playerSpawns[index] : null;
+            position = point != null ? point.transform.position : Vector3.zero;
+            rotation = point != null ? point.transform.rotation : Quaternion.identity;
+            return point != null;
+        }
+
+        private void CachePlayerSpawns()
+        {
+            System.Array.Clear(_playerSpawns, 0, _playerSpawns.Length);
+            if (_spawnedLayout == null) return;
+            foreach (PlayerSpawnPoint point in _spawnedLayout.GetComponentsInChildren<PlayerSpawnPoint>(false))
+            {
+                if (point.Index < 0 || point.Index >= _playerSpawns.Length) continue;
+                if (_playerSpawns[point.Index] != null)
+                    Debug.LogWarning($"[LevelLoader] Layout '{_spawnedLayout.name}' có 2 PlayerSpawnPoint cùng index {point.Index}.", point);
+                else _playerSpawns[point.Index] = point;
+            }
+        }
+
         private GameObject _spawnedEnvironment;
 
         /// <summary>
@@ -184,6 +211,7 @@ namespace PanicKitchen.Network.Gameplay
 
             if (_allowLegacyLayoutObjects) SpawnLegacyLayoutObjects();
 
+            CachePlayerSpawns();
             IsCurrentLevelReady = true;
         }
 
@@ -215,7 +243,11 @@ namespace PanicKitchen.Network.Gameplay
                 _spawnedAmbient = null;
             }
 
-            if (IsServer) IsCurrentLevelReady = false;
+            if (IsServer)
+            {
+                IsCurrentLevelReady = false;
+                System.Array.Clear(_playerSpawns, 0, _playerSpawns.Length);
+            }
 
             if (!IsServer) return;
 

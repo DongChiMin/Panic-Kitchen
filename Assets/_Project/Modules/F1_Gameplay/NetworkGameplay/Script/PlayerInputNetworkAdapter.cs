@@ -25,6 +25,13 @@ namespace PanicKitchen.Network.Gameplay
 
         private readonly NetworkVariable<bool> _isDashing = new NetworkVariable<bool>(false, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
 
+        // Owner ghi: nhân vật này có đang được điều khiển không (một người chơi có thể sở hữu nhiều nhân vật, xem
+        // LocalCharacterSwitcher). Mặc định true = trường hợp thường, mỗi người một nhân vật.
+        private readonly NetworkVariable<bool> _isControlled = new NetworkVariable<bool>(true, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
+
+        /// <summary>Nhân vật đang nhận input của chủ sở hữu (luôn true nếu người đó chỉ có một nhân vật).</summary>
+        public bool IsControlled => _isControlled.Value;
+
         [Header("Throw Settings")]
         [SerializeField] private float _throwSpeed = 11f;
         [SerializeField] private float _throwUpFactor = 0.35f;
@@ -49,7 +56,8 @@ namespace PanicKitchen.Network.Gameplay
             // Nếu không phải là chủ sở hữu nhãn vật này, tắt phần đọc Input Local
             if (!IsOwner)
             {
-                inputHandler.enabled = false;            }
+                inputHandler.enabled = false;
+            }
             else
             {
                 // Đăng ký nhận sự kiện bấm nút từ Input Handler local
@@ -66,11 +74,14 @@ namespace PanicKitchen.Network.Gameplay
             _interactionType.OnValueChanged += OnInteractionTypeChanged;
 
             _playerActionNetwork.SetNetworkId(NetworkObjectId); // Thiết lập NetworkId cho PlayerAction
-            _playerActionNetwork.SetIsOwner(IsOwner); // Thiết lập trạng thái IsOwner cho PlayerAction
+            _playerActionNetwork.SetIsOwner(IsOwner && _isControlled.Value); // Highlight vật gần nhất chỉ cho nhân vật đang điều khiển
 
             // Gán skin và đồng bộ nhân vật
             _playerColor.OnValueChanged += OnSkinChanged;
             _playerSkin.SetIndicatorColor(GetPlayerIndicatorColor(OwnerClientId));
+            _isControlled.OnValueChanged += OnControlledChanged;
+            _playerSkin.SetIndicatorShown(_isControlled.Value);
+            if (IsOwner) LocalCharacterSwitcher.Register(this);
 
             _characterIndex.OnValueChanged += OnCharacterChanged;
             _playerSkin.SetCharacter(_characterIndex.Value);
@@ -130,6 +141,8 @@ namespace PanicKitchen.Network.Gameplay
                 inputHandler.OnThrowPressed -= HandleThrowInput;
             }
 
+            LocalCharacterSwitcher.Unregister(this);
+            _isControlled.OnValueChanged -= OnControlledChanged;
             _isDashing.OnValueChanged -= OnDashingChanged;
             _playerColor.OnValueChanged -= OnSkinChanged;
             _characterIndex.OnValueChanged -= OnCharacterChanged;
@@ -143,6 +156,12 @@ namespace PanicKitchen.Network.Gameplay
         {
             // 1. Phía Owner Client: Bắn gói tin Input di chuyển lên Server
             if (IsOwner)
+            {
+                LocalCharacterSwitcher.Tick(inputHandler.SwitchCharacterPressedThisFrame);
+            }
+
+            // Nhân vật không được điều khiển (đang dùng nhân vật khác) thì đứng yên, bỏ qua input.
+            if (IsOwner && IsControlled)
             {
                 Vector2 moveInput = inputHandler.MovementInput;
                 Vector3 moveDir = new Vector3(moveInput.x, 0f, moveInput.y).normalized;
@@ -189,13 +208,42 @@ namespace PanicKitchen.Network.Gameplay
         #region RPCs - Dash & Throw
         private void HandleDashInput()
         {
+            if (!IsControlled) return;
             // Owner dash tại chỗ; cooldown/hướng do PlayerMover local quyết định.
             if (playerMover.TryStartDash()) RequestDashServerRpc();
         }
 
         private void HandleThrowInput()
         {
+            if (!IsControlled) return;
             RequestThrowServerRpc();
+        }
+
+        /// <summary>Owner: bật/tắt điều khiển nhân vật này (gọi bởi <see cref="LocalCharacterSwitcher"/>).</summary>
+        internal void SetControlledLocal(bool controlled)
+        {
+            if (!IsOwner) return;
+            if (_isControlled.Value != controlled) _isControlled.Value = controlled;
+
+            _playerActionNetwork.SetIsOwner(controlled);
+            _playerSkin.SetIndicatorShown(controlled);
+            _playerSkin.SetIndicatorEmphasized(LocalCharacterSwitcher.OwnedCount > 1);
+            if (controlled) return;
+
+            // Nhả nhân vật: dừng lại tại chỗ (đang băm/rửa thì vẫn tiếp tục vì hướng = 0 không ngắt tương tác).
+            playerMover.SetMoveDirection(Vector3.zero);
+            _playerSkin.SetMovementSpeed(0f);
+            if (_lastSentMoveDir != Vector3.zero)
+            {
+                _lastSentMoveDir = Vector3.zero;
+                SubmitMovementServerRpc(Vector3.zero);
+            }
+        }
+
+        private void OnControlledChanged(bool previousValue, bool newValue)
+        {
+            _playerSkin.SetIndicatorShown(newValue);
+            if (IsOwner) _playerActionNetwork.SetIsOwner(newValue);
         }
 
         [ServerRpc]
@@ -281,11 +329,13 @@ namespace PanicKitchen.Network.Gameplay
         #region RPCs - Actions & Interactions
         private void HandleInteractInput()
         {
+            if (!IsControlled) return;
             RequestInteractServerRpc();
         }
 
         private void HandlePickDropInput()
         {
+            if (!IsControlled) return;
             RequestPickDropServerRpc();
         }
 

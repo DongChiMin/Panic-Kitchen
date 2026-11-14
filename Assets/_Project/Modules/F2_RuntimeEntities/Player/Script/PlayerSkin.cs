@@ -16,6 +16,9 @@ namespace PanicKitchen.Player
         private const string GripHandPrefix = "Hand_Grip_";
 
         private GameObject _indicator;
+        private bool _indicatorShown = true;
+        private bool _indicatorEmphasized;
+        private bool _visible = true;
         private GameObject _activeVisual;
         private Animator _activeAnimator;
         private Renderer[] _openHands = System.Array.Empty<Renderer>();
@@ -146,9 +149,10 @@ namespace PanicKitchen.Player
                 _renderer.enabled = false;
             }
 
+            _visible = visible;
             if (_indicator != null)
             {
-                _indicator.SetActive(visible);
+                _indicator.SetActive(visible && _indicatorShown);
             }
 
             if (visible && _activeAnimator != null)
@@ -363,17 +367,42 @@ namespace PanicKitchen.Player
                 return;
             }
 
+            ApplyIndicatorShape(line);
+            line.startColor = color;
+            line.endColor = color;
+            line.enabled = true;
+            _indicator.SetActive(_visible && _indicatorShown);
+        }
+
+        /// <summary>
+        /// Bật/tắt vòng màu dưới chân. Người chơi điều khiển nhiều nhân vật (level cần nhiều người, chơi thiếu người)
+        /// thì chỉ nhân vật đang được điều khiển hiện vòng.
+        /// </summary>
+        public void SetIndicatorShown(bool shown)
+        {
+            _indicatorShown = shown;
+            if (_indicator != null) _indicator.SetActive(_visible && shown);
+        }
+
+        /// <summary>Vòng to, dày hơn để dễ thấy nhân vật đang điều khiển khi người chơi có nhiều nhân vật.</summary>
+        public void SetIndicatorEmphasized(bool emphasized)
+        {
+            if (_indicatorEmphasized == emphasized) return;
+            _indicatorEmphasized = emphasized;
+            LineRenderer line = _indicator != null ? _indicator.GetComponent<LineRenderer>() : null;
+            if (line != null) ApplyIndicatorShape(line);
+        }
+
+        private void ApplyIndicatorShape(LineRenderer line)
+        {
             line.positionCount = 32;
-            const float radius = 0.42f;
+            line.widthMultiplier = _indicatorEmphasized ? 0.1f : 0.05f; // 0.05 khớp vòng chân ở lobby
+            float radius = _indicatorEmphasized ? 0.6f : 0.42f;
             for (int i = 0; i < line.positionCount; i++)
             {
                 float angle = i * Mathf.PI * 2f / line.positionCount;
                 line.SetPosition(i, new Vector3(Mathf.Cos(angle) * radius, 0.02f, Mathf.Sin(angle) * radius));
             }
-            line.startColor = color;
-            line.endColor = color;
-            line.enabled = true;
-            _indicator.SetActive(true);
         }
     }
 }

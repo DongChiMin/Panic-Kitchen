@@ -25,6 +25,10 @@ namespace PanicKitchen.Item
         [Tooltip("Prefab chứa toàn bộ layout map (stations, spawn points...). Server instantiate prefab này khi vào scene, client nhận spawn theo network.")]
         public GameObject levelPrefab;
 
+        [Tooltip("Số nhân vật tối thiểu của level (vd. bếp chia 2 khu = 2). Phòng ít người hơn thì người chơi được điều khiển " +
+                 "thêm nhân vật (cùng skin), nhấn Tab để đổi. Vị trí spawn lấy từ PlayerSpawnPoint 0..3 trong layout.")]
+        [Range(1, 4)] public int requiredPlayers = 1;
+
         [Header("Lobby Display")]
         public Sprite thumbnail;
         public int oneStarScore = 100;
