@@ -122,7 +122,15 @@ namespace PanicKitchen.Menu.Runtime
             if (LobbyData.Instance == null || !LobbyData.Instance.IsHost) return;
 
             PanicKitchen.Item.LevelSO level = PickAutoLevel(maxUnlockedOrder);
-            if (level != null) SetSelectedLevel(string.IsNullOrWhiteSpace(level.ID) ? "tutorial" : level.ID);
+            if (level == null) return;
+            string levelName = string.IsNullOrWhiteSpace(level.ID) ? "tutorial" : level.ID;
+            SetSelectedLevel(levelName);
+
+            // Ghi cả lên backend (như khi host tự chọn ở bảng level): client join sau đọc level từ phản hồi Join.
+            string lobbyCode = LobbyData.Instance != null ? LobbyData.Instance.LobbyCode : string.Empty;
+            if (string.IsNullOrEmpty(lobbyCode)) return;
+            try { await LobbyApiClient.SetMapAsync(lobbyCode, levelName); }
+            catch (System.Exception exception) { Debug.LogWarning($"[LobbyController] Could not sync auto-selected level: {exception.Message}"); }
         }
 
         // Chơi dở (chưa có sao) → chọn lại level đó; đã qua → level kế tiếp đã mở khoá; chưa chơi gì → level đầu tiên chưa có sao.

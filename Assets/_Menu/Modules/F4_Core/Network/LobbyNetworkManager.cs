@@ -719,6 +719,8 @@ namespace PanicKitchen.Menu.Core
 
             // Lobby không spawn player object: client mới chỉ cần có mặt trong danh sách lobby.
             BroadcastLobbyState();
+            // Level đã chọn trước khi người này vào (vd. tự chọn lúc tạo phòng) chỉ được phát cho người có mặt lúc đó => gửi riêng.
+            if (clientId != NetworkManager.Singleton.LocalClientId) SendSelectedMapTo(clientId);
         }
 
         private void OnClientDisconnected(ulong clientId)
@@ -898,6 +900,17 @@ namespace PanicKitchen.Menu.Core
             using var writer = new FastBufferWriter(FixedString128Bytes.UTF8MaxLengthInBytes + 4, Allocator.Temp);
             writer.WriteValueSafe(new FixedString128Bytes(mapId));
             network.CustomMessagingManager.SendNamedMessageToAll(nameof(MSG_SELECTED_MAP), writer);
+        }
+
+        private void SendSelectedMapTo(ulong clientId)
+        {
+            var network = NetworkManager.Singleton;
+            string mapId = LobbyData.Instance != null ? LobbyData.Instance.SelectedMap : null;
+            if (network == null || !network.IsServer || _isStarting || string.IsNullOrWhiteSpace(mapId) ||
+                network.CustomMessagingManager == null) return;
+            using var writer = new FastBufferWriter(FixedString128Bytes.UTF8MaxLengthInBytes + 4, Allocator.Temp);
+            writer.WriteValueSafe(new FixedString128Bytes(mapId));
+            network.CustomMessagingManager.SendNamedMessage(nameof(MSG_SELECTED_MAP), clientId, writer);
         }
 
         private void OnReceiveSelectedMap(ulong senderId, FastBufferReader messagePayload)

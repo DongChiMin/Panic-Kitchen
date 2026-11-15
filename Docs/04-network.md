@@ -45,7 +45,7 @@
 | 5 | `MSG_CHARACTER_SELECT_CLIENT_TO_SERVER` | C→S | Chọn nhân vật |
 | 6 | `MSG_SESSION_ACK` | C→S | Xác nhận nhận snapshot (host chờ đủ, timeout 10s) |
 | 7 | `MSG_SESSION_CANCEL` | S→all | Hủy phiên start (ai đó disconnect) |
-| 8 | `MSG_SELECTED_MAP` | S→all | Host chọn map |
+| 8 | `MSG_SELECTED_MAP` | S→all, S→1 | Host chọn map; client mới vào được gửi riêng level hiện tại (`SendSelectedMapTo` trong `OnClientConnected`) |
 
 ## 4. RPC map (9 RPC, tất cả trong `PanicKitchen.Network.Gameplay`)
 

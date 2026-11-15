@@ -53,6 +53,11 @@ namespace PanicKitchen.Menu.Presentation
         private LevelCardView _selectedLevelCard;
         private bool _isHost = true;
         private Color? _selectLabelColor;
+        private bool _hasLevel;
+
+        // Host: nút chọn level. Client: đã có level thì báo host đã chọn, chưa có mới là "đang chọn".
+        private string SelectLabelText() =>
+            _isHost ? "SELECT LEVEL" : _hasLevel ? "Level chosen by host" : "Host is choosing the level...";
 
         [Header("3D Character Spawn Points")]
         [SerializeField] private Transform[] spawnPoints = new Transform[4];
@@ -208,6 +213,7 @@ namespace PanicKitchen.Menu.Presentation
         public void SetLevelName(string levelName)
         {
             bool hasLevel = !string.IsNullOrEmpty(levelName);
+            _hasLevel = hasLevel;
             string displayLevel = hasLevel ? (levelName.StartsWith("Level ") ? levelName : $"Level {levelName}") : string.Empty;
 
             if (lv_View != null) lv_View.SetActive(true);
@@ -228,7 +234,7 @@ namespace PanicKitchen.Menu.Presentation
             }
             if (btnTmp != null && btnTmp != txt_LevelName)
             {
-                btnTmp.text = _isHost ? "SELECT LEVEL" : "Host is choosing the level...";
+                btnTmp.text = SelectLabelText();
             }
 
             // Display map level badge/text in the top corner of the thumbnail with visible dark color
@@ -433,7 +439,7 @@ namespace PanicKitchen.Menu.Presentation
                 if (label != null)
                 {
                     if (_selectLabelColor == null) _selectLabelColor = label.color;
-                    label.text = isHost ? "SELECT LEVEL" : "Host is choosing the level...";
+                    label.text = SelectLabelText();
                     label.color = isHost ? _selectLabelColor.Value : new Color(0.36f, 0.22f, 0.11f);
                 }
             }
