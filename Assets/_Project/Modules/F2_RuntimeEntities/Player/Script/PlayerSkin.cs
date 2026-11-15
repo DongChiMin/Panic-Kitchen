@@ -18,6 +18,7 @@ namespace PanicKitchen.Player
         private GameObject _indicator;
         private bool _indicatorShown = true;
         private bool _indicatorEmphasized;
+        private Color _indicatorColor = Color.white;
         private bool _visible = true;
         private GameObject _activeVisual;
         private Animator _activeAnimator;
@@ -346,31 +347,9 @@ namespace PanicKitchen.Player
 
         public void SetIndicatorColor(Color color)
         {
-            if (_indicator == null)
-            {
-                _indicator = new GameObject();
-                _indicator.name = "PlayerIndicatorRing";
-                _indicator.transform.SetParent(transform, false);
-                var createdLine = _indicator.AddComponent<LineRenderer>();
-                createdLine.loop = true;
-                createdLine.useWorldSpace = false;
-                createdLine.positionCount = 32;
-                createdLine.widthMultiplier = 0.05f; // khớp vòng chân ở lobby
-                createdLine.material = new Material(Shader.Find("Sprites/Default"));
-            }
-
-            _indicator.transform.localPosition = new Vector3(0f, 0.03f, 0f);
-            _indicator.transform.localRotation = Quaternion.identity;
-            var line = _indicator.GetComponent<LineRenderer>();
-            if (line == null)
-            {
-                return;
-            }
-
-            ApplyIndicatorShape(line);
-            line.startColor = color;
-            line.endColor = color;
-            line.enabled = true;
+            if (_indicator == null) _indicator = DongChiMin.Shared.FootRing.Create(transform);
+            _indicatorColor = color;
+            ApplyIndicatorShape();
             _indicator.SetActive(_visible && _indicatorShown);
         }
 
@@ -389,20 +368,16 @@ namespace PanicKitchen.Player
         {
             if (_indicatorEmphasized == emphasized) return;
             _indicatorEmphasized = emphasized;
-            LineRenderer line = _indicator != null ? _indicator.GetComponent<LineRenderer>() : null;
-            if (line != null) ApplyIndicatorShape(line);
+            ApplyIndicatorShape();
         }
 
-        private void ApplyIndicatorShape(LineRenderer line)
+        // Vòng dày, nằm phẳng + đĩa mờ cùng màu (DongChiMin.Shared.FootRing, dùng chung với lobby).
+        private void ApplyIndicatorShape()
         {
-            line.positionCount = 32;
-            line.widthMultiplier = _indicatorEmphasized ? 0.1f : 0.05f; // 0.05 khớp vòng chân ở lobby
-            float radius = _indicatorEmphasized ? 0.6f : 0.42f;
-            for (int i = 0; i < line.positionCount; i++)
-            {
-                float angle = i * Mathf.PI * 2f / line.positionCount;
-                line.SetPosition(i, new Vector3(Mathf.Cos(angle) * radius, 0.02f, Mathf.Sin(angle) * radius));
-            }
+            if (_indicator == null) return;
+            float radius = _indicatorEmphasized ? 0.72f : 0.6f;
+            float width = _indicatorEmphasized ? 0.18f : 0.13f;
+            DongChiMin.Shared.FootRing.Apply(_indicator, _indicatorColor, radius, width, _indicatorEmphasized ? 0.35f : 0.25f);
         }
     }
 }

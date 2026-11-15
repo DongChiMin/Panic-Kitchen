@@ -53,7 +53,6 @@ namespace PanicKitchen.Menu.Runtime
         private readonly Dictionary<int, GameObject> _slotIndicators = new Dictionary<int, GameObject>();
         private readonly Dictionary<int, LobbyNameplate> _slotNameplates = new Dictionary<int, LobbyNameplate>();
         private GameObject _playersParent;
-        private static Material _indicatorMaterial;
         private static readonly int IdleStateHash = Animator.StringToHash("Idle");
         private float _enabledTime = -999f; // thời điểm vừa vào lobby (EnteredLobby)
         private int _lastKnownLocalSlot;
@@ -593,47 +592,14 @@ namespace PanicKitchen.Menu.Runtime
             // Vòng chân hiện cho mọi nhân vật đang hiển thị, màu theo slot (khớp viền PlayerFrame).
             if (!_slotIndicators.TryGetValue(slotIndex, out var indicatorObject) || indicatorObject == null)
             {
-                indicatorObject = new GameObject();
-                indicatorObject.name = "PlayerIndicatorRing";
+                indicatorObject = DongChiMin.Shared.FootRing.Create(spawnPoint);
                 _slotIndicators[slotIndex] = indicatorObject;
-                var line = indicatorObject.AddComponent<LineRenderer>();
-                line.loop = true;
-                line.useWorldSpace = false;
-                line.positionCount = 32;
-                line.widthMultiplier = 0.05f;
-                line.sharedMaterial = GetIndicatorMaterial();
             }
 
             indicatorObject.transform.SetParent(spawnPoint, false);
-            indicatorObject.transform.localPosition = new Vector3(0f, 0.03f, 0f);
-            indicatorObject.transform.localRotation = Quaternion.identity;
-            const float radius = 0.42f;
-
-            var ring = indicatorObject.GetComponent<LineRenderer>();
-            ring.enabled = true;
-            ring.positionCount = 32;
-            ring.widthMultiplier = 0.05f;
-            for (int i = 0; i < ring.positionCount; i++)
-            {
-                float angle = i * Mathf.PI * 2f / ring.positionCount;
-                ring.SetPosition(i, new Vector3(Mathf.Cos(angle) * radius, 0.02f, Mathf.Sin(angle) * radius));
-            }
+            // Vòng dày nằm phẳng + đĩa mờ cùng màu (dùng chung với vòng chân trong gameplay).
+            DongChiMin.Shared.FootRing.Apply(indicatorObject, DongChiMin.Shared.LobbySlotColors.Get(slotIndex), 0.5f, 0.11f, 0.22f);
             indicatorObject.SetActive(true);
-
-            ring.startColor = DongChiMin.Shared.LobbySlotColors.Get(slotIndex);
-            ring.endColor = DongChiMin.Shared.LobbySlotColors.Get(slotIndex);
-        }
-
-        private static Material GetIndicatorMaterial()
-        {
-            if (_indicatorMaterial == null)
-            {
-                _indicatorMaterial = new Material(Shader.Find("Sprites/Default"))
-                {
-                    name = "Lobby Player Indicator (Runtime)"
-                };
-            }
-            return _indicatorMaterial;
         }
 
         private void UpdateNameplate(int slotIndex, PlayerLobbyState player)

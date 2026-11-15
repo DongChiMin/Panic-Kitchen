@@ -117,9 +117,10 @@ namespace PanicKitchen.Menu.Runtime
                 if (view.TXT_PlayerName != null) view.TXT_PlayerName.text = _currentProfile.FullName;
                 view.SetDescription(_currentProfile.Description);
 
-                if (view.TXT_MaxLv != null) view.TXT_MaxLv.text = $"Max Stage: {_currentProfile.MaxStage}";
-                if (view.TXT_TotalPlayed != null) view.TXT_TotalPlayed.text = $"Total Played: {_currentProfile.TotalPlayed}";
-                if (view.TXT_TotalStar != null) view.TXT_TotalStar.text = $"Stars: {_currentProfile.TotalStars}";
+                // Nhãn (MAX STAGE / PLAYED / STARS) nằm sẵn trên prefab, ở đây chỉ ghi số.
+                if (view.TXT_MaxLv != null) view.TXT_MaxLv.text = _currentProfile.MaxStage.ToString();
+                if (view.TXT_TotalPlayed != null) view.TXT_TotalPlayed.text = _currentProfile.TotalPlayed.ToString();
+                if (view.TXT_TotalStar != null) view.TXT_TotalStar.text = _currentProfile.TotalStars.ToString();
 
                 if (!string.IsNullOrEmpty(_currentProfile.AvatarUrl))
                 {

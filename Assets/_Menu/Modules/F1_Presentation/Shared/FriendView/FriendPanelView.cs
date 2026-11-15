@@ -26,6 +26,7 @@ namespace PanicKitchen.Menu.Presentation
         [SerializeField] private SpriteState inactiveTabState;
         [SerializeField] private float activeTabHeight = 84f;
         [SerializeField] private float inactiveTabHeight = 68f;
+        [SerializeField, Range(0f, 1f)] private float inactiveLabelAlpha = 0.7f;
 
         public Button FriendListButton => friendListButton;
         public Button AddFriendButton => addFriendButton;
@@ -82,6 +83,14 @@ namespace PanicKitchen.Menu.Presentation
                 image.color = Color.white;
             }
             button.spriteState = active ? activeTabState : inactiveTabState;
+            // Chữ/icon của tab chưa chọn nhạt đi theo nền vàng nhạt (bỏ qua Badge đỏ).
+            foreach (Transform child in button.transform)
+            {
+                if (child.name == "Badge" || !child.TryGetComponent(out Graphic graphic)) continue;
+                var c = graphic.color;
+                c.a = active ? 1f : inactiveLabelAlpha;
+                graphic.color = c;
+            }
             if (button.transform is RectTransform rect)
                 rect.sizeDelta = new Vector2(rect.sizeDelta.x, active ? activeTabHeight : inactiveTabHeight);
         }

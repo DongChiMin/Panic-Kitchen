@@ -45,7 +45,7 @@ namespace PanicKitchen.Menu.Presentation
                 txt_memberCount = transform.Find("Item/MemberCount")?.GetComponent<TMP_Text>();
 
             if (btn_avatar == null)
-                btn_avatar = transform.Find("Item/Avatar")?.GetComponent<Button>();
+                btn_avatar = transform.Find("Item/AvatarBorder/AvatarMask/Avatar")?.GetComponent<Button>();
 
             if (timeLifeBar == null)
             {

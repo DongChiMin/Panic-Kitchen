@@ -32,6 +32,7 @@ namespace PanicKitchen.Menu.Presentation
         [SerializeField] private GameObject[] tabContents;
         [SerializeField] private TabSkin activeTabSkin;
         [SerializeField] private TabSkin inactiveTabSkin;
+        [SerializeField, Range(0f, 1f)] private float inactiveLabelAlpha = 0.7f;
 
         [Header("UI Button")]
         [SerializeField] private Button backBtn;
@@ -62,6 +63,9 @@ namespace PanicKitchen.Menu.Presentation
                 var skin = i == index ? activeTabSkin : inactiveTabSkin;
                 if (button.targetGraphic is Image image && skin.sprite != null) image.sprite = skin.sprite;
                 button.spriteState = skin.state;
+                // Chữ của tab chưa chọn nhạt đi theo nền vàng nhạt.
+                foreach (var label in button.GetComponentsInChildren<TMPro.TMP_Text>(true))
+                    label.alpha = i == index ? 1f : inactiveLabelAlpha;
             }
         }
     }
