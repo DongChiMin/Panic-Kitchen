@@ -20,6 +20,71 @@ namespace PanicKitchen.Menu.Data
         public event Action OnRequestsChanged;
         public event Action<int> OnNewRequestCountChanged;
 
+        // ─── Bạn mới (lời mời mình gửi đã được chấp nhận) chưa xem ─────────
+        // Realtime: AddNewFriend từ sự kiện FriendRequestAccepted. Lúc offline: SyncNewFriendsAsync so danh sách bạn
+        // với tập "bạn đã biết" lưu PlayerPrefs. Xem tab Friend List => MarkFriendsViewed.
+        private readonly HashSet<string> _newFriendIds = new();
+        public bool HasNewFriends => _newFriendIds.Count > 0;
+        public bool IsNewFriend(string userId) => !string.IsNullOrEmpty(userId) && _newFriendIds.Contains(userId);
+        public event Action OnNewFriendsChanged;
+
+        public void AddNewFriend(string userId)
+        {
+            if (string.IsNullOrEmpty(userId)) return;
+            _sentTo.Remove(userId);
+            if (_newFriendIds.Add(userId)) OnNewFriendsChanged?.Invoke();
+        }
+
+        public async Task SyncNewFriendsAsync()
+        {
+            var friends = await FriendClient.GetFriendsAsync();
+            if (friends == null) return;
+            string key = GetKnownFriendsKey();
+            bool firstTime = !PlayerPrefs.HasKey(key);
+            var known = LoadKnownFriends();
+            bool changed = false;
+            foreach (var friend in friends)
+            {
+                if (friend == null || string.IsNullOrEmpty(friend.UserId)) continue;
+                if (firstTime) known.Add(friend.UserId);
+                else if (!known.Contains(friend.UserId) && _newFriendIds.Add(friend.UserId)) changed = true;
+            }
+            if (firstTime) SaveKnownFriends(known);
+            if (changed) OnNewFriendsChanged?.Invoke();
+        }
+
+        public void MarkFriendsViewed()
+        {
+            if (_newFriendIds.Count == 0) return;
+            var known = LoadKnownFriends();
+            known.UnionWith(_newFriendIds);
+            SaveKnownFriends(known);
+            _newFriendIds.Clear();
+            OnNewFriendsChanged?.Invoke();
+        }
+
+        private static string GetKnownFriendsKey() => $"FR_KnownFriends_{UserSession.UserId ?? "default"}";
+
+        private static HashSet<string> LoadKnownFriends()
+        {
+            string raw = PlayerPrefs.GetString(GetKnownFriendsKey(), string.Empty);
+            return new HashSet<string>(raw.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries));
+        }
+
+        private static void SaveKnownFriends(HashSet<string> known)
+        {
+            PlayerPrefs.SetString(GetKnownFriendsKey(), string.Join(",", known));
+            PlayerPrefs.Save();
+        }
+
+        // Mình tự chấp nhận lời mời của người khác: không tính là "bạn mới" ở lần đồng bộ sau.
+        private static void RememberKnownFriend(string userId)
+        {
+            if (string.IsNullOrEmpty(userId)) return;
+            var known = LoadKnownFriends();
+            if (known.Add(userId)) SaveKnownFriends(known);
+        }
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStaticState() => _isApplicationQuitting = false;
 
@@ -94,7 +159,11 @@ namespace PanicKitchen.Menu.Data
         public async Task<bool> AcceptAsync(string requestId)
         {
             bool success = await FriendClient.AcceptFriendRequestAsync(requestId);
-            if (success) UpdateRequestStatus(requestId, "Accepted");
+            if (success)
+            {
+                RememberKnownFriend(_requests.Find(item => item.RequestId == requestId)?.UserId);
+                UpdateRequestStatus(requestId, "Accepted");
+            }
             return success;
         }
 
@@ -143,7 +212,10 @@ namespace PanicKitchen.Menu.Data
             _resolvedThisView.Clear();
             _requests.Clear();
             _newRequestCount = 0;
+            bool hadNewFriends = _newFriendIds.Count > 0;
+            _newFriendIds.Clear();
             NotifyChanged();
+            if (hadNewFriends) OnNewFriendsChanged?.Invoke();
         }
 
         private void UpdateRequestStatus(string requestId, string status)

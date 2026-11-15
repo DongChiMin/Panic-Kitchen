@@ -32,6 +32,7 @@ namespace PanicKitchen.Menu.Data
             DontDestroyOnLoad(gameObject);
             _hubClient = new PresenceHubClient();
             _hubClient.OnReceiveFriendRequest += HandleFriendRequest;
+            _hubClient.OnFriendRequestAccepted += HandleFriendRequestAccepted;
             _hubClient.OnReceiveLobbyInvite += HandleLobbyInvite;
             _hubClient.OnReceiveJoinRequest += HandleJoinRequest;
             _hubClient.OnJoinRequestResolved += dto => OnJoinRequestResolved?.Invoke(dto);
@@ -141,6 +142,15 @@ namespace PanicKitchen.Menu.Data
             if (string.IsNullOrEmpty(UserSession.AccessToken)) return;
             OnFriendRequestReceived?.Invoke(request);
             FriendRequestData.Instance?.AddRealtime(request);
+        }
+
+        // Người mình đã gửi lời mời vừa đồng ý: báo toast + đánh dấu bạn mới (chấm đỏ nút Friend / tab Friend List).
+        private void HandleFriendRequestAccepted(PlayerSearchResultDto friend)
+        {
+            if (string.IsNullOrEmpty(UserSession.AccessToken) || friend == null || string.IsNullOrEmpty(friend.UserId)) return;
+            FriendRequestData.Instance?.AddNewFriend(friend.UserId);
+            string name = string.IsNullOrEmpty(friend.FullName) ? "A player" : friend.FullName;
+            DongChiMin.Shared.ToastData.Success($"{name} accepted your friend request!");
         }
 
         private void HandleLobbyInvite(LobbyInviteDto invite)

@@ -27,6 +27,8 @@ namespace PanicKitchen.Menu.Runtime
             panelEvent?.Register(OnPanelCommand);
             FriendRequestData.Instance.OnNewRequestCountChanged += OnRequestCountChanged;
             FriendRequestData.Instance.OnRequestsChanged += UpdateRequestBadges;
+            FriendRequestData.Instance.OnNewFriendsChanged += UpdateNewFriendBadge;
+            UpdateNewFriendBadge();
             UpdateRequestBadges();
             view.FriendListButton?.onClick.AddListener(OpenFriendList);
             view.AddFriendButton?.onClick.AddListener(OpenAddFriend);
@@ -41,6 +43,7 @@ namespace PanicKitchen.Menu.Runtime
             {
                 FriendRequestData.Instance.OnNewRequestCountChanged -= OnRequestCountChanged;
                 FriendRequestData.Instance.OnRequestsChanged -= UpdateRequestBadges;
+                FriendRequestData.Instance.OnNewFriendsChanged -= UpdateNewFriendBadge;
             }
             view.FriendListButton?.onClick.RemoveListener(OpenFriendList);
             view.AddFriendButton?.onClick.RemoveListener(OpenAddFriend);
@@ -52,6 +55,12 @@ namespace PanicKitchen.Menu.Runtime
         private void OpenAddFriend() => controller.ChangeTab(FriendWidgetMode.AddFriend);
         private void OpenRequest() => controller.ChangeTab(FriendWidgetMode.Request);
         private void OnRequestCountChanged(int _) => UpdateRequestBadges();
+
+        private void UpdateNewFriendBadge()
+        {
+            var data = FriendRequestData.Instance;
+            if (view != null) view.SetNewFriendBadge(data != null && data.HasNewFriends);
+        }
 
         private void UpdateRequestBadges()
         {
@@ -91,6 +100,8 @@ namespace PanicKitchen.Menu.Runtime
                 closeCallbacks += command.onComplete;
                 if (closing) return;
                 closing = true;
+                // Panel mở ở tab Friend List nên đã thấy bạn mới: đóng panel thì tắt chấm đỏ.
+                FriendRequestData.Instance?.MarkFriendsViewed();
                 view.Hide(() =>
                 {
                     isOpen = false;

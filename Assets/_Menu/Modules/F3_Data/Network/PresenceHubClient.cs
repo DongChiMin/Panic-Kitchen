@@ -21,6 +21,7 @@ namespace PanicKitchen.Menu.Data
         public bool IsConnected => _connection.State == HubConnectionState.Connected;
 
         public event Action<FriendRequestDto> OnReceiveFriendRequest;
+        public event Action<PlayerSearchResultDto> OnFriendRequestAccepted;
         public event Action<LobbyInviteDto> OnReceiveLobbyInvite;
         public event Action<IReadOnlyList<LobbyInviteDto>> OnPendingLobbyInvitesLoaded;
         public event Action<LobbyInviteDto> OnReceiveJoinRequest;
@@ -47,6 +48,7 @@ namespace PanicKitchen.Menu.Data
                 .Build();
 
             _connection.On<FriendRequestDto>("ReceiveFriendRequest", dto => Dispatch(() => OnReceiveFriendRequest?.Invoke(dto)));
+            _connection.On<PlayerSearchResultDto>("FriendRequestAccepted", dto => Dispatch(() => OnFriendRequestAccepted?.Invoke(dto)));
             _connection.On<LobbyInviteDto>("ReceiveLobbyInvite", dto => Dispatch(() => OnReceiveLobbyInvite?.Invoke(dto)));
             _connection.On<LobbyInviteDto>("ReceiveJoinRequest", dto => Dispatch(() => OnReceiveJoinRequest?.Invoke(dto)));
             _connection.On<JoinRequestResultDto>("JoinRequestResolved", dto => Dispatch(() => OnJoinRequestResolved?.Invoke(dto)));

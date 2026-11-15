@@ -39,7 +39,7 @@
 | `AuthClient` | Login/Register/GoogleLogin/RefreshToken |
 | `GoogleOAuthPC` | OAuth Google PC: mở browser, HttpListener localhost:5200, đổi code → Firebase id_token |
 | `AccountClient`, `ProfileClient` | REST account/profile (avatar multipart, change password...) |
-| `FriendClient` (+`FriendRequestData`) | REST friend + cache lời mời realtime, badge đếm mới |
+| `FriendClient` (+`FriendRequestData`) | REST friend + cache lời mời realtime, badge đếm mới; "bạn mới" (`AddNewFriend` từ `FriendRequestAccepted` → toast ở `MenuRealtimeData`; `SyncNewFriendsAsync` so với tập `FR_KnownFriends_{userId}` trong PlayerPrefs để bắt lúc offline; `MarkFriendsViewed` khi đóng panel Friend) — chấm đỏ nút Friend menu + `Badge` trên tab Friend List (`FriendPanelView.friendListBadge`) |
 | `LeaderboardClient` + `TopPlayerDTO` | GET /api/leaderboard/{count} |
 | `LobbyApiClient` | REST /api/lobbies: Create/Join/Leave/Close/Heartbeat/SetMap/Kick/EndGame (EndGame = mở lại lobby Playing→Pending sau ván) |
 | `LobbyData`, `LobbyInviteData` | Singleton state lobby local; invite cache sống 10s |

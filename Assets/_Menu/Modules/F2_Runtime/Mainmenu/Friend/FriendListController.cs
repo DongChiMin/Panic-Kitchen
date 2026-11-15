@@ -25,6 +25,7 @@ namespace PanicKitchen.Menu.Runtime
             realtime = MenuRealtimeData.Instance;
             if (realtime != null) realtime.OnPresenceChanged += OnPresenceChanged;
             FriendRequestData.Instance.OnRequestsChanged += OnRequestsChanged;
+            FriendRequestData.Instance.OnNewFriendsChanged += OnRequestsChanged; // có bạn mới => tải lại danh sách
         }
 
         protected override void OnDisable()
@@ -33,6 +34,7 @@ namespace PanicKitchen.Menu.Runtime
             realtime = null;
             if (FriendRequestData.Instance != null)
                 FriendRequestData.Instance.OnRequestsChanged -= OnRequestsChanged;
+                FriendRequestData.Instance.OnNewFriendsChanged -= OnRequestsChanged;
             base.OnDisable();
         }
 

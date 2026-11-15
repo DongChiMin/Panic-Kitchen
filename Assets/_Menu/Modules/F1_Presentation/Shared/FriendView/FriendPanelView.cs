@@ -11,6 +11,8 @@ namespace PanicKitchen.Menu.Presentation
         [SerializeField] private GameObject background;
         [SerializeField] private GameObject requestBadge;
         [SerializeField] private GameObject requestPendingBadge;
+        [Tooltip("Chấm đỏ trên tab Friend List: có người vừa đồng ý kết bạn.")]
+        [SerializeField] private GameObject friendListBadge;
         [SerializeField] private Button friendListButton;
         [SerializeField] private Button addFriendButton;
         [SerializeField] private Button requestButton;
@@ -47,6 +49,11 @@ namespace PanicKitchen.Menu.Presentation
             if (requestBadge != null) requestBadge.SetActive(hasNewRequests);
             hasPendingRequests = hasPending;
             UpdatePendingBadge();
+        }
+
+        public void SetNewFriendBadge(bool visible)
+        {
+            if (friendListBadge != null) friendListBadge.SetActive(visible);
         }
 
         private void UpdatePendingBadge()

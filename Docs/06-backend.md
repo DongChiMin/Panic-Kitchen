@@ -21,7 +21,7 @@
 |---|---|
 | `AuthController` | Login/register (Google OAuth + Firebase verify), token |
 | `AccountController` | Đổi mật khẩu, xoá tài khoản |
-| `FriendController` | Friend request/list, realtime qua SignalR |
+| `FriendController` | Friend request/list, realtime qua SignalR: `ReceiveFriendRequest` (tới người nhận), `FriendRequestAccepted` (tới người đã gửi, khi Accept hoặc tự chấp nhận do hai bên cùng gửi) |
 | `LobbyController` | Tạo/tham gia lobby, mời bạn (SignalR); `POST {code}/end-game` mở lại lobby (`Playing`→`Pending`) khi Return to Room |
 | `LeaderboardController` | BXH top player |
 | `ProfileController` | Hồ sơ, avatar (Cloudinary) |

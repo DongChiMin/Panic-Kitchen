@@ -38,8 +38,10 @@ namespace PanicKitchen.Menu.Runtime
 
             PopulateProfileData();
             FriendRequestData.Instance.OnNewRequestCountChanged += HandleNewRequestCountChanged;
+            FriendRequestData.Instance.OnNewFriendsChanged += RefreshFriendBadge;
             HandleNewRequestCountChanged(FriendRequestData.Instance.NewRequestCount);
             _ = FriendRequestData.Instance.RefreshAsync();
+            _ = FriendRequestData.Instance.SyncNewFriendsAsync(); // bạn mới được chấp nhận lúc mình offline
         }
 
         private async void PopulateProfileData()
@@ -83,6 +85,7 @@ namespace PanicKitchen.Menu.Runtime
         {
             if (FriendRequestData.Instance != null)
                 FriendRequestData.Instance.OnNewRequestCountChanged -= HandleNewRequestCountChanged;
+                FriendRequestData.Instance.OnNewFriendsChanged -= RefreshFriendBadge;
             if (view != null)
             {
                 if (view.BTN_CreateLobby != null) view.BTN_CreateLobby.onClick.RemoveListener(OnCreateLobbyClicked);
@@ -121,7 +124,14 @@ namespace PanicKitchen.Menu.Runtime
 
         private void HandleNewRequestCountChanged(int count)
         {
-            if (view != null) view.SetFriendRequestBadge(count > 0);
+            RefreshFriendBadge();
+        }
+
+        // Chấm đỏ nút Friend: có lời mời kết bạn mới hoặc có người vừa đồng ý kết bạn.
+        private void RefreshFriendBadge()
+        {
+            var data = FriendRequestData.Instance;
+            if (view != null) view.SetFriendRequestBadge(data != null && (data.NewRequestCount > 0 || data.HasNewFriends));
         }
 
         private void OnAccountClicked()

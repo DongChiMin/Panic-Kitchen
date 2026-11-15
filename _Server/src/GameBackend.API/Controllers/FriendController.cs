@@ -282,6 +282,8 @@ public class FriendController : ControllerBase
             }
 
             await _context.SaveChangesAsync();
+            // Người kia đã gửi lời mời trước: lời mời của họ vừa được chấp nhận.
+            await NotifyFriendRequestAcceptedAsync(dto.TargetUserId, userId.Value);
             return Ok(new { Message = "The other user has sent you a friend request. It has been automatically accepted and added to your friends list." });
         }
 
@@ -352,7 +354,26 @@ public class FriendController : ControllerBase
         }
 
         await _context.SaveChangesAsync();
+        await NotifyFriendRequestAcceptedAsync(request.SenderId, userId.Value);
         return Ok(new { Message = "Friend request accepted." });
+    }
+
+    /// <summary>Báo realtime cho người đã gửi lời mời (notifyUserId) rằng accepterId đã đồng ý kết bạn.</summary>
+    private async Task NotifyFriendRequestAcceptedAsync(Guid notifyUserId, Guid accepterId)
+    {
+        if (_hubContext == null) return;
+        var accepter = await _context.Users.FindAsync(accepterId);
+        if (accepter == null) return;
+        var presence = await _tracker.GetPresence(accepter.Id.ToString());
+        var status = presence?.Status ?? UserStatus.Offline;
+        await _hubContext.Clients.User(notifyUserId.ToString()).SendAsync("FriendRequestAccepted", new
+        {
+            UserId = accepter.Id,
+            FullName = accepter.FullName ?? accepter.Email.Split('@')[0],
+            AvatarUrl = accepter.AvatarUrl ?? string.Empty,
+            Status = status == UserStatus.InLobby ? "InLobby" : status.ToString(),
+            Relationship = "Friend"
+        });
     }
 
     [HttpPost("request/{requestId}/reject")]
