@@ -21,6 +21,8 @@ namespace PanicKitchen.Menu.Runtime
         [Tooltip("Chỉ thỉnh thoảng chặt (đứng sau thớt ở đảo bếp); tắt thì chọn ngẫu nhiên chặt/rửa/ném.")]
         [SerializeField] private bool chopOnly = true;
         [SerializeField] private float returnWalkSpeed = 6f;
+        [Tooltip("Chef hiện khi một trong các object này đang bật (nội dung menu chính, panel Join...). Trống thì hiện theo chính object chứa script.")]
+        [SerializeField] private GameObject[] showWhileActive;
 
         [Header("Chặt trúng thớt")]
         [Tooltip("Thớt: đồ vật trên bàn (ChopReactiveProp) nảy theo khoảng cách tới điểm này.")]
@@ -45,8 +47,29 @@ namespace PanicKitchen.Menu.Runtime
 
         private Transform Root => spot != null ? spot : transform;
 
+        private bool _shown;
+
+        private bool ShouldShow()
+        {
+            if (showWhileActive == null || showWhileActive.Length == 0) return true;
+            foreach (var go in showWhileActive)
+                if (go != null && go.activeInHierarchy) return true;
+            return false;
+        }
+
         private void OnEnable()
         {
+            if (ShouldShow()) ShowChef();
+        }
+
+        private void OnDisable()
+        {
+            if (_shown) HideChef();
+        }
+
+        private void ShowChef()
+        {
+            _shown = true;
             if (spot != null) spot.gameObject.SetActive(true);
             _shownIndex = -1;
             RefreshModel();
@@ -70,8 +93,22 @@ namespace PanicKitchen.Menu.Runtime
             }
         }
 
-        private void OnDisable()
+        private static Vector3? _lastHiddenPosition;
+
+        /// <summary>Chỗ chef ở menu đứng lúc vừa ẩn (vd. đang đi về bàn dở) — chef trong lobby bắt đầu đi từ đây để không nhảy vị trí.</summary>
+        public static bool TryGetLastHiddenPosition(out Vector3 position)
         {
+            position = _lastHiddenPosition ?? Vector3.zero;
+            return _lastHiddenPosition.HasValue;
+        }
+
+        private void HideChef()
+        {
+            _shown = false;
+            if (_model != null && _model.activeInHierarchy) _lastHiddenPosition = _model.transform.position;
+            var hidingWalker = _model != null ? _model.GetComponent<LobbyChefWalker>() : null;
+            if (hidingWalker != null) hidingWalker.Stop(); // lần hiện sau đứng lại ở bàn
+            if (_actionRoutine != null) StopCoroutine(_actionRoutine);
             _actionRoutine = null;
             if (_model != null) _model.transform.localPosition = Vector3.zero;
             if (spot != null) spot.gameObject.SetActive(false);
@@ -79,6 +116,10 @@ namespace PanicKitchen.Menu.Runtime
 
         private void Update()
         {
+            // Script nằm ngoài các panel: tự hiện/ẩn chef theo panel đang mở (menu chính, Join...).
+            bool show = ShouldShow();
+            if (show != _shown) { if (show) ShowChef(); else HideChef(); }
+            if (!_shown) return;
             // Đăng nhập/đổi nhân vật trong lúc menu đang mở thì đổi model theo.
             if (DongChiMin.Shared.CharacterSessionData.LocalCharacterIndex != _shownIndex) RefreshModel();
             if (_model == null) return;

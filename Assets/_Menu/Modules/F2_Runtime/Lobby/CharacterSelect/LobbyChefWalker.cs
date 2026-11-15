@@ -20,6 +20,9 @@ namespace PanicKitchen.Menu.Runtime
         private Vector3 _current;
 
         public bool IsWalking => enabled && _path.Count > 0;
+        /// <summary>Vị trí (x/z) đang đi tới đâu — dùng để model thay thế đi tiếp từ đây.</summary>
+        public Vector3 CurrentPosition => _current;
+        public Quaternion FinalRotation => _finalRotation;
 
         /// <summary>Đi từ <paramref name="from"/> qua <paramref name="via"/> (có thể null) tới chỗ đứng (cha = spawn point).</summary>
         public void Walk(Vector3 from, Vector3? via, float speed, Quaternion finalRotation)
