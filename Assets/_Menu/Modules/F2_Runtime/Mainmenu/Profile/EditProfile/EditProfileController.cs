@@ -16,6 +16,7 @@ namespace PanicKitchen.Menu.Runtime
 
         private byte[] _pendingAvatarBytes;
         private string _pendingAvatarFileName;
+        private Sprite _pendingAvatarSprite;
 
         private void OnEnable()
         {
@@ -56,7 +57,8 @@ namespace PanicKitchen.Menu.Runtime
                 }
                 _pendingAvatarBytes = bytes;
                 _pendingAvatarFileName = System.IO.Path.GetFileName(path);
-                view.SetAvatar(Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), new Vector2(0.5f, 0.5f)));
+                _pendingAvatarSprite = Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), new Vector2(0.5f, 0.5f));
+                view.SetAvatar(_pendingAvatarSprite);
             }, new[] { "image/*" });
         }
 
@@ -103,7 +105,13 @@ namespace PanicKitchen.Menu.Runtime
                 (url, avatarError) = await ProfileClient.UpdateAvatarAsync(_pendingAvatarBytes, _pendingAvatarFileName);
                 if (this == null) return;
                 avatarSaved = !string.IsNullOrEmpty(url);
-                if (avatarSaved) UserSession.UpdateAvatarUrl(url);
+                if (avatarSaved)
+                {
+                    // Ảnh vừa chọn chính là ảnh của URL mới: đưa vào cache để Profile/menu hiện ngay, không nháy ảnh mặc định.
+                    AvatarCache.Put(url, _pendingAvatarSprite);
+                    AvatarCache.RememberUser(UserSession.UserId, url);
+                    UserSession.UpdateAvatarUrl(url);
+                }
             }
 
             _pendingAvatarBytes = null;

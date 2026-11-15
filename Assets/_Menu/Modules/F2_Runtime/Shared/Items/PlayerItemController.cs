@@ -51,10 +51,13 @@ namespace PanicKitchen.Menu.Runtime
             if (view.Btn_Invite != null) view.Btn_Invite.onClick.AddListener(HandleInviteClick);
             if (view.Btn_AddFriend != null) view.Btn_AddFriend.onClick.AddListener(HandleAddFriendClick);
             if (view.Btn_CancelRequest != null) view.Btn_CancelRequest.onClick.AddListener(HandleCancelRequestClick);
+            // Có người vào/rời lobby: cập nhật nút Invite (ẩn với người đã ở cùng phòng).
+            if (LobbyNetworkManager.Instance != null) LobbyNetworkManager.Instance.OnPlayerListChanged += HandleLobbyPlayersChanged;
+            if (view.Data != null) view.RefreshContext();
             if (view.Data != null)
             {
                 _avatarLoader ??= new ItemAvatarLoader(view.Btn_Avatar != null ? view.Btn_Avatar.image : null);
-                _avatarLoader.Load(view.Data.AvatarUrl);
+                _avatarLoader.Load(view.Data.AvatarUrl, view.Data.UserId);
             }
         }
 
@@ -68,6 +71,7 @@ namespace PanicKitchen.Menu.Runtime
             }
 
             _avatarLoader?.Cancel();
+            if (LobbyNetworkManager.Instance != null) LobbyNetworkManager.Instance.OnPlayerListChanged -= HandleLobbyPlayersChanged;
             if (view == null) return;
 
             if (view.Btn_Avatar != null) view.Btn_Avatar.onClick.RemoveListener(HandleAvatarClick);
@@ -77,6 +81,11 @@ namespace PanicKitchen.Menu.Runtime
             if (view.Btn_CancelRequest != null) view.Btn_CancelRequest.onClick.RemoveListener(HandleCancelRequestClick);
         }
 
+        private void HandleLobbyPlayersChanged(System.Collections.Generic.List<PlayerLobbyState> players)
+        {
+            if (view != null && view.Data != null) view.RefreshContext();
+        }
+
         public void Setup(PlayerSearchResultDto data, PlayerItemMode mode)
         {
             if (view == null) view = GetComponent<PlayerItemView>();
@@ -84,7 +93,7 @@ namespace PanicKitchen.Menu.Runtime
             if (view?.Btn_Avatar != null)
             {
                 _avatarLoader ??= new ItemAvatarLoader(view.Btn_Avatar.image);
-                _avatarLoader.Load(data?.AvatarUrl);
+                _avatarLoader.Load(data?.AvatarUrl, data?.UserId);
             }
         }
 

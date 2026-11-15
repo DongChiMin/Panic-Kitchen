@@ -117,14 +117,17 @@ namespace PanicKitchen.Menu.Presentation
                         bool inLobby = !string.IsNullOrEmpty(LobbyData.Instance.LobbyCode);
                         bool available = Data != null &&
                                          (Data.ParsedStatus == OnlineStatus.Online || Data.ParsedStatus == OnlineStatus.InLobby);
+                        // Trạng thái phòng từ server có thể trễ: kiểm tra thêm danh sách người chơi thật của lobby.
                         bool alreadyHere = Data != null &&
-                                           string.Equals(Data.CurrentRoomId, LobbyData.Instance.LobbyCode,
-                                               System.StringComparison.OrdinalIgnoreCase);
+                                           (string.Equals(Data.CurrentRoomId, LobbyData.Instance.LobbyCode,
+                                                System.StringComparison.OrdinalIgnoreCase) ||
+                                            PanicKitchen.Menu.Core.LobbyNetworkManager.IsMember(Data.UserId));
                         btn_Invite.gameObject.SetActive(inLobby && available && !alreadyHere);
                     }
                     break;
                 case PlayerItemMode.Invite:
-                    if (btn_Invite != null) btn_Invite.gameObject.SetActive(true);
+                    if (btn_Invite != null)
+                        btn_Invite.gameObject.SetActive(Data == null || !PanicKitchen.Menu.Core.LobbyNetworkManager.IsMember(Data.UserId));
                     break;
             }
         }

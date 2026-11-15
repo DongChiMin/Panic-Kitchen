@@ -123,8 +123,7 @@ namespace PanicKitchen.Menu.Presentation
         public void SetAvatar(Sprite avatar)
         {
             if (avatarImage == null) return;
-            if (runtimeAvatar != null && runtimeAvatar != avatar)
-                Destroy(runtimeAvatar);
+            // Sprite avatar thuộc AvatarCache (dùng chung nhiều panel) => không Destroy ở đây.
             runtimeAvatar = avatar;
             avatarImage.sprite = avatar != null ? avatar : defaultAvatar;
             avatarImage.enabled = true;

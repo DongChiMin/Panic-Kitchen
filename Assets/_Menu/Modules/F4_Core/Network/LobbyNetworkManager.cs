@@ -94,6 +94,16 @@ namespace PanicKitchen.Menu.Core
         private TaskCompletionSource<bool> _snapshotAcknowledged;
 
         public IReadOnlyList<PlayerLobbyState> LobbyPlayers => _lobbyPlayers;
+
+        /// <summary>Người chơi (theo UserId backend) đang có mặt trong lobby hiện tại — dùng để ẩn nút mời người đã ở cùng phòng.</summary>
+        public static bool IsMember(string userId)
+        {
+            var players = Instance != null ? Instance._lobbyPlayers : null;
+            if (string.IsNullOrEmpty(userId) || players == null) return false;
+            foreach (var p in players)
+                if (p != null && string.Equals(p.UserId, userId, StringComparison.OrdinalIgnoreCase)) return true;
+            return false;
+        }
         public bool IsHost => NetworkManager.Singleton != null && NetworkManager.Singleton.IsHost;
         public bool IsPreparingGame => _isStarting;
 

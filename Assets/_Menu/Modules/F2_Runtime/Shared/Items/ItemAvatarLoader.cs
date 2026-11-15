@@ -5,12 +5,11 @@ using UnityEngine.UI;
 namespace PanicKitchen.Menu.Runtime
 {
     // One loader belongs to one item. A later Bind or disable invalidates earlier downloads.
+    // Sprite lấy từ AvatarCache: đã tải rồi thì gán ngay (không nháy ảnh mặc định), và không Destroy (cache giữ).
     internal sealed class ItemAvatarLoader
     {
         private readonly Image _image;
         private readonly Sprite _defaultSprite;
-        private Sprite _loadedSprite;
-        private Texture2D _loadedTexture;
         private int _version;
 
         public ItemAvatarLoader(Image image)
@@ -20,37 +19,28 @@ namespace PanicKitchen.Menu.Runtime
             if (image != null && _defaultSprite != null) { image.sprite = _defaultSprite; image.color = Color.white; image.type = Image.Type.Simple; image.preserveAspect = false; }
         }
 
-        public void Load(string url)
+        public void Load(string url, string userId = null)
         {
-            Cancel();
-            if (_image == null || string.IsNullOrEmpty(url)) return;
+            _version++;
+            if (_image == null) return;
+            AvatarCache.RememberUser(userId, url);
+            if (string.IsNullOrEmpty(url)) { _image.sprite = _defaultSprite; return; }
+            if (AvatarCache.TryGet(url, out Sprite cached)) { _image.sprite = cached; return; }
+            _image.sprite = _defaultSprite;
             LoadAsync(url, _version);
         }
 
         public void Cancel()
         {
+            // Chỉ huỷ lượt tải đang chờ; giữ ảnh đang hiện để lúc panel đóng/mở lại không nháy ảnh mặc định.
             _version++;
-            if (_image != null) _image.sprite = _defaultSprite;
-            if (_loadedSprite != null) Object.Destroy(_loadedSprite);
-            if (_loadedTexture != null) Object.Destroy(_loadedTexture);
-            _loadedSprite = null;
-            _loadedTexture = null;
         }
 
         private async void LoadAsync(string url, int version)
         {
-            Texture2D texture = await ProfileClient.DownloadAvatarAsync(url);
-            if (texture == null) return;
-            if (version != _version || _image == null)
-            {
-                Object.Destroy(texture);
-                return;
-            }
-
-            _loadedTexture = texture;
-            _loadedSprite = Sprite.Create(texture,
-                new Rect(0, 0, texture.width, texture.height), new Vector2(0.5f, 0.5f));
-            _image.sprite = _loadedSprite;
+            Sprite sprite = await AvatarCache.GetAsync(url);
+            if (sprite == null || version != _version || _image == null) return;
+            _image.sprite = sprite;
         }
     }
 }

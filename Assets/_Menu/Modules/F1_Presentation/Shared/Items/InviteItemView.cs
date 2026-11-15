@@ -97,9 +97,14 @@ namespace PanicKitchen.Menu.Presentation
                 txt_memberCount.color = full ? new Color(0.80f, 0.22f, 0.18f) : new Color(0.36f, 0.22f, 0.11f);
             }
             // Phòng đầy thì không thể nhận lời mời: ẩn Accept (nút Decline tự dồn sang phải).
+            // Đã ở sẵn trong phòng đó (lời mời vào chính phòng mình), hoặc người xin vào đã có mặt trong phòng: không cần Accept.
+            bool alreadyTogether = data.IsJoinRequest
+                ? PanicKitchen.Menu.Core.LobbyNetworkManager.IsMember(data.SenderId)
+                : !string.IsNullOrEmpty(data.LobbyCode) &&
+                  string.Equals(data.LobbyCode, PanicKitchen.Menu.Data.LobbyData.Instance.LobbyCode, System.StringComparison.OrdinalIgnoreCase);
             if (btn_accept != null)
             {
-                btn_accept.gameObject.SetActive(!full);
+                btn_accept.gameObject.SetActive(!full && !alreadyTogether);
                 btn_accept.interactable = true;
             }
 

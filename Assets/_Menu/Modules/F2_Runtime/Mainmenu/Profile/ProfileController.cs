@@ -34,6 +34,8 @@ namespace PanicKitchen.Menu.Runtime
                 if (view.BTN_Invite != null)
                     view.BTN_Invite.onClick.AddListener(OnInviteClicked);
             }
+            // Người đang xem vào/rời lobby khi panel đang mở => cập nhật nút Invite.
+            if (LobbyNetworkManager.Instance != null) LobbyNetworkManager.Instance.OnPlayerListChanged += HandleLobbyPlayersChanged;
             LoadProfileAsync();
         }
 
@@ -46,12 +48,9 @@ namespace PanicKitchen.Menu.Runtime
                 if (view.BTN_Back != null) view.BTN_Back.onClick.RemoveListener(OnBackClicked);
                 if (view.BTN_Action != null) view.BTN_Action.onClick.RemoveListener(OnActionClicked);
                 if (view.BTN_Invite != null) view.BTN_Invite.onClick.RemoveListener(OnInviteClicked);
-
-                if (view.IMG_PlayerAvt != null)
-                {
-                    AvatarDefaults.Apply(view.IMG_PlayerAvt);
-                }
+                // Không đặt lại ảnh mặc định ở đây: panel đang chạy hiệu ứng đóng sẽ nháy placeholder.
             }
+            if (LobbyNetworkManager.Instance != null) LobbyNetworkManager.Instance.OnPlayerListChanged -= HandleLobbyPlayersChanged;
             targetUserId = null; // Reset when closed
         }
 
@@ -85,21 +84,47 @@ namespace PanicKitchen.Menu.Runtime
             view.OTHER_ModeButton.SetActive(!isOwnProfile);
             if (view.BTN_Account != null)
                 view.BTN_Account.gameObject.SetActive(!IsFromLobby);
-            if (view.BTN_Invite != null)
-                view.BTN_Invite.gameObject.SetActive(IsFromLobby && !isOwnProfile);
+            UpdateInviteButton(isOwnProfile);
+        }
+
+        // Invite chỉ hiện khi mở từ lobby, xem người khác, người đó chưa ở trong phòng và không offline/đang chơi.
+        private void UpdateInviteButton(bool isOwnProfile)
+        {
+            if (view == null || view.BTN_Invite == null) return;
+            bool show = IsFromLobby && !isOwnProfile && !LobbyNetworkManager.IsMember(targetUserId);
+            if (show && _currentProfile != null &&
+                System.Enum.TryParse(_currentProfile.Status, true, out OnlineStatus status))
+                show = status == OnlineStatus.Online || status == OnlineStatus.InLobby;
+            view.BTN_Invite.gameObject.SetActive(show);
+        }
+
+        private void HandleLobbyPlayersChanged(System.Collections.Generic.List<PlayerLobbyState> players)
+        {
+            UpdateInviteButton(string.IsNullOrEmpty(targetUserId) || targetUserId == UserSession.UserId);
         }
 
         public async void LoadProfileAsync()
         {
             bool isOwnProfile = string.IsNullOrEmpty(targetUserId) || targetUserId == UserSession.UserId;
+            _currentProfile = null; // tránh dùng trạng thái online của người xem trước đó
             SetModeUI(isOwnProfile);
 
+            // Đã từng thấy avatar người này (danh sách bạn, lobby, lần mở trước) => hiện ngay, khỏi nháy ảnh mặc định.
+            string avatarUserId = isOwnProfile ? UserSession.UserId : targetUserId;
+            if (isOwnProfile) AvatarCache.RememberUser(UserSession.UserId, UserSession.AvatarUrl);
             if (view != null && view.IMG_PlayerAvt != null)
             {
-                AvatarDefaults.Apply(view.IMG_PlayerAvt);
+                if (AvatarCache.TryGetForUser(avatarUserId, out Sprite knownAvatar))
+                {
+                    view.IMG_PlayerAvt.sprite = knownAvatar;
+                    view.IMG_PlayerAvt.enabled = true;
+                }
+                else AvatarDefaults.Apply(view.IMG_PlayerAvt);
             }
 
+            string requestedUserId = targetUserId;
             _currentProfile = await ProfileClient.GetProfileAsync(targetUserId);
+            if (this == null || requestedUserId != targetUserId) return; // đã đóng/chuyển sang người khác trong lúc tải
 
             if (_currentProfile == null)
             {
@@ -122,12 +147,14 @@ namespace PanicKitchen.Menu.Runtime
                 if (view.TXT_TotalPlayed != null) view.TXT_TotalPlayed.text = _currentProfile.TotalPlayed.ToString();
                 if (view.TXT_TotalStar != null) view.TXT_TotalStar.text = _currentProfile.TotalStars.ToString();
 
+                AvatarCache.RememberUser(avatarUserId, _currentProfile.AvatarUrl);
                 if (!string.IsNullOrEmpty(_currentProfile.AvatarUrl))
                 {
-                    Texture2D tex = await ProfileClient.DownloadAvatarAsync(_currentProfile.AvatarUrl);
-                    if (tex != null && view.IMG_PlayerAvt != null)
+                    Sprite avatar = await AvatarCache.GetAsync(_currentProfile.AvatarUrl);
+                    if (this == null || requestedUserId != targetUserId) return;
+                    if (avatar != null && view.IMG_PlayerAvt != null)
                     {
-                        view.IMG_PlayerAvt.sprite = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f));
+                        view.IMG_PlayerAvt.sprite = avatar;
                         view.IMG_PlayerAvt.enabled = true;
                     }
                     else if (view.IMG_PlayerAvt != null)
@@ -145,6 +172,7 @@ namespace PanicKitchen.Menu.Runtime
                 {
                     view.SetOthers(IsFriend(), IsRequestSent());
                 }
+                UpdateInviteButton(isOwnProfile); // đã biết trạng thái online của người này
             }
         }
 

@@ -50,15 +50,17 @@ namespace PanicKitchen.Menu.Runtime
         private void LoadAvatar(string avatarUrl)
         {
             int request = ++avatarRequest;
+            if (view != null) AvatarCache.RememberUser(view.UserId, avatarUrl);
+            // Đã tải trước đó (danh sách lobby cập nhật liên tục, panel mở lại): gán ngay, không tải lại.
+            if (AvatarCache.TryGet(avatarUrl, out Sprite cached)) { view?.SetAvatar(cached); return; }
             _ = LoadAvatarAsync(avatarUrl, request);
         }
 
         private async Task LoadAvatarAsync(string avatarUrl, int request)
         {
-            Texture2D texture = await ProfileClient.DownloadAvatarAsync(avatarUrl);
-            if (texture == null || request != avatarRequest || this == null) return;
-
-            view?.SetAvatar(Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), new Vector2(0.5f, 0.5f)));
+            Sprite sprite = await AvatarCache.GetAsync(avatarUrl);
+            if (sprite == null || request != avatarRequest || this == null) return;
+            view?.SetAvatar(sprite);
         }
 
         // Host bấm người khác => menu Info/Kick; còn lại mở thẳng profile.

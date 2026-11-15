@@ -60,7 +60,7 @@
 
 **Notification**: `ServerNotificationController` (**tự tạo canvas overlay persistent** từ Resources qua `RuntimeInitializeOnLoadMethod`, xử lý kick/host-disconnect → về MainMenu) · `InviteController`.
 
-**Items**: `PlayerItemController` (Info/JoinLobby/AddFriend/UnFriend/Invite, cooldown 15s) · `InviteItemController` (accept/reject + progress bar) · `RequestItemController` · `TopItemController`.
+**Items**: `PlayerItemController` (Info/JoinLobby/AddFriend/UnFriend/Invite, cooldown 15s) · `InviteItemController` (accept/reject + progress bar) · `RequestItemController` · `TopItemController`. Nút mời ẩn với người đã ở cùng lobby: `LobbyNetworkManager.IsMember(userId)` (danh sách lobby thật, không chỉ `CurrentRoomId` từ server) — áp dụng cho `PlayerItemView` (Friend/Invite mode, refresh khi `OnPlayerListChanged`), `ProfileController.UpdateInviteButton` (thêm điều kiện Online/InLobby), `InviteItemView` (ẩn Accept khi lời mời vào chính phòng mình / người xin vào đã ở trong phòng).
 
 ## 5. F1_Presentation — View (namespace `PanicKitchen.Menu.Presentation`)
 

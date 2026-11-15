@@ -56,10 +56,14 @@ namespace PanicKitchen.Menu.Runtime
             {
                 if (!string.IsNullOrEmpty(UserSession.AvatarUrl))
                 {
-                    Texture2D tex = await ProfileClient.DownloadAvatarAsync(UserSession.AvatarUrl);
-                    if (tex != null && view.IMG_Avatar != null)
+                    AvatarCache.RememberUser(UserSession.UserId, UserSession.AvatarUrl);
+                    // Đã có trong cache thì gán ngay (mở lại menu không nháy ảnh mặc định).
+                    Sprite avatar = AvatarCache.TryGet(UserSession.AvatarUrl, out Sprite cached)
+                        ? cached
+                        : await AvatarCache.GetAsync(UserSession.AvatarUrl);
+                    if (avatar != null && view.IMG_Avatar != null)
                     {
-                        view.IMG_Avatar.sprite = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f));
+                        view.IMG_Avatar.sprite = avatar;
                         view.IMG_Avatar.enabled = true;
                     }
                     else if (view.IMG_Avatar != null)

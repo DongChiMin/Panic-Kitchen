@@ -46,7 +46,7 @@ namespace PanicKitchen.Menu.Runtime
             if (view.Data != null)
             {
                 _avatarLoader ??= new ItemAvatarLoader(view.Btn_Avatar != null ? view.Btn_Avatar.image : null);
-                _avatarLoader.Load(view.Data.AvatarUrl);
+                _avatarLoader.Load(view.Data.AvatarUrl, view.Data.UserId);
             }
         }
 
@@ -67,7 +67,7 @@ namespace PanicKitchen.Menu.Runtime
             if (view?.Btn_Avatar != null)
             {
                 _avatarLoader ??= new ItemAvatarLoader(view.Btn_Avatar.image);
-                _avatarLoader.Load(data?.AvatarUrl);
+                _avatarLoader.Load(data?.AvatarUrl, data?.UserId);
             }
         }
 
