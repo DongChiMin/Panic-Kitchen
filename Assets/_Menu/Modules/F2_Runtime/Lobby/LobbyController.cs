@@ -109,8 +109,54 @@ namespace PanicKitchen.Menu.Runtime
 
             SendLocalPlayerInfo();
 
-            // Host vào lobby là mở luôn bảng chọn level (trễ chút để các panel kịp đăng ký event).
-            if (LobbyData.Instance != null && LobbyData.Instance.IsHost) Invoke(nameof(OnOpenSelectLevelClicked), 0.3f);
+            // Host vào lobby mà chưa có level: tự chọn theo level chơi gần nhất (không mở bảng chọn level nữa).
+            if (LobbyData.Instance != null && LobbyData.Instance.IsHost && string.IsNullOrEmpty(_selectedMap)) AutoSelectLevel();
+        }
+
+        private async void AutoSelectLevel()
+        {
+            int maxUnlockedOrder = 1;
+            ProfileResponseDto profile = await ProfileClient.GetProfileAsync();
+            if (profile != null) maxUnlockedOrder = Mathf.Max(1, profile.MaxStage);
+            if (!isActiveAndEnabled || !string.IsNullOrEmpty(_selectedMap) || _isStartingGame) return;
+            if (LobbyData.Instance == null || !LobbyData.Instance.IsHost) return;
+
+            PanicKitchen.Item.LevelSO level = PickAutoLevel(maxUnlockedOrder);
+            if (level != null) SetSelectedLevel(string.IsNullOrWhiteSpace(level.ID) ? "tutorial" : level.ID);
+        }
+
+        // Chơi dở (chưa có sao) → chọn lại level đó; đã qua → level kế tiếp đã mở khoá; chưa chơi gì → level đầu tiên chưa có sao.
+        private PanicKitchen.Item.LevelSO PickAutoLevel(int maxUnlockedOrder)
+        {
+            EnsureLevelDatabase();
+            if (levelDatabase == null) return null;
+            var ordered = new List<PanicKitchen.Item.LevelSO>();
+            for (int c = 0; c < levelDatabase.ChapterCount; c++)
+            {
+                var chapter = levelDatabase.GetChapter(c);
+                if (chapter == null) continue;
+                foreach (var l in chapter.Levels)
+                    if (l != null && !l.isDebug) ordered.Add(l);
+            }
+            if (ordered.Count == 0) return null;
+
+            bool Unlocked(PanicKitchen.Item.LevelSO l) => Mathf.Max(1, l.unlockOrder) <= maxUnlockedOrder;
+
+            var last = FindLevel(LastPlayedLevelData.Get());
+            int lastIndex = last != null ? ordered.IndexOf(last) : -1;
+            if (lastIndex >= 0)
+            {
+                if (LevelProgressData.GetStars(last.ID) <= 0) return last;
+                for (int i = lastIndex + 1; i < ordered.Count; i++)
+                    if (Unlocked(ordered[i])) return ordered[i];
+                return last;
+            }
+
+            foreach (var l in ordered)
+                if (Unlocked(l) && LevelProgressData.GetStars(l.ID) <= 0) return l;
+            for (int i = ordered.Count - 1; i >= 0; i--)
+                if (Unlocked(ordered[i])) return ordered[i];
+            return ordered[0];
         }
 
         // Sao tốt nhất tải về / vừa cập nhật sau trận → vẽ lại thẻ level đang chọn.
@@ -123,7 +169,6 @@ namespace PanicKitchen.Menu.Runtime
         private void OnDisable()
         {
             LevelProgressData.OnChanged -= RefreshSelectedLevelStars;
-            CancelInvoke(nameof(OnOpenSelectLevelClicked));
             if (LobbyInviteData.Instance != null) LobbyInviteData.Instance.OnJoinRequestAccepted -= HandleJoinRequestAccepted;
             if (view != null)
             {
@@ -420,6 +465,7 @@ namespace PanicKitchen.Menu.Runtime
                     throw new System.InvalidOperationException("The lobby changed while the game was starting.");
                 await MenuRealtimeData.Instance.HubClient.StartLobbyGameAsync(code);
                 backendStarted = true;
+                LastPlayedLevelData.Set(_selectedMap); // bỏ dở giữa chừng thì lần sau lobby vẫn chọn lại level này
                 TransitionToGameplay();
             }
             catch (System.Exception exception)

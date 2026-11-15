@@ -102,7 +102,8 @@ namespace PanicKitchen.Menu.Presentation
                 }
             }
 
-            if (lockedOverlay != null) lockedOverlay.SetActive(!hasLevel || level.levelPrefab == null);
+            // Chưa mở khoá cũng hiện lớp "LOCKED" rõ ràng (trước đây chỉ làm mờ thẻ nên trông như lỗi hiển thị).
+            if (lockedOverlay != null) lockedOverlay.SetActive(!hasLevel || level.levelPrefab == null || !unlocked);
 
             int requiredPlayers = hasLevel ? level.requiredPlayers : 1;
             if (playersBadge != null) playersBadge.SetActive(requiredPlayers > 1);
@@ -111,13 +112,12 @@ namespace PanicKitchen.Menu.Presentation
             {
                 bool showSelected = hasLevel && unlocked && selected;
                 selectedFrame.SetActive(showSelected);
-                if (showSelected) selectedFrame.transform.SetAsLastSibling();
+                // Viền cam nằm SAU thẻ (nhô ra quanh mép) — không phủ lên chữ/sao như trước.
+                if (showSelected) selectedFrame.transform.SetAsFirstSibling();
             }
 
             if (button != null && button.targetGraphic != null)
-                button.targetGraphic.color = selected && unlocked
-                    ? new Color(1f, 0.9f, 0.45f, 1f)
-                    : Color.white;
+                button.targetGraphic.color = Color.white;
         }
 
         public void Clear()
@@ -142,7 +142,13 @@ namespace PanicKitchen.Menu.Presentation
                 // Preview cards are intentionally read-only, but should retain their full color.
                 cardButton.transition = Selectable.Transition.None;
                 cardButton.interactable = false;
-                if (cardButton.targetGraphic != null) cardButton.targetGraphic.color = Color.white;
+                if (cardButton.targetGraphic != null)
+                {
+                    cardButton.targetGraphic.color = Color.white;
+                    // Tắt interactable khi còn ColorTint sẽ fade CanvasRenderer sang màu disabled (mờ);
+                    // đổi transition sang None không xoá màu đó nên phải đặt lại.
+                    cardButton.targetGraphic.CrossFadeColor(Color.white, 0f, true, true);
+                }
             }
             if (selectedFrame != null) selectedFrame.SetActive(false);
         }

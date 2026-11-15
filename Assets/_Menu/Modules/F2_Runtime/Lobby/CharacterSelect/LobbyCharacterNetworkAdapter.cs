@@ -37,10 +37,17 @@ namespace PanicKitchen.Menu.Runtime
 
             ulong localId = NetworkManager.Singleton.LocalClientId;
             var localPlayer = players.Find(p => p.ClientId == localId);
-            if (localPlayer != null && _characterSelectChangedEvent != null)
+            if (localPlayer == null) return;
+
+            // Lựa chọn trên máy này là chuẩn: danh sách từ host có thể còn chỉ số mặc định (0) khi vừa vào phòng.
+            // Lệch thì gửi lại cho host thay vì để danh sách kéo nhân vật về nhân vật đầu tiên.
+            int localIndex = DongChiMin.Shared.CharacterSessionData.LocalCharacterIndex;
+            if (localPlayer.CharacterIndex != localIndex)
             {
-                _characterSelectChangedEvent.Raise(localPlayer.CharacterIndex);
+                LobbyNetworkManager.Instance?.SendCharacterSelect(localIndex);
+                return;
             }
+            _characterSelectChangedEvent?.Raise(localPlayer.CharacterIndex);
         }
     }
 }

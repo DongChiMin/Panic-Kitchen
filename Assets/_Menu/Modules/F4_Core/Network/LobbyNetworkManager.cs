@@ -692,7 +692,20 @@ namespace PanicKitchen.Menu.Core
             if (!NetworkManager.Singleton.IsServer) return;
 
             if (_lobbyPlayers.Find(p => p.ClientId == clientId) == null)
-                _lobbyPlayers.Add(new PlayerLobbyState { ClientId = clientId, IsReady = false, PlayerName = string.Empty });
+            {
+                // Host tự kết nối (StartHost) cũng đi qua đây trước khi được thêm kèm thông tin — giữ nhân vật đã chọn,
+                // nếu để mặc định 0 thì danh sách phát ra sẽ kéo lựa chọn của host về nhân vật đầu tiên.
+                bool isHostSelf = clientId == NetworkManager.Singleton.LocalClientId;
+                _lobbyPlayers.Add(new PlayerLobbyState
+                {
+                    ClientId = clientId,
+                    IsReady = false,
+                    CharacterIndex = isHostSelf ? CharacterSessionData.LocalCharacterIndex : 0,
+                    PlayerName = isHostSelf && !string.IsNullOrEmpty(UserSession.Username) ? UserSession.Username : string.Empty,
+                    AvatarUrl = isHostSelf ? UserSession.AvatarUrl ?? string.Empty : string.Empty,
+                    UserId = isHostSelf ? UserSession.UserId ?? string.Empty : string.Empty
+                });
+            }
 
             // Lobby không spawn player object: client mới chỉ cần có mặt trong danh sách lobby.
             BroadcastLobbyState();

@@ -21,6 +21,21 @@ namespace PanicKitchen.Menu.Runtime
         [SerializeField] private float _fallbackHeadHeight = 1.6f;     // chiều cao đầu (local của model) khi chưa đo được bounds
         [SerializeField] private float _nameplateScale = 0.003f;       // scale world của canvas (gốc 0.01 => quá to so với nhân vật)
 
+        [Header("Entrance (Optional)")]
+        [Tooltip("Điểm ngoài cửa sau: người vào phòng sau sẽ hiện ra ở đây rồi đi bộ vào ô.")]
+        [SerializeField] private Transform _entrancePoint;
+        [Tooltip("Điểm ngay trong cửa, đi qua trước khi rẽ về ô (tránh đi xuyên tường).")]
+        [SerializeField] private Transform _entranceInside;
+        [Tooltip("Chỗ chef đứng ở menu chính: chef của người chơi local đi từ đây về ô khi vừa vào lobby.")]
+        [SerializeField] private Transform _menuChefSpot;
+        [Tooltip("Hướng các chef quay mặt về (góc camera lobby). Trống thì nhìn Camera.main.")]
+        [SerializeField] private Transform _faceTarget;
+        [SerializeField] private GameObject _appearPuffPrefab;
+        [SerializeField] private float _puffScale = 2.2f;
+        [SerializeField] private float _walkSpeed = 4.5f;
+        [Tooltip("Trong khoảng này sau khi lobby bật, người có sẵn trong phòng đứng sẵn ở ô (không đi từ cửa vào).")]
+        [SerializeField] private float _initialPopulateWindow = 2.5f;
+
         [Header("View Link (Optional)")]
         [SerializeField] private LobbyView _lobbyView;
 
@@ -40,6 +55,21 @@ namespace PanicKitchen.Menu.Runtime
         private GameObject _playersParent;
         private static Material _indicatorMaterial;
         private static readonly int IdleStateHash = Animator.StringToHash("Idle");
+        private float _enabledTime = -999f; // thời điểm vừa vào lobby (EnteredLobby)
+        private int _lastKnownLocalSlot;
+        private bool _inLobby;
+        private bool _localEntranceDone;
+        private static Vector3 _lastLocalChefPosition;
+        private static float _lastLocalChefTime = -999f;
+
+        /// <summary>Vị trí chef local lúc lobby vừa đóng (dùng một lần, trong vài giây) — chef ở menu đi từ đây về bàn.</summary>
+        public static bool TryConsumeReturnPosition(out Vector3 position, float maxAge = 5f)
+        {
+            position = _lastLocalChefPosition;
+            bool fresh = Time.unscaledTime - _lastLocalChefTime <= maxAge;
+            _lastLocalChefTime = -999f;
+            return fresh;
+        }
 
         private void Update()
         {
@@ -98,6 +128,45 @@ namespace PanicKitchen.Menu.Runtime
             EnsureDependencies();
             EnsureSpawnPoints();
             HideAllPlaceholderCapsules();
+            // Bám theo sự kiện vào/ra lobby (component này có thể đã bật từ trước khi vào lobby).
+            LobbyManager.EnteredLobby += HandleEnteredLobby;
+            LobbyManager.ExitedLobby += HandleExitedLobby;
+        }
+
+        private void HandleEnteredLobby()
+        {
+            // Vừa vào lobby. Danh sách người chơi có thể đã dựng ô của mình trước sự kiện này,
+            // nên nếu chef local đã đứng ở ô thì cho đi từ bàn menu tới ô ngay bây giờ.
+            _inLobby = true;
+            _enabledTime = Time.time;
+            int localSlot = GetLocalPlayerSlot();
+            if (_menuChefSpot != null &&
+                _activeCharacterPerSlot.TryGetValue(localSlot, out int charIndex) &&
+                _slotVisualCache.TryGetValue(localSlot, out var cache) &&
+                cache.TryGetValue(charIndex, out var model) && model != null)
+            {
+                var walker = model.GetComponent<LobbyChefWalker>();
+                if (walker == null) walker = model.AddComponent<LobbyChefWalker>();
+                Quaternion finalRotation = model.transform.rotation;
+                Debug.Log($"[LobbyCharacterVisualManager] Slot {localSlot}: chef local đi từ bàn menu {_menuChefSpot.position} về ô.");
+                walker.Walk(_menuChefSpot.position, null, _walkSpeed, finalRotation);
+                _localEntranceDone = true;
+            }
+            else _localEntranceDone = false;
+        }
+
+        private void HandleExitedLobby()
+        {
+            _inLobby = false;
+            // Ghi lại chỗ chef local đang đứng để chef ở menu đi bộ từ đây về bàn (không hiện đột ngột).
+            int localSlot = _lastKnownLocalSlot;
+            if (_activeCharacterPerSlot.TryGetValue(localSlot, out int localChar) &&
+                _slotVisualCache.TryGetValue(localSlot, out var localCache) &&
+                localCache.TryGetValue(localChar, out var localModel) && localModel != null && localModel.activeInHierarchy)
+            {
+                _lastLocalChefPosition = localModel.transform.position;
+                _lastLocalChefTime = Time.unscaledTime;
+            }
         }
 
         public void SetLobbyView(LobbyView lobbyView)
@@ -139,6 +208,9 @@ namespace PanicKitchen.Menu.Runtime
             EnsureSpawnPoints();
             HideAllPlaceholderCapsules();
             UpdateVisualsFromList(LobbyNetworkManager.Instance != null ? LobbyNetworkManager.Instance.LobbyPlayers : null);
+
+            // Lần bật đầu tiên có thể đến sau EnteredLobby (object đang tắt lúc load scene nên Awake chưa đăng ký kịp).
+            if (!_inLobby && LobbyManager.HasActiveLobbySession()) HandleEnteredLobby();
         }
 
         private void Start()
@@ -150,6 +222,8 @@ namespace PanicKitchen.Menu.Runtime
 
         private void OnDestroy()
         {
+            LobbyManager.EnteredLobby -= HandleEnteredLobby;
+            LobbyManager.ExitedLobby -= HandleExitedLobby;
             foreach (var plate in _slotNameplates.Values)
                 if (plate != null) Destroy(plate.gameObject);
         }
@@ -214,13 +288,20 @@ namespace PanicKitchen.Menu.Runtime
 
             EnsureSpawnPoints();
             HideAllPlaceholderCapsules();
+            // Nhớ ô của người chơi local khi còn danh sách (lúc rời lobby danh sách có thể đã bị xoá).
+            if (players != null && players.Count > 0) _lastKnownLocalSlot = GetLocalPlayerSlot();
 
             for (int slotIndex = 0; slotIndex < 4; slotIndex++)
             {
                 if (players != null && slotIndex < players.Count)
                 {
                     var player = players[slotIndex];
-                    int charIndex = _characterDatabase.ClampIndex(player.CharacterIndex);
+                    var nm = Unity.Netcode.NetworkManager.Singleton;
+                    bool isLocalPlayer = nm != null && player.ClientId == nm.LocalClientId;
+                    // Chef của chính mình lấy lựa chọn trên máy (danh sách từ host có thể còn chỉ số cũ trong chốc lát).
+                    int charIndex = _characterDatabase.ClampIndex(isLocalPlayer
+                        ? DongChiMin.Shared.CharacterSessionData.LocalCharacterIndex
+                        : player.CharacterIndex);
                     ShowCharacterAtSlot(slotIndex, charIndex);
                     UpdateNameplate(slotIndex, player);
                 }
@@ -280,12 +361,21 @@ namespace PanicKitchen.Menu.Runtime
             }
 
             // Hide previous active character for this slot
-            if (_activeCharacterPerSlot.TryGetValue(slotIndex, out int currentActiveIndex) && currentActiveIndex != characterIndex)
+            bool isNewInSlot = !_activeCharacterPerSlot.TryGetValue(slotIndex, out int currentActiveIndex);
+            bool swapped = false;
+            if (isNewInSlot)
+            {
+                // Ô mới (hoặc lobby vừa mở lại): tắt mọi model cũ còn sót trong cache của ô.
+                foreach (var kvp in characterCache)
+                    if (kvp.Key != characterIndex && kvp.Value != null) kvp.Value.SetActive(false);
+            }
+            else if (currentActiveIndex != characterIndex)
             {
                 if (characterCache.TryGetValue(currentActiveIndex, out var prevObj) && prevObj != null)
                 {
                     prevObj.SetActive(false);
                 }
+                swapped = true;
             }
 
             // Get or instantiate target character visual
@@ -327,10 +417,11 @@ namespace PanicKitchen.Menu.Runtime
                 // Giữ scale của prefab (1), không co giãn theo chiều cao
                 targetObj.transform.localScale = Vector3.one;
 
-                // Face the camera in the kitchen
-                if (cam != null)
+                // Face the camera in the kitchen (góc camera lobby nếu có, vì lúc này camera có thể còn đang lướt từ menu sang)
+                if (_faceTarget != null || cam != null)
                 {
-                    Vector3 lookDir = cam.transform.position - targetObj.transform.position;
+                    Vector3 facePosition = _faceTarget != null ? _faceTarget.position : cam.transform.position;
+                    Vector3 lookDir = facePosition - targetObj.transform.position;
                     lookDir.y = 0f;
                     if (lookDir.sqrMagnitude > 0.001f)
                     {
@@ -388,11 +479,14 @@ namespace PanicKitchen.Menu.Runtime
                     animator.SetFloat("Speed", 0f);
                     animator.SetBool("IsCarrying", false);
                     animator.SetBool("IsInteracting", false);
-                    if (animator.HasState(0, IdleStateHash))
+                    // Đang đi bộ vào ô thì giữ animation chạy (danh sách người chơi cập nhật liên tục sẽ gọi lại hàm này).
+                    var walking = targetObj.GetComponent<LobbyChefWalker>();
+                    if (animator.HasState(0, IdleStateHash) && (walking == null || !walking.IsWalking))
                         animator.Play(IdleStateHash, 0, 0f);
                 }
 
                 AlignFeetToSpawnPoint(targetObj, spawnPoint, renderers);
+                PlayEntrance(targetObj, slotIndex, isNewInSlot, swapped);
                 _activeCharacterPerSlot[slotIndex] = characterIndex;
                 if (_slotNameplates.TryGetValue(slotIndex, out var slotPlate) && slotPlate != null)
                     AttachNameplate(slotPlate, targetObj); // đổi nhân vật => bảng đi theo model mới
@@ -423,12 +517,68 @@ namespace PanicKitchen.Menu.Runtime
             // Bounds của SkinnedMeshRenderer chưa render lần nào có thể sai hàng chục đơn vị => nhân vật chìm xuống đất (biến mất).
             // Bỏ qua correction bất thường, đặt tạm tại spawn point rồi thử lại ở frame sau khi bounds đã cập nhật.
             bool sane = Mathf.Abs(correction) < 3f;
+            // Đang đi bộ vào ô: chỉ căn chiều cao, giữ x/z cho LobbyChefWalker.
+            var walker = targetObj.GetComponent<LobbyChefWalker>();
+            bool walking = walker != null && walker.IsWalking;
             targetObj.transform.position = new Vector3(
-                spawnPoint.position.x,
+                walking ? position.x : spawnPoint.position.x,
                 sane ? position.y + correction : spawnPoint.position.y,
-                spawnPoint.position.z);
+                walking ? position.z : spawnPoint.position.z);
             if (!sane && retry && isActiveAndEnabled)
                 StartCoroutine(RealignNextFrame(targetObj, spawnPoint, renderers));
+        }
+
+        // Ô vừa có người: chef local đi từ chỗ đứng ở menu về ô; người vào sau hiện ra ở cửa sau rồi đi vào.
+        // Người có sẵn trong phòng lúc lobby vừa mở thì đứng sẵn. Đổi nhân vật trong cùng ô: một làn khói che lúc thay model.
+        private void PlayEntrance(GameObject model, int slotIndex, bool isNewInSlot, bool swapped)
+        {
+            var walker = model.GetComponent<LobbyChefWalker>();
+            if (walker == null) walker = model.AddComponent<LobbyChefWalker>();
+
+            if (swapped)
+            {
+                walker.Stop();
+                SpawnPuff(model.transform.position);
+                return;
+            }
+            if (!isNewInSlot) return;
+            // Chưa vào lobby (danh sách đổi trước sự kiện EnteredLobby): chỉ đặt vào ô, HandleEnteredLobby sẽ cho đi.
+            if (!_inLobby) { walker.Stop(); return; }
+
+            bool initial = Time.time - _enabledTime < _initialPopulateWindow;
+            bool isLocal = slotIndex == GetLocalPlayerSlot();
+            Quaternion finalRotation = model.transform.rotation;
+            if (initial && isLocal && _menuChefSpot != null && !_localEntranceDone)
+            {
+                _localEntranceDone = true;
+                Debug.Log($"[LobbyCharacterVisualManager] Slot {slotIndex}: chef local đi từ bàn menu {_menuChefSpot.position} về ô.");
+                walker.Walk(_menuChefSpot.position, null, _walkSpeed, finalRotation);
+            }
+            else if ((!initial || isLocal) && _entrancePoint != null)
+            {
+                Debug.Log($"[LobbyCharacterVisualManager] Slot {slotIndex}: chef vào từ cửa sau (initial={initial}, local={isLocal}).");
+                SpawnPuff(_entrancePoint.position);
+                walker.Walk(_entrancePoint.position, _entranceInside != null ? _entranceInside.position : (Vector3?)null, _walkSpeed, finalRotation);
+            }
+            else
+            {
+                walker.Stop();
+            }
+        }
+
+        private void SpawnPuff(Vector3 position)
+        {
+            if (_appearPuffPrefab == null) return;
+            var puff = Instantiate(_appearPuffPrefab, position, Quaternion.identity);
+            puff.transform.localScale = Vector3.one * _puffScale;
+            foreach (var ps in puff.GetComponentsInChildren<ParticleSystem>())
+            {
+                var main = ps.main;
+                main.scalingMode = ParticleSystemScalingMode.Hierarchy; // khói to theo cỡ chef
+                main.startDelay = 0f; // prefab gốc trễ 0.1s → khói bung sau khi model đã đổi
+                ps.Clear(); ps.Play();
+            }
+            Destroy(puff, 3f);
         }
 
         private System.Collections.IEnumerator RealignNextFrame(GameObject targetObj, Transform spawnPoint, Renderer[] renderers)
@@ -544,6 +694,9 @@ namespace PanicKitchen.Menu.Runtime
                 {
                     if (kvp.Value != null)
                     {
+                        // Người rời phòng: biến mất trong một làn khói.
+                        if (kvp.Value.activeInHierarchy && _activeCharacterPerSlot.ContainsKey(slotIndex))
+                            SpawnPuff(kvp.Value.transform.position);
                         kvp.Value.SetActive(false);
                     }
                 }
