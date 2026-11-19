@@ -149,6 +149,11 @@ namespace PanicKitchen.Menu.Core
             {
                 bool returnedFromGameplay = _isStarting;
 
+                // Hết level thì cả phòng bị pause (timeScale = 0) nhưng chỉ host raise resume trước khi đổi scene.
+                // Client mang timeScale = 0 sang menu → chef local đứng im ở chỗ bàn menu (walker dùng deltaTime),
+                // animator + particle khói không chạy. timeScale là global nên reset ở đây cho mọi máy.
+                Time.timeScale = 1f;
+
                 if (_isStarting)
                 {
                     _isStarting = false;
