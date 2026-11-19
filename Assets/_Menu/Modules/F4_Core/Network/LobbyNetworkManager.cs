@@ -147,6 +147,11 @@ namespace PanicKitchen.Menu.Core
             // để lobby UI/flow hoạt động lại như trước lúc start.
             if (string.Equals(scene.name, "MainMenu_Scene", StringComparison.OrdinalIgnoreCase))
             {
+                // Resume event ở nút Return to Lobby chỉ chạy cục bộ trên host.
+                // Mỗi máy phải bỏ pause còn sót từ gameplay trước khi dựng lobby:
+                // timeScale không tự reset khi đổi scene (chef, animator và khói dùng scaled time).
+                Time.timeScale = 1f;
+
                 bool returnedFromGameplay = _isStarting;
 
                 if (_isStarting)
