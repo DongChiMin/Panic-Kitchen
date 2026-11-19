@@ -241,7 +241,10 @@ namespace PanicKitchen.Menu.Core
                 yield return null;
             }
 
-            yield return new WaitForFixedUpdate();
+            // Intro đã pause: WaitForFixedUpdate sẽ không chạy cho tới khi người chơi bấm Start.
+            // Chờ frame thường để spawn đủ nhân vật ngay dưới màn loading; FindClearGameplaySpawn
+            // tự gọi Physics.SyncTransforms trước khi kiểm tra collider.
+            yield return null;
 
             if (NetworkManager.Singleton == null || !NetworkManager.Singleton.IsServer) yield break;
 

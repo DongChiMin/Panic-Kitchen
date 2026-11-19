@@ -43,6 +43,7 @@ namespace PanicKitchen.Network.Gameplay
         private IInteractable _currentInteractable;
 
         public int CharacterIndex => _characterIndex.Value;
+        private bool IsLevelLoading => ConnectionController.Instance != null && !ConnectionController.Instance.IsPresentationReady;
 
         public void SetCharacterIndex(int characterIndex)
         {
@@ -163,7 +164,7 @@ namespace PanicKitchen.Network.Gameplay
             // Nhân vật không được điều khiển (đang dùng nhân vật khác) thì đứng yên, bỏ qua input.
             if (IsOwner && IsControlled)
             {
-                Vector2 moveInput = inputHandler.MovementInput;
+                Vector2 moveInput = IsLevelLoading ? Vector2.zero : inputHandler.MovementInput;
                 Vector3 moveDir = new Vector3(moveInput.x, 0f, moveInput.y).normalized;
 
                 playerMover.SetMoveDirection(moveDir); // owner tự di chuyển ngay, không chờ server
@@ -208,14 +209,14 @@ namespace PanicKitchen.Network.Gameplay
         #region RPCs - Dash & Throw
         private void HandleDashInput()
         {
-            if (!IsControlled) return;
+            if (!IsControlled || IsLevelLoading) return;
             // Owner dash tại chỗ; cooldown/hướng do PlayerMover local quyết định.
             if (playerMover.TryStartDash()) RequestDashServerRpc();
         }
 
         private void HandleThrowInput()
         {
-            if (!IsControlled) return;
+            if (!IsControlled || IsLevelLoading) return;
             RequestThrowServerRpc();
         }
 
@@ -249,6 +250,7 @@ namespace PanicKitchen.Network.Gameplay
         [ServerRpc]
         private void RequestDashServerRpc()
         {
+            if (IsLevelLoading) return;
             // Host-owner đã tự bắt đầu dash ở HandleDashInput; bản sao của client khác chỉ ghi trạng thái để phát _isDashing.
             if (!IsOwner) playerMover.TryStartDash();
             Server_TryStopInteract();
@@ -286,6 +288,7 @@ namespace PanicKitchen.Network.Gameplay
         [ServerRpc]
         private void RequestThrowServerRpc()
         {
+            if (IsLevelLoading) return;
             IHoldable carryingItem = _playerActionNetwork.CarryingItem;
             if (carryingItem == null) return;
 
@@ -329,19 +332,20 @@ namespace PanicKitchen.Network.Gameplay
         #region RPCs - Actions & Interactions
         private void HandleInteractInput()
         {
-            if (!IsControlled) return;
+            if (!IsControlled || IsLevelLoading) return;
             RequestInteractServerRpc();
         }
 
         private void HandlePickDropInput()
         {
-            if (!IsControlled) return;
+            if (!IsControlled || IsLevelLoading) return;
             RequestPickDropServerRpc();
         }
 
         [ServerRpc]
         private void RequestInteractServerRpc(ServerRpcParams rpcParams = default)
         {
+            if (IsLevelLoading) return;
             Server_TryStopInteract();
             // Server nhận gói tin -> Yêu cầu PlayerAction xử lý
             ulong senderClientId = rpcParams.Receive.SenderClientId;
@@ -362,6 +366,7 @@ namespace PanicKitchen.Network.Gameplay
         [ServerRpc]
         private void RequestPickDropServerRpc(ServerRpcParams rpcParams = default)
         {
+            if (IsLevelLoading) return;
             Server_TryStopInteract();
 
             // Server nhận gói tin -> Yêu cầu PlayerAction xử lý Cầm/Thả

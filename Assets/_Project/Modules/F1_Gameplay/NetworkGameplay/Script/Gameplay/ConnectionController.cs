@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace PanicKitchen.Network.Gameplay
 {
-    public class ConnectionController : NetworkBehaviour
+    public partial class ConnectionController : NetworkBehaviour
     {
         [SerializeField] private ClientListEvent _onConnectedClientListChanged;
         [SerializeField] private ClientListEvent _onReadyClientListChanged;
@@ -53,12 +53,15 @@ namespace PanicKitchen.Network.Gameplay
                 ReportSceneLoadedServerRpc();
             }
 
-            // Đợi 1 frame cho các panel UI trong scene đăng ký listener xong (OnEnable) rồi mới mở intro.
+            BeginPresentationLoading();
+
+            // Giữ pause/loading cho tới khi mọi máy nhận đủ map và nhân vật.
             _introRoutine = StartCoroutine(RaiseLevelIntroNextFrame());
         }
 
         public override void OnNetworkDespawn()
         {
+            EndPresentationLoading();
             if (_introRoutine != null)
             {
                 StopCoroutine(_introRoutine);
@@ -91,8 +94,9 @@ namespace PanicKitchen.Network.Gameplay
         private IEnumerator RaiseLevelIntroNextFrame()
         {
             yield return null;
-            _onStartLevelIntro.Raise();
             _gamePauseEvent.Raise();
+            while (!IsPresentationReady) yield return null;
+            _onStartLevelIntro.Raise();
         }
 
         [ServerRpc(RequireOwnership = false)]
@@ -114,6 +118,7 @@ namespace PanicKitchen.Network.Gameplay
                 // Gỡ khỏi list để count không bị kẹt khi có người rớt kết nối giữa chừng.
                 _readyClientIds.Remove(clientId);
                 _expectedPlayers.Value = NetworkManager.ConnectedClients.Count;
+                HandlePresentationPeerDisconnected(clientId);
             }
             catch (System.ObjectDisposedException)
             {
@@ -153,7 +158,7 @@ namespace PanicKitchen.Network.Gameplay
         {
             // Chỉ host được bắt đầu level, và chỉ khi mọi client đang kết nối đã load xong scene.
             if (rpcParams.Receive.SenderClientId != NetworkManager.ServerClientId) return;
-            if (_levelStarted || _clientIds.Count != NetworkManager.ConnectedClients.Count) return;
+            if (_levelStarted || !IsPresentationReady || _clientIds.Count != NetworkManager.ConnectedClients.Count) return;
 
             _levelStarted = true;
             HandleAllClientReadyClientRpc();

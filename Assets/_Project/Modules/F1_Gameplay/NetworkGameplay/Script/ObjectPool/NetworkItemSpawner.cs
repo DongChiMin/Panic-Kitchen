@@ -14,6 +14,8 @@ namespace PanicKitchen.Network.Gameplay
         public static NetworkItemSpawner Instance { get; private set; }
 
         private readonly Dictionary<GameObject, NetworkObjectPool> _pools = new Dictionary<GameObject, NetworkObjectPool>();
+        private int _pendingRegistrations;
+        public bool HasPendingRegistrations => _pendingRegistrations > 0;
 
         private void Awake()
         {
@@ -27,29 +29,37 @@ namespace PanicKitchen.Network.Gameplay
         
         IEnumerator RegisterPrefabDelay(GameObject prefab, int prewarmSize = 10, Action OnComplete = null)
         {
-            if(NetworkManager.Singleton.IsServer == false) yield break;
-
-            yield return null;
-            if (prefab == null) yield break;
-
-            NetworkObjectPool pool = _pools.ContainsKey(prefab) ? _pools[prefab] : null;
-            if (pool == null)
+            _pendingRegistrations++;
+            try
             {
-                pool = Instantiate(_poolPrefab, transform);
-                _pools.Add(prefab, pool);
-            }
+                if(NetworkManager.Singleton.IsServer == false) yield break;
 
-            NetworkObject netObj = pool.GetComponent<NetworkObject>();
-            if (!netObj.IsSpawned)
+                yield return null;
+                if (prefab == null) yield break;
+
+                NetworkObjectPool pool = _pools.ContainsKey(prefab) ? _pools[prefab] : null;
+                if (pool == null)
+                {
+                    pool = Instantiate(_poolPrefab, transform);
+                    _pools.Add(prefab, pool);
+                }
+
+                NetworkObject netObj = pool.GetComponent<NetworkObject>();
+                if (!netObj.IsSpawned)
+                {
+                    netObj.Spawn();
+                    netObj.TrySetParent(transform);
+                    pool.name = $"Pool_{prefab.name}";
+                }
+
+                pool.Initialize(prefab, prewarmSize);
+
+                OnComplete?.Invoke();
+            }
+            finally
             {
-                netObj.Spawn();
-                netObj.TrySetParent(transform);
-                pool.name = $"Pool_{prefab.name}";
+                _pendingRegistrations--;
             }
-            
-            pool.Initialize(prefab, prewarmSize);
-
-            OnComplete?.Invoke();
         }
 
         public GameObject Server_SpawnItem(GameObject prefab, Vector3 position, Quaternion rotation)
