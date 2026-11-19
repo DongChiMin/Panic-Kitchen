@@ -151,6 +151,8 @@ namespace PanicKitchen.Menu.Runtime
             bool Unlocked(PanicKitchen.Item.LevelSO l) => Mathf.Max(1, l.unlockOrder) <= maxUnlockedOrder;
 
             var last = FindLevel(LastPlayedLevelData.Get());
+            // Level gần nhất có thể là màn chơi ké phòng bạn (mình chưa mở khoá) → bỏ qua, chọn theo tiến độ của mình.
+            if (last != null && !Unlocked(last)) last = null;
             int lastIndex = last != null ? ordered.IndexOf(last) : -1;
             if (lastIndex >= 0)
             {
