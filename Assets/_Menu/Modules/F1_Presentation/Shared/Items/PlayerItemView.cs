@@ -57,6 +57,9 @@ namespace PanicKitchen.Menu.Presentation
 
             if (txt_Status != null)
             {
+                // Tab Add Friend: chỉ người đã là bạn mới hiện online/offline, người lạ thì ẩn.
+                bool isFriend = string.Equals(data.Relationship, FriendRelationshipNames.Friend, System.StringComparison.OrdinalIgnoreCase);
+                txt_Status.gameObject.SetActive(mode != PlayerItemMode.Other || isFriend);
                 txt_Status.text = data.ParsedStatus == OnlineStatus.InLobby ? "In Lobby" : data.ParsedStatus.ToString();
                 switch (data.ParsedStatus)
                 {

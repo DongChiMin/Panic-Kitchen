@@ -167,7 +167,8 @@ namespace PanicKitchen.Menu.Runtime
                     AvatarDefaults.Apply(view.IMG_PlayerAvt);
                 }
 
-                view.SetOnlineStatus(_currentProfile.Status, !isOwnProfile);
+                // Chỉ bạn bè mới thấy trạng thái online/offline của nhau.
+                view.SetOnlineStatus(_currentProfile.Status, !isOwnProfile && _currentProfile.Relationship == FriendRelationshipNames.Friend);
                 if (!isOwnProfile)
                 {
                     view.SetOthers(IsFriend(), IsRequestSent());
