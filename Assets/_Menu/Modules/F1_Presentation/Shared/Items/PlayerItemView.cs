@@ -55,7 +55,11 @@ namespace PanicKitchen.Menu.Presentation
             if (txt_PlayerName != null)
                 txt_PlayerName.text = data.FullName;
 
-            if (txt_Status != null)
+            // Chưa kết bạn thì không hiện trạng thái online/offline (backend cũng trả "Hidden").
+            bool friendLike = mode != PlayerItemMode.Other ||
+                              string.Equals(data.Relationship, FriendRelationshipNames.Friend, System.StringComparison.OrdinalIgnoreCase);
+            if (txt_Status != null) txt_Status.gameObject.SetActive(friendLike);
+            if (txt_Status != null && friendLike)
             {
                 txt_Status.text = data.ParsedStatus == OnlineStatus.InLobby ? "In Lobby" : data.ParsedStatus.ToString();
                 switch (data.ParsedStatus)

@@ -102,84 +102,65 @@ public class FriendController : ControllerBase
         return Ok(orderedResult);
     }
 
+    private const int SearchLimit = 20;
+
     [HttpGet("search")]
     public async Task<IActionResult> Search([FromQuery] string? name = null)
     {
         var userId = GetUserId();
         if (userId == null) return Unauthorized();
 
-        var usersQuery = _context.Users.AsNoTracking()
-            .Where(u => u.Id != userId)
-            .Select(u => new { u.Id, u.FullName, u.Email, u.AvatarUrl });
-        var users = string.IsNullOrWhiteSpace(name)
-            ? await usersQuery.Take(50).ToListAsync()
-            : await usersQuery.ToListAsync();
-        var matches = users
-            .Where(u => Matches(u.FullName ?? u.Email.Split('@')[0], name) ||
-                        (!string.IsNullOrWhiteSpace(name) && u.Id.ToString().Contains(name.Trim(), StringComparison.OrdinalIgnoreCase)))
-            .Take(50)
-            .ToList();
-
-        var matchIds = matches.Select(u => u.Id).ToList();
-
-        var friends = await _context.Friends
+        // Bạn bè và chính mình không hiện ở tab Add Friend → loại ngay trong SQL.
+        var friendIds = await _context.Friends.AsNoTracking()
             .Where(f => f.UserId1 == userId || f.UserId2 == userId)
+            .Select(f => f.UserId1 == userId ? f.UserId2 : f.UserId1)
             .ToListAsync();
-        
-        var friendIds = friends.Select(f => f.UserId1 == userId ? f.UserId2 : f.UserId1).ToHashSet();
+        friendIds.Add(userId.Value);
 
-        var sentRequestIds = (await _context.FriendRequests
+        var sentRequestIds = (await _context.FriendRequests.AsNoTracking()
             .Where(r => r.SenderId == userId.Value && r.Status == FriendRequestStatus.Pending)
             .Select(r => r.ReceiverId)
             .ToListAsync()).ToHashSet();
 
-        var activeLobbies = await _context.LobbyMembers
-            .Include(m => m.Lobby)
-            .Where(m => matchIds.Contains(m.UserId) && m.Lobby.Status == LobbyStatus.Pending)
-            .ToDictionaryAsync(m => m.UserId, m => m.LobbyId);
+        var usersQuery = _context.Users.AsNoTracking()
+            .Where(u => u.IsActive && !friendIds.Contains(u.Id))
+            .OrderBy(u => u.FullName ?? u.Email)
+            .ThenBy(u => u.Id)
+            .Select(u => new { u.Id, u.FullName, u.Email, u.AvatarUrl });
 
-
-        var result = new List<object>();
-        foreach (var u in matches)
+        // Có từ khoá: đọc tuần tự (stream) và dừng khi đủ SearchLimit — không nạp cả bảng Users vào RAM.
+        // So khớp bỏ dấu tiếng Việt (Fold) nên không đẩy được xuống SQL thuần.
+        var matches = new List<(Guid Id, string? FullName, string Email, string? AvatarUrl)>();
+        if (string.IsNullOrWhiteSpace(name))
         {
-            var presence = await _tracker.GetPresence(u.Id.ToString());
-            string status = "Offline";
-            string? currentRoomId = null;
-
-            if (presence != null && presence.Status != UserStatus.Offline && activeLobbies.TryGetValue(u.Id, out var lobbyCode))
+            foreach (var u in await usersQuery.Take(SearchLimit).ToListAsync())
+                matches.Add((u.Id, u.FullName, u.Email, u.AvatarUrl));
+        }
+        else
+        {
+            string trimmed = name.Trim();
+            await foreach (var u in usersQuery.AsAsyncEnumerable())
             {
-                status = "InLobby";
-                currentRoomId = lobbyCode;
+                bool hit = Matches(u.FullName ?? u.Email.Split('@')[0], trimmed) ||
+                           u.Id.ToString().Contains(trimmed, StringComparison.OrdinalIgnoreCase);
+                if (!hit) continue;
+                matches.Add((u.Id, u.FullName, u.Email, u.AvatarUrl));
+                if (matches.Count >= SearchLimit) break;
             }
-            else if (presence != null && presence.Status != UserStatus.Offline)
-            {
-                status = presence.Status == UserStatus.InLobby ? "InLobby" : presence.Status.ToString();
-                currentRoomId = presence.CurrentRoomId;
-            }
-
-            result.Add(new {
-                UserId = u.Id,
-                FullName = u.FullName ?? u.Email.Split('@')[0],
-                AvatarUrl = u.AvatarUrl ?? string.Empty,
-                Status = status,
-                Relationship = friendIds.Contains(u.Id) ? "Friend" : sentRequestIds.Contains(u.Id) ? "RequestSent" : "Stranger",
-                CurrentRoomId = currentRoomId
-            });
         }
 
-        var statusOrder = new Dictionary<string, int> {
-        { "InGame", 0 }, { "InLobby", 1 }, { "Online", 2 }, { "Offline", 3 }
-        };
+        // Người chưa kết bạn: không lộ trạng thái online/phòng.
+        var result = matches.Select(u => new
+        {
+            UserId = u.Id,
+            FullName = u.FullName ?? u.Email.Split('@')[0],
+            AvatarUrl = u.AvatarUrl ?? string.Empty,
+            Status = "Hidden",
+            Relationship = sentRequestIds.Contains(u.Id) ? "RequestSent" : "Stranger",
+            CurrentRoomId = (string?)null
+        }).ToList();
 
-        var orderedResult = result
-            .OrderBy(r => (string)(r.GetType().GetProperty("Relationship")?.GetValue(r) ?? "") == "Friend" ? 0 : 1)
-            .ThenBy(r => {
-                var prop = r.GetType().GetProperty("Status")?.GetValue(r)?.ToString() ?? "Offline";
-                return statusOrder.ContainsKey(prop) ? statusOrder[prop] : 4;
-            })
-            .ToList();
-
-        return Ok(orderedResult);
+        return Ok(result);
     }
 
     [HttpGet("request")]

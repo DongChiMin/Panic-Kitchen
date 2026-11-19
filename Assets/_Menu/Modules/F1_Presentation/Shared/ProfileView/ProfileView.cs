@@ -93,6 +93,8 @@ namespace PanicKitchen.Menu.Presentation
         public void SetOnlineStatus(string status, bool visible)
         {
             if (txt_status == null) return;
+            // Backend trả "Hidden" cho người chưa kết bạn → không hiện trạng thái.
+            if (string.Equals(status, "Hidden", System.StringComparison.OrdinalIgnoreCase)) visible = false;
             txt_status.gameObject.SetActive(visible);
             if (!visible) return;
             switch ((status ?? "").ToLowerInvariant())
