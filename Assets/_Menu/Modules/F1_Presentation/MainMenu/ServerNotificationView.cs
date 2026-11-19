@@ -31,6 +31,10 @@ namespace PanicKitchen.Menu.Presentation
             ServerNotificationTitle.BackendUnreachable => "Unable to Connect to Server",
             ServerNotificationTitle.BackendServerError => "Server Error",
             ServerNotificationTitle.GameHostDisconnected => "Disconnected from Host",
+            ServerNotificationTitle.SignedInElsewhere => "Signed in on another device",
+            ServerNotificationTitle.ResumeLobby => "Continue your lobby?",
+            ServerNotificationTitle.LobbyRecoveryUnavailable => "Lobby recovery unavailable",
+            ServerNotificationTitle.RestoreAccount => "Restore your account?",
             _ => value.ToString()
         };
     }

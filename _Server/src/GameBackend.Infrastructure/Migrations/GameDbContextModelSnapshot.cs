@@ -219,6 +219,9 @@ namespace GameBackend.Infrastructure.Migrations
                     b.Property<bool>("IsRevoked")
                         .HasColumnType("boolean");
 
+                    b.Property<Guid>("LoginSessionId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("TokenHash")
                         .IsRequired()
                         .HasColumnType("text");
@@ -281,6 +284,12 @@ namespace GameBackend.Infrastructure.Migrations
                     b.Property<DateTime>("CreateAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<Guid>("CurrentLoginSessionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("DeletionScheduledAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("Description")
                         .HasMaxLength(255)
                         .HasColumnType("character varying(255)");
@@ -306,6 +315,12 @@ namespace GameBackend.Infrastructure.Migrations
                     b.Property<string>("PasswordHash")
                         .HasColumnType("text");
 
+                    b.Property<DateTime?>("RecoveryExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("RecoveryLobbyCode")
+                        .HasColumnType("text");
+
                     b.Property<int>("TotalPlayed")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("integer")
@@ -317,6 +332,9 @@ namespace GameBackend.Infrastructure.Migrations
                         .HasDefaultValue(0);
 
                     b.HasKey("Id");
+
+                    b.HasIndex("DeletionScheduledAt")
+                        .HasFilter("\"DeletionScheduledAt\" IS NOT NULL");
 
                     b.HasIndex("Email")
                         .IsUnique();

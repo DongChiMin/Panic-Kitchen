@@ -27,6 +27,7 @@ public class RefreshTokenService : IRefreshTokenService
         _context.RefreshTokens.Add(new RefreshToken
         {
             UserId = userId,
+            LoginSessionId = await _context.Users.Where(u => u.Id == userId).Select(u => u.CurrentLoginSessionId).SingleAsync(),
             TokenHash = hash,
             ExpDate = DateTime.UtcNow.AddDays(refreshDays)
         });
@@ -46,7 +47,8 @@ public class RefreshTokenService : IRefreshTokenService
             .Include(t => t.User)
             .FirstOrDefaultAsync(t => t.TokenHash == tokenHash && !t.IsRevoked);
 
-        if (stored == null || stored.ExpDate < DateTime.UtcNow)
+        if (stored == null || stored.ExpDate < DateTime.UtcNow ||
+            stored.LoginSessionId == Guid.Empty || stored.LoginSessionId != stored.User.CurrentLoginSessionId)
             throw new Exception("Invalid or expired refresh token");
 
         if (!stored.User.IsActive)

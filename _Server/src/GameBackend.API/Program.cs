@@ -2,13 +2,43 @@ using CloudinaryDotNet;
 using GameBackend.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
 using System.Security.Claims;
+using System.Threading.RateLimiting;
+using GameBackend.Infrastructure.Services;
+using Microsoft.AspNetCore.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Configuration.AddEnvironmentVariables();
+
+builder.Services.AddSingleton<RecoveryEmailSender>();
+builder.Services.AddSingleton<AccountRecoveryStore>();
+builder.Services.AddHostedService(provider => provider.GetRequiredService<AccountRecoveryStore>());
+builder.Services.AddSingleton<RecoveryEmailQueue>();
+builder.Services.AddHostedService(provider => provider.GetRequiredService<RecoveryEmailQueue>());
+builder.Services.AddScoped<AccountRecoveryService>();
+builder.Services.AddRateLimiter(options =>
+{
+    options.AddPolicy("account-recovery", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 10, Window = TimeSpan.FromMinutes(1), QueueLimit = 0,
+            AutoReplenishment = true
+        }));
+    options.OnRejected = async (context, ct) =>
+    {
+        context.HttpContext.Response.StatusCode = 429;
+        context.HttpContext.Response.Headers.RetryAfter = "60";
+        await context.HttpContext.Response.WriteAsJsonAsync(new
+        {
+            message = "Too many requests. Please try again later.", retryAfterSeconds = 60
+        }, ct);
+    };
+});
 
 // Cloudinary
 var cloudinaryAccount = new Account(
@@ -43,7 +73,7 @@ builder.Services.AddScoped<GameBackend.Application.Interfaces.IAuthService, Game
 builder.Services.AddScoped<GameBackend.Application.Interfaces.IJwtService, GameBackend.Infrastructure.Services.JwtService>();
 builder.Services.AddScoped<GameBackend.Application.Interfaces.IFirebaseAuthService, GameBackend.Infrastructure.Services.FirebaseAuthService>();
 builder.Services.AddScoped<GameBackend.Application.Interfaces.IRefreshTokenService, GameBackend.Infrastructure.Services.RefreshTokenService>();
-builder.Services.AddSignalR().AddJsonProtocol(options =>
+builder.Services.AddSignalR(options => options.AddFilter(typeof(GameBackend.API.Hubs.CurrentLoginSessionFilter))).AddJsonProtocol(options =>
 {
     options.PayloadSerializerOptions.PropertyNamingPolicy = null;
 });
@@ -52,7 +82,7 @@ builder.Services.AddScoped<GameBackend.Application.Interfaces.ILobbyService, Gam
 builder.Services.AddScoped<GameBackend.Application.Interfaces.ILobbyInviteService, GameBackend.Infrastructure.Services.LobbyInviteService>();
 builder.Services.AddScoped<GameBackend.Application.Interfaces.IJoinRequestService, GameBackend.Infrastructure.Services.JoinRequestService>();
 builder.Services.AddHostedService<GameBackend.Infrastructure.Services.LobbyCleanupService>();
-builder.Services.AddSingleton<GameBackend.API.Services.PasswordResetService>();
+builder.Services.AddHostedService<GameBackend.Infrastructure.Services.AccountDeletionCleanupService>();
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
 builder.Services.AddDbContext<GameDbContext>(options =>
@@ -82,6 +112,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             OnTokenValidated = async context =>
             {
                 var rawUserId = context.Principal?.FindFirstValue(ClaimTypes.NameIdentifier);
+                var rawSessionId = context.Principal?.FindFirstValue("login_session");
                 if (!Guid.TryParse(rawUserId, out var userId))
                 {
                     context.Fail("Invalid user identity.");
@@ -89,8 +120,9 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
                 }
 
                 var db = context.HttpContext.RequestServices.GetRequiredService<GameDbContext>();
-                if (!await db.Users.AsNoTracking().AnyAsync(user => user.Id == userId && user.IsActive))
-                    context.Fail("Account is deactivated.");
+                if (!Guid.TryParse(rawSessionId, out var sessionId) ||
+                    !await db.Users.AsNoTracking().AnyAsync(user => user.Id == userId && user.IsActive && user.CurrentLoginSessionId == sessionId))
+                    context.Fail("Login session is no longer active.");
             },
             OnMessageReceived = context =>
             {
@@ -150,6 +182,8 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseCors("AllowAll");
+
+app.UseRateLimiter();
 
 app.UseAuthentication();
 app.UseAuthorization();

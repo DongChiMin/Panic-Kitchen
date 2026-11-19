@@ -77,11 +77,16 @@ namespace PanicKitchen.Menu.Runtime
             }
 
             view.BTN_Login.interactable = false;
+            view.BTN_GoogleLogin.interactable = false;
 
             try
             {
                 var response = await AuthClient.LoginAsync(email, password);
                 HandleAuthResponse(response);
+            }
+            catch (ApiRequestException ex) when (ex.StatusCode == 403 && ex.Code == "account_pending_deletion")
+            {
+                await RestoreAndLoginAsync(email, password, null);
             }
             catch (System.Exception ex)
             {
@@ -90,16 +95,20 @@ namespace PanicKitchen.Menu.Runtime
             finally
             {
                 view.BTN_Login.interactable = true;
+                view.BTN_GoogleLogin.interactable = true;
             }
         }
 
         private async void OnGoogleLoginClicked()
         {
             view.BTN_GoogleLogin.interactable = false;
+            view.BTN_Login.interactable = false;
+
+            string idToken = null;
 
             try
             {
-                string idToken = await GoogleOAuthPC.GetFirebaseIdTokenAsync();
+                idToken = await GoogleOAuthPC.GetFirebaseIdTokenAsync();
                 if (string.IsNullOrEmpty(idToken))
                 {
                     AuthFeedback.ShowError("Google sign-in was cancelled or didn't finish. Please try again.");
@@ -109,6 +118,10 @@ namespace PanicKitchen.Menu.Runtime
                 var response = await AuthClient.GoogleLoginAsync(idToken);
                 HandleAuthResponse(response);
             }
+            catch (ApiRequestException ex) when (ex.StatusCode == 403 && ex.Code == "account_pending_deletion")
+            {
+                await RestoreAndLoginAsync(null, null, idToken);
+            }
             catch (System.Exception ex)
             {
                 AuthFeedback.ShowError(AuthFeedback.Friendly(ex));
@@ -116,6 +129,25 @@ namespace PanicKitchen.Menu.Runtime
             finally
             {
                 view.BTN_GoogleLogin.interactable = true;
+                view.BTN_Login.interactable = true;
+            }
+        }
+
+        private async Task RestoreAndLoginAsync(string email, string password, string googleIdToken)
+        {
+            if (!await ServerNotificationController.OfferAccountRestoreAsync()) return;
+            try
+            {
+                AuthFeedback.ShowSuccess("Restoring your account...");
+                await AuthClient.RestoreAccountAsync(email, password, googleIdToken);
+                var response = string.IsNullOrEmpty(googleIdToken)
+                    ? await AuthClient.LoginAsync(email, password)
+                    : await AuthClient.GoogleLoginAsync(googleIdToken);
+                HandleAuthResponse(response);
+            }
+            catch (System.Exception ex)
+            {
+                AuthFeedback.ShowError(AuthFeedback.Friendly(ex));
             }
         }
 
@@ -123,6 +155,21 @@ namespace PanicKitchen.Menu.Runtime
         {
             UserSession.CreateSession(response.AccessToken, response.RefreshToken, response.UserId, response.Username, response.Email, response.AvatarUrl);
             NavigateToMainMenu();
+            _ = CheckLobbyRecoveryAsync();
+        }
+
+        private static async Task CheckLobbyRecoveryAsync()
+        {
+            try
+            {
+                var lobby = await LobbyApiClient.GetCurrentLobbyAsync();
+                if (lobby == null) return;
+                await ServerNotificationController.OfferLobbyRecoveryAsync(lobby);
+            }
+            catch (System.Exception ex)
+            {
+                Debug.LogWarning($"[LoginController] Lobby recovery lookup failed: {ex.Message}");
+            }
         }
 
         private void NavigateToMainMenu()

@@ -111,6 +111,7 @@ namespace PanicKitchen.Menu.Data
         }
 
         public static Task LeaveLobbyAsync(string lobbyCode) => SendAsync(() => JsonRequest($"{ApiConfig.Lobby.Base}/{lobbyCode}/leave", "POST"));
+        public static Task ConfirmRecoveryAsync(string lobbyCode) => SendAsync(() => JsonRequest($"{ApiConfig.Lobby.Base}/{lobbyCode}/confirm-recovery", "POST"));
         public static Task CloseLobbyAsync(string lobbyCode) => SendAsync(() => JsonRequest($"{ApiConfig.Lobby.Base}/{lobbyCode}/close", "POST"));
 
         public static async Task HeartbeatAsync(string lobbyCode)
