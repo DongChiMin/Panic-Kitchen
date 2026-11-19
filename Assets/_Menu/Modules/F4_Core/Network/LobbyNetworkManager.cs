@@ -241,7 +241,12 @@ namespace PanicKitchen.Menu.Core
                 yield return null;
             }
 
-            yield return new WaitForFixedUpdate();
+            // KHÔNG dùng WaitForFixedUpdate: ConnectionController pause gameplay (timeScale = 0) ngay frame sau khi load
+            // để mở intro → FixedUpdate không chạy nữa → coroutine kẹt, nhân vật chỉ spawn sau countdown (map hiện trống
+            // rồi nhân vật xuất hiện đột ngột; màn loading cũng không biết lúc nào tắt). Chỉ cần collider station đã
+            // vào physics scene cho FindClearGameplaySpawn → đồng bộ transform thủ công.
+            yield return null;
+            Physics.SyncTransforms();
 
             if (NetworkManager.Singleton == null || !NetworkManager.Singleton.IsServer) yield break;
 
