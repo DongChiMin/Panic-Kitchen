@@ -116,6 +116,25 @@ using (var scope = app.Services.CreateScope())
         var db = scope.ServiceProvider.GetRequiredService<GameDbContext>();
         db.Database.Migrate();
         Console.WriteLine("[Database] Migration applied successfully.");
+
+        // Đồng bộ lại TotalStars = tổng sao tốt nhất mỗi stage (dữ liệu cũ từng cộng dồn theo lượt chơi
+        // nên leaderboard lệch với số sao hiện trên danh sách level). Idempotent, chạy mỗi lần khởi động.
+        var bestPerUser = db.UserProgresses
+            .GroupBy(p => new { p.UserId, p.StageId })
+            .Select(g => new { g.Key.UserId, Best = g.Max(p => p.StarCollected) })
+            .AsEnumerable()
+            .GroupBy(x => x.UserId)
+            .ToDictionary(g => g.Key, g => g.Sum(x => x.Best));
+        int fixedUsers = 0;
+        foreach (var user in db.Users)
+        {
+            int expected = bestPerUser.TryGetValue(user.Id, out var stars) ? stars : 0;
+            if (user.TotalStars == expected) continue;
+            user.TotalStars = expected;
+            fixedUsers++;
+        }
+        if (fixedUsers > 0) db.SaveChanges();
+        Console.WriteLine($"[Database] TotalStars recalculated, {fixedUsers} user(s) fixed.");
     }
     catch (Exception ex)
     {
