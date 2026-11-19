@@ -8,8 +8,9 @@
 | Scene | Path | Vai trò |
 |---|---|---|
 | Bootstrap_Scene | `Assets/_Menu/Scenes/Bootstrap_Scene.unity` | Scene đầu tiên — chứa `Bootstrap` GO (NetworkManager + UnityTransport + BootstrapController), AudioManager (BGM/SFX), GameFlowManager, RoomData, SettingManager, EventSystem |
-| MainMenu_Scene | `Assets/_Menu/Scenes/MainMenu_Scene.unity` | Menu chính — 491 GO: MainMenu/Lobby/JoinLobby/LeaderBoard/LobbyInvite (View+Controller+UIController), Auth panels, CharacterSelect, LevelSelect |
-| Gameplay | `Assets/_Project/Scenes/Gameplay.unity` | Scene chơi — 323 GO, xem chi tiết dưới |
+| MainMenu_Scene | `Assets/_Menu/Scenes/MainMenu_Scene.unity` | Menu chính, đăng nhập, lobby, chọn nhân vật và màn chơi |
+| Gameplay | `Assets/_Project/Scenes/Gameplay.unity` | Scene chơi, nhận cấu hình level và dựng map lúc chạy |
+| LevelEditor_Scene | `Assets/_Project/Scenes/LevelEditor_Scene.unity` | Công cụ ngoài build. Mở qua `PanicKitchen/Level Editor/Mở và chạy`. |
 | SampleScene | `Assets/Scenes/SampleScene.unity` | Template Unity, không dùng |
 
 ### Gameplay.unity — nhóm object chính (theo separator comment trong scene)
@@ -20,7 +21,7 @@
 - `_______________Environment____________________`: `Plane`, `Main Camera`, `Directional Light`
 - `_______________UI_____________________________________________`: `Canvas_HUD` (LevelTimer, LevelOrder, LevelScore, LevelSummary, Stars, Report...), `Canvas_Panel`, `Canvas_Test`
 
-## Prefab inventory (45 prefab, bỏ vendor)
+## Prefab chính theo module
 
 ### _Menu — panels & items
 
@@ -87,35 +88,25 @@
 
 ## NetworkPrefabs list (`Assets/DefaultNetworkPrefabs.asset`)
 
-22 prefab đăng ký (thứ tự trong file):
-
-1. `_Project/.../Player/Prefab/Player` ← player thật
-2. `Cabbage`, 3. `CounterTop`, 4. `IngredientCrate`, 5. `Tomato`
-6. `ChoppingBoard`, 7. `TrashCan`, 8. `NetworkObjectPool`
-9. `Cabbage_Chopped`, 10. `Tomato_Chopped`, 11. `Carrot`, 12. `Carrot_Chopped`
-13. `Root_Ingredient`, 14. `Plate`, 15. `PlateStation`
-16. `DeliveryCounter`, 17. `_Menu/Prefabs/Player/Player` (bản menu-side), 18. `Pot`
-19. `SinkStation`, 20. `StoveStation`
-21. `DeliveryCounter_scale` ← **variant do tool convert sinh** (scale của instance trong layout)
-22. `CounterTop_isSpawn_HoldPoint` ← **variant do tool convert sinh** (`_isSpawn` + HoldPoint)
+Danh sách đăng ký có 52 tham chiếu prefab. Các nhóm chính gồm player, station và biến thể theo layout, nguyên liệu theo trạng thái, nồi, đĩa và network object pool. Danh sách đầy đủ nằm trong `Assets/DefaultNetworkPrefabs.asset`.
 
 > Unity chỉ đồng bộ **position/rotation** khi spawn NetworkObject, **không sync scale**. Vì vậy instance trong layout bị đổi scale/field khác prefab gốc được tool sinh thành prefab variant riêng và đăng ký vào list này (xem §Layout level).
 
 ## Layout level (`LevelSO.levelPrefab`)
 
-Server instantiate layout khi vào Gameplay, nhưng **layout không chứa NetworkObject nào** — chỉ visual tĩnh + `LevelAnchor`. Mỗi anchor giữ `stationPrefab` (+ `rotationOffset`, + `initialItemPrefab` tùy chọn — vật phẩm đặt sẵn lên station khi bắt đầu, hiện dùng cho Pot trên StoveStation ở `Layout_Tutorial`); `LevelLoader` spawn station từ prefab gốc tại vị trí anchor. `StoveStation` mặc định tắt lửa (`_fireVisual`), chỉ bật khi nồi trên bếp đang nấu.
+Prefab màn chơi có `LevelRoot` với hai nhánh `Environment` và `Layout`. `LevelLoader` instantiate prefab trên mọi máy. Client giữ `Environment`, host giữ thêm `Layout` và dùng `LevelAnchor` để spawn station mạng sau khi các máy tải scene xong. Mỗi anchor có `stationPrefab`, `rotationOffset` và có thể đặt `initialItemPrefab`, chẳng hạn nồi đặt sẵn trên bếp. Với prefab cũ thiếu `LevelRoot`, mỗi máy dựng môi trường từ `WorldSO.environmentPrefab`.
 
-Mỗi layout có nhóm `Layout/PlayerSpawns` với 4 `PlayerSpawnPoint` (index 0–3, gizmo P1–P4 + mũi tên hướng nhìn); kéo chúng tới đúng khu của từng người chơi. Level editor tự thêm 4 điểm mặc định khi tạo/lưu level. Level chia khu bắt buộc nhiều người: đặt `LevelSO.requiredPlayers` — thẻ level (`LevelCard.prefab`, con `PlayersBadge`) hiện nhãn "N PLAYERS", và khi một người điều khiển nhiều nhân vật thì HUD (`Canvas_HUD/SwitchCharacterHint`, script `SwitchCharacterHintUI`) hiện "TAB Switch Chef" dưới tên level.
+Nhóm `Layout/PlayerSpawns` chứa 4 `PlayerSpawnPoint` (index 0–3) để định vị và hướng nhìn nhân vật. Level Editor thêm điểm mặc định khi tạo/lưu. `LevelSO.requiredPlayers` quy định số nhân vật tối thiểu cần spawn. Khi ít người hơn số nhân vật, host phân thêm nhân vật cho người chơi hiện có. HUD hiện `TAB Switch Chef` khi một người sở hữu nhiều nhân vật.
 
 - Tooling: menu `PanicKitchen/Level Layout/` → *Phân tích* (dry-run) · *Convert layout đang chọn* · *Convert tất cả layout trong LevelSO* · *Kiểm tra layout* (validator).
 - Code: `_Project/Modules/F1_Gameplay/NetworkGameplay/Editor/` (`LevelAnchorConverter`, `LevelLayoutValidator`, `LevelLayoutMenu`, `NetworkPrefabRegistration`), assembly `PanicKitchen.Network.Gameplay.Editor`.
-- Layout hiện có: `F3_ItemData/Data/Level/Prefab/Layout_Tutorial.prefab` — 15 anchor, 0 NetworkObject.
+- Layout nằm trong `F3_ItemData/Data/Level/Prefab/`. Dữ liệu được chọn ở lobby lấy từ `LevelDatabase.asset` của `_Menu`, sau đó theo tham chiếu `LevelSO.levelPrefab`.
+- `LevelDatabase.asset` tham chiếu `Level_1` (`Assets/Resources/Levels/Level_1.asset`, ID `w1_1`) và `Level_MechanicTest` (`F3_ItemData/Data/Level/`, ID `mechanic_test`, `isDebug`). `Level_MechanicTest` cũng là `_fallbackLevel`/`_levelData` trong `Gameplay.unity` (dùng khi mở thẳng scene để debug). Màn debug chỉ hiện trong danh sách level khi chạy trong Editor.
 - Validator báo lỗi khi: còn NetworkObject trong layout · anchor chưa gán prefab · prefab không phải root / có hash 0 / chưa đăng ký list.
-- Lưu ý: client **không** instantiate layout → visual tĩnh đặt trong layout chỉ tồn tại trên server.
 
-## Theme KayKit — Chương 1 "Farmhouse Bistro" (cập nhật 2026-11-03, branch `feat/kaykit-theme`)
+## Lịch sử chuyển theme KayKit (2026-11-03, branch `feat/kaykit-theme`)
 
-> Thay toàn bộ visual station/vật cầm/môi trường/món ăn từ Overcooked 2 sang **KayKit Restaurant Bits (CC0)** tại `Assets/Asset/KayKit_Restaurant_Bits_1.0_FREE`. Kế hoạch chi tiết: [PLAN-kaykit-theme-swap.md](PLAN-kaykit-theme-swap.md). Logic gameplay/network **không đổi** (chỉ `Plate.cs` thêm 2 field tùy chọn).
+> Các ghi chú dưới đây ghi lại đợt chuyển theme. Chapter đầu trong `LevelDatabase.asset` hiện là `WORLD 1  BURGER BISTRO`, với `World_Burger.asset` (`world_burger`). Nguồn asset hiện dùng được ghi trong [CREDITS.md](../CREDITS.md). Kế hoạch gốc nằm ở [PLAN-kaykit-theme-swap.md](PLAN-kaykit-theme-swap.md).
 
 - **Visual**: mỗi prefab station/holdable có child `__KayKitVisual` (mesh KayKit, material `Asset/KayKit…/Materials/M_KayKit.mat` copy từ material nhúng của FBX + bật Emission cho highlight). Quầy/crate kéo XZ cho vừa ô lưới (1.5 m), chiều cao = `ItemScale` 0.6 để khớp `HoldPoint`; đồ cầm/đĩa/nồi scale đều 0.6. Child `__AssetPackVisual` (Overcooked) đã xoá, trừ TrashCan.
 - **Plate**: `_cleanVisual`/`_dirtyVisual` (mesh `plate`/`plate_dirty`) — `SetDirty/SetClean` bật/tắt; nếu để trống vẫn đổi material như cũ.

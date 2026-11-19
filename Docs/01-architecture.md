@@ -12,20 +12,20 @@ Version: `0.1.0`, companyName `DefaultCompany` (chưa đổi). 3 scene trong bui
 
 ```
 Assets/
-├── _Menu/          # 109 script — bootstrap, auth, main menu, lobby, character select.
+├── _Menu/          # Bootstrap, auth, main menu, lobby, character select.
 │                   # KHÔNG có asmdef riêng → nằm trong Assembly-CSharp
 │   ├── Modules/F1_Presentation/   # View/Controller các màn hình menu
 │   ├── Modules/F2_Runtime/        # Controller logic mainmenu (auth, lobby...)
 │   ├── Modules/F3_Data/           # API clients, DTO, ScriptableObject DB, SignalR client
 │   ├── Modules/F4_Core/           # Core menu-side
 │   └── Prefabs/, Scenes/          # Bootstrap_Scene.unity, MainMenu_Scene.unity
-├── _Project/       # 112 script — gameplay. 9 asmdef PanicKitchen.*
+├── _Project/       # Gameplay và công cụ editor, chia assembly theo module.
 │   └── Modules/
-│       ├── F1_Gameplay/    # GameController, NetworkGameplay, UI gameplay
+│       ├── F1_Gameplay/    # Gameplay, NetworkGameplay, UI, Feel
 │       ├── F2_RuntimeEntities/  # Player, Stations, Holdables, ObjectSpawner
 │       ├── F3_ItemData/    # PanicKitchen.Item (ScriptableObject item/dish)
 │       └── F4_Core/        # PanicKitchen.Core + PanicKitchen.Network.Core
-├── _Shared/        # 21 script — DongChiMin.Shared (extension/helper, zero deps)
+├── _Shared/        # DongChiMin.Shared (extension/helper)
 ├── _Server/        # (ngoài Assets/) backend ASP.NET Core — xem 06-backend.md
 ├── Resources/      # ServerNotificationPanel.prefab
 └── Scenes/SampleScene.unity   # scene mẫu, không dùng
@@ -33,41 +33,28 @@ Assets/
 
 ## Assembly dependency graph
 
-```
-                    (không reference gì)
-        PanicKitchen.Core          DongChiMin.Shared (Assets/_Shared)
-              ↑        ↑                    ↑
-   PanicKitchen.Item  PanicKitchen.Network.Core ← Unity.Netcode.Runtime
-        ↑     ↑              ↑
-        │     │       PanicKitchen.Network.Gameplay ← Netcode, Collections
-        │     │              ↑
-PanicKitchen.Holdable ──── (referenced by Network.Gameplay)
-PanicKitchen.Stations ──── (referenced by Network.Gameplay)
-PanicKitchen.Player ──── (referenced by Network.Gameplay; cũng ref Unity.InputSystem)
-PanicKitchen.Gameplay ← Item, Core, ObjectSpawner, Shared, Network.Gameplay, UI, DOTween
-PanicKitchen.UI ← TMP(Unity.TextMeshPro), Core, Shared, Item, Network.Gameplay
-LabDiner.LocalObjectSpawner ← (zero deps, tên cũ dự án "LabDiner")
-```
-
-Chi tiết reference từng asmdef:
+`Assets/_Project` có 11 asmdef runtime và 2 asmdef dành cho Editor. `Assets/_Shared` có 1 asmdef runtime. Bảng dưới liệt kê các tham chiếu trực tiếp trong `.asmdef`.
 
 | Assembly | Path | References |
 |---|---|---|
 | PanicKitchen.Core | `_Project/Modules/F4_Core/Core` | — (layer đáy) |
-| DongChiMin.Shared | `_Shared/` | — |
+| DongChiMin.Shared | `_Shared/` | Unity.InputSystem |
 | PanicKitchen.Item | `_Project/Modules/F3_ItemData` | Core, Shared |
 | PanicKitchen.Network.Core | `_Project/Modules/F4_Core/NetworkCore` | Core, Unity.Netcode.Runtime |
 | PanicKitchen.Holdable | `.../Holdables` | Core, **Item** |
 | PanicKitchen.Stations | `.../Stations` | Core, **Item** |
-| PanicKitchen.Player | `.../Player` (tên assembly: `Player`) | Core, Unity.InputSystem |
+| `Player` | `.../Player` | Core, Shared, Unity.InputSystem |
 | LabDiner.LocalObjectSpawner | `.../ObjectSpawner` | — |
-| PanicKitchen.Gameplay | `.../F1_Gameplay/Gameplay` | Item, Core, ObjectSpawner, Shared, Network.Gameplay, UI, DOTween.Modules |
-| PanicKitchen.Network.Gameplay | `.../F1_Gameplay/NetworkGameplay` | Player, Holdable, Stations, Item, Core, Shared, Network.Core, Netcode, Collections |
-| PanicKitchen.UI | `.../F1_Gameplay/UI` | TMP, Core, Shared, Item, Network.Gameplay |
+| PanicKitchen.Feel | `.../F1_Gameplay/Feel` | — |
+| PanicKitchen.Gameplay | `.../F1_Gameplay/Gameplay` | Feel, Item, Core, LocalObjectSpawner, Shared, Network.Gameplay, UI, Netcode, TextMeshPro, InputSystem, RenderPipelines.Core.Runtime, DOTween.Modules |
+| PanicKitchen.Network.Gameplay | `.../F1_Gameplay/NetworkGameplay` | Feel, Player, Holdable, Stations, Item, Core, Shared, LocalObjectSpawner, Netcode, Collections |
+| PanicKitchen.UI | `.../F1_Gameplay/UI` | TextMeshPro, Network.Core, Core, Shared, Item, Network.Gameplay |
+| PanicKitchen.Network.Gameplay.Editor | `.../NetworkGameplay/Editor` | Feel, Network.Gameplay, Item, Network.Core, Netcode, LocalObjectSpawner, Stations, Holdable, Core, UnityEngine.UI |
+| PanicKitchen.LevelEditor | `.../NetworkGameplay/LevelEditor` | Network.Gameplay, Network.Gameplay.Editor, Item, Netcode |
 
-**Nguyên tắc phụ thuộc**: Core/Shared là đáy → Item → (Holdable, Stations, Player) → Network.Core/Network.Gameplay → Gameplay/UI. Không được reference ngược chiều.
+`PanicKitchen.Feel` chứa event và cấu hình hiệu ứng. `Network.Gameplay` phát sự kiện, còn `GameFeelDirector` trong `PanicKitchen.Gameplay` phát SFX/VFX cục bộ. Hai assembly Editor chứa công cụ dựng, chỉnh và kiểm tra layout. `PanicKitchen.LevelEditor` dùng ràng buộc `UNITY_EDITOR`.
 
-## Khu `Assets/_Shared` (assembly `DongChiMin.Shared`, 21 script, zero deps)
+## Khu `Assets/_Shared` (assembly `DongChiMin.Shared`)
 
 | Nhóm | Class chính | Trách nhiệm |
 |---|---|---|
@@ -81,13 +68,13 @@ Chi tiết reference từng asmdef:
 | Interface | `IInteractable` (bản cũ 4 method — gameplay network dùng bản `PanicKitchen.Core.IInteractable` riêng), `IUIPanel` (marker) | |
 | Session Data | `CharacterSessionData` (static) — `LocalCharacterIndex`; `GameplaySessionData` + `SessionPlayerInfo` + `GameSessionSnapshot` (static) | **Cầu nối dữ liệu duy nhất lobby → gameplay**: host build snapshot, client nhận qua MSG_SESSION_SNAPSHOT rồi khởi tạo scene Gameplay từ đó |
 
-> Dù zero reference, assembly này được mọi assembly khác tham chiếu ngược (autoReferenced). Namespace base lẫn lộn: `DongChiMin.Shared` (_Shared) vs `PanicKitchen.Core` (_Project) — các manager _Menu kế thừa `Singleton<T>` của _Project.
+`DongChiMin.Shared` được tham chiếu từ `Assembly-CSharp` qua `autoReferenced`. Các assembly riêng khai báo tham chiếu tới `_Shared` trong `.asmdef` khi cần. Các manager `_Menu` dùng `Singleton<T>` của `PanicKitchen.Core`.
 
 ## Stack ngoài Unity
 
 - **Backend HTTP**: `_Server` — ASP.NET Core 9, EF Core + PostgreSQL (Docker port 5000:8080), SignalR hub `PresenceHub`, Cloudinary (avatar), Firebase Admin (Google OAuth). Chi tiết: [06-backend.md](06-backend.md).
 - **Client API**: `Assets/_Menu/Modules/F3_Data/Api/` — `ApiConfig.BaseServerUrl` từ env `SERVER_BASE_URL` (mặc định `http://localhost:5000`), env load từ `Assets/StreamingAssets/client.env`.
-- **Unity Gaming Services**: Relay 1.2.0 (join code multiplayer), Authentication (dùng chung Firebase token — xem 04-network.md).
+- **Unity Gaming Services**: Relay 1.2.0 (join code multiplayer) và Unity Authentication ẩn danh để sử dụng Relay. Luồng Google/Firebase xác thực tài khoản game với backend riêng. Xem [04-network.md](04-network.md).
 - **Tools**: MCP For Unity (`com.coplaydev.unity-mcp`) — HTTP MCP server port 8080; ParrelSync (test multiplayer 2 editor); NativeFilePicker.
 
 ## Conventions đáng chú ý (quan sát từ code)

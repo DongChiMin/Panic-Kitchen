@@ -1,6 +1,6 @@
 # 02 — Khu `Assets/_Menu` (bootstrap · auth · menu · lobby · character select)
 
-> ~109 script, namespace `PanicKitchen.Menu.*`, **không có asmdef riêng** → nằm trong Assembly-CSharp. MVC-ish 3 lớp: **F1_Presentation** (View) + **F2_Runtime** (Controller + UIController) + **F3_Data** (client API/data) + **F4_Core** (manager nền tảng).
+> Namespace `PanicKitchen.Menu.*`, **không có asmdef riêng** → nằm trong Assembly-CSharp. **F1_Presentation** chứa View, **F2_Runtime** chứa Controller và UIController, **F3_Data** chứa client API và dữ liệu, **F4_Core** chứa các thành phần nền tảng.
 
 ## 1. Luồng khởi động
 
@@ -39,6 +39,7 @@
 | `AuthClient` | Login/Register/GoogleLogin/RefreshToken |
 | `GoogleOAuthPC` | OAuth Google PC: mở browser, HttpListener localhost:5200, đổi code → Firebase id_token |
 | `AccountClient`, `ProfileClient` | REST account/profile (avatar multipart, change password...) |
+| `AvatarCache` (`F3_Data/Player/`) | Cache sprite theo URL, nhớ URL theo userId và gộp các lượt tải cùng URL. Menu, profile, lobby và các item dùng chung cache. `EditProfileController` đưa ảnh vừa cập nhật vào cache. |
 | `FriendClient` (+`FriendRequestData`) | REST friend + cache lời mời realtime, badge đếm mới; "bạn mới" (`AddNewFriend` từ `FriendRequestAccepted` → toast ở `MenuRealtimeData`; `SyncNewFriendsAsync` so với tập `FR_KnownFriends_{userId}` trong PlayerPrefs để bắt lúc offline; `MarkFriendsViewed` khi đóng panel Friend) — chấm đỏ nút Friend menu + `Badge` trên tab Friend List (`FriendPanelView.friendListBadge`) |
 | `LeaderboardClient` + `TopPlayerDTO` | GET /api/leaderboard/{count} |
 | `LobbyApiClient` | REST /api/lobbies: Create/Join/Leave/Close/Heartbeat/SetMap/Kick/EndGame (EndGame = mở lại lobby Playing→Pending sau ván) |
@@ -47,12 +48,13 @@
 | `MenuRealtimeData` | Owner PresenceHubClient, reconnect 10s, chuyển tiếp event presence/friend-request/lobby-invite/notification |
 | `ServerNotificationData` | Hàng đợi thông báo + trạng thái lỗi kết nối + auto retry |
 | `CharacterDatabaseSO` (+`PlayerData` SO), `LevelDatabaseSO` (+`LevelChapter`) | DB nhân vật / màn chơi (LevelSO thuộc _Project/F3_ItemData) |
+| `GameResultClient`, `LevelProgressData` | Gửi kết quả và đọc tiến độ từ API. `GameResultReporter` ở `F2_Runtime/Shared/` nhận kết quả do gameplay phát và cập nhật dữ liệu tiến độ sau khi gửi thành công. |
 
 ## 4. F2_Runtime — Controller (namespace `PanicKitchen.Menu.Runtime`)
 
 **Lobby**: `LobbyController` (điều phối chính: Ready/Start/SelectLevel/Invite, pipeline vào game) · `CharacterSelectController` (prev/next → CharacterSessionData + SendCharacterSelect) · `LobbyCharacterVisualManager` (model 3D tại 4 spawn point, cache theo slot+charIndex) · `LobbyCharacterNetworkAdapter` (bridge player-list → event) · `LevelListController` (chọn màn theo chapter, unlock theo MaxStage) · `PlayerFrameItemController` (slot: avatar/kick) · `LobbyInviteController` (mời bạn).
 
-**Mainmenu**: `MainMenuController` (menu chính, tạo lobby) · `JoinLobbyController` (nhập mã 6 số) · `AutoLoginController` · `Login/RegisterController` · `LeaderBoardController` · `SettingController` · `PlayController` (⚠️ dead code).
+**Mainmenu**: `MainMenuController` (menu chính, tạo lobby) · `JoinLobbyController` (nhập mã 6 số) · `JoinRequestFlow` (gửi yêu cầu vào phòng qua SignalR và gọi REST join sau khi host duyệt) · `AutoLoginController` · `Login/RegisterController` · `LeaderBoardController` · `SettingController` · `PlayController` (⚠️ dead code). Xem [luồng kết nối](04-network.md#2-transport--relay--3-tầng-authentication) và các trường hợp duyệt ở [05-scenes-prefabs.md](05-scenes-prefabs.md).
 
 **Friend** (3 tab): `FriendController` (máy trạng thái tab) · `AddFriendController` · `RequestController`.
 
@@ -71,7 +73,6 @@ View chỉ chứa `[SerializeField]` + getter + `Set...()`. Chính: `LobbyView` 
 - **Heartbeat lobby chạy 2 nơi song song**: `LobbyManager.HostHeartbeatRoutine` + `LobbyController.HeartbeatRoutine` — cả 2 gọi `LobbyApiClient.HeartbeatAsync` mỗi 15s → **gấp đôi request**. Nên xoá 1 nơi.
 - ~10 class `*UIController` là khuôn giống nhau — ứng viên base class chung.
 - 4 chỗ tự viết JSON builder riêng (LobbyApiClient/FriendClient/ProfileClient/AuthClient) thay vì 1 helper chung.
-- Avatar download + Sprite.Create lặp 4 nơi; chỉ LobbyView có cache.
 - **Bảo mật**: `UserSession.SecretKey = "PanicKitchen_SuperSecret_2026"` hard-code (XOR — chỉ che mắt).
 - **Editor-only fallback**: `CharacterSelectController`, `LobbyCharacterVisualManager`, `LobbyController.EnsureLevelDatabase` dùng `UnityEditor.AssetDatabase` trong `#if UNITY_EDITOR` → **build sẽ null** nếu thiếu serialize reference.
 - Typos: thư mục `Enviroment`, `IF_Comfirm`/`BTN_Comfirm`, `PonitRequire`, GO "RoomData" thực ra là `LobbyData`.

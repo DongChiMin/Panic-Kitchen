@@ -25,7 +25,7 @@
 | `LobbyController` | Tạo/tham gia lobby, mời bạn (SignalR); `POST {code}/end-game` mở lại lobby (`Playing`→`Pending`) khi Return to Room |
 | `LeaderboardController` | BXH top player |
 | `ProfileController` | Hồ sơ, avatar (Cloudinary) |
-| `GameController` | Game data (level, score?) |
+| `GameController` | `POST /api/game/result` ghi kết quả ván, `GET /api/game/progress` đọc tiến độ người chơi |
 | `PresenceHub` (SignalR) | Online status, friend notification, lobby invite realtime |
 
 ## Phía Unity gọi backend

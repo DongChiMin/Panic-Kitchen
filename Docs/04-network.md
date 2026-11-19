@@ -1,6 +1,6 @@
 # 04 — Luồng Network (Netcode for GameObjects + Relay + Backend SignalR)
 
-> Có **2 hệ network song song**: (1) **Netcode realtime gameplay** (host-authoritative, ClientServer topology, qua Unity Relay) và (2) **Backend HTTP + SignalR** (auth/lobby metadata/friend/notification). Đừng nhầm 2 luồng này.
+> **Netcode for GameObjects qua Unity Relay** đồng bộ ván chơi theo mô hình ClientServer. Host xử lý tương tác, vật phẩm, đơn và điểm. Máy sở hữu nhân vật điều khiển transform. **Backend HTTP + SignalR** phụ trách tài khoản, thông tin lobby, bạn bè, thông báo và tiến độ.
 
 ## 1. NetworkManager setup
 
@@ -8,7 +8,7 @@
 - `Bootstrap_Scene` GO `Bootstrap` — **bản chính thức production** (DontDestroyOnLoad, tồn tại suốt app).
 - `Gameplay.unity` GO `_______________NetworkManager_________________________` — bản debug để test thẳng scene Gameplay.
 
-**NetworkConfig:** topology ClientServer · `ConnectionApproval=1` · PlayerPrefab = `_Project/.../Player/Prefab/Player.prefab` (gồm `PlayerInputNetworkAdapter`, `PlayerActionNetworkAdapter`, `PlayerMover`, `PlayerSkin`, `ObjectDetector`, `NetworkTransform`, Rigidbody) · NetworkPrefabsList = `Assets/DefaultNetworkPrefabs.asset` (22 prefab — chi tiết [05](05-scenes-prefabs.md)) · TickRate 30 · EnableSceneManagement=1 · ForceSamePrefabs=1 · RecycleNetworkIds (120s) · SpawnTimeout 10s · LoadSceneTimeOut 120s.
+**NetworkConfig:** topology ClientServer · `ConnectionApproval=1` · PlayerPrefab = `_Project/.../Player/Prefab/Player.prefab` (gồm `PlayerInputNetworkAdapter`, `PlayerActionNetworkAdapter`, `PlayerMover`, `PlayerSkin`, `ObjectDetector`, `NetworkTransform`, Rigidbody) · NetworkPrefabsList = `Assets/DefaultNetworkPrefabs.asset` (xem [05](05-scenes-prefabs.md)) · TickRate 30 · EnableSceneManagement=1 · ForceSamePrefabs=1 · RecycleNetworkIds (120s) · SpawnTimeout 10s · LoadSceneTimeOut 120s.
 
 **Connection approval** (`LobbyNetworkManager.ApprovalCheck`): từ chối khi host `_isStarting` hoặc lobby ≥ 4 người; nếu duyệt **`CreatePlayerObject = false`** → không có player object tự động: **lobby không giữ NetworkObject player nào**, server spawn player gameplay thủ công khi vào scene Gameplay (`SpawnGameplayCharactersForClient`).
 
@@ -20,7 +20,7 @@
 
 **Relay flow (production, `LobbyManager`):**
 1. **Host**: init UGS → `RelayService.CreateAllocationAsync(3)` → `GetJoinCodeAsync` → backend `LobbyApiClient.CreateLobbyAsync(relayJoinCode, 4)` (nhận LobbyCode 6 số) → `LobbyNetworkManager.StartHost(allocation)` (`SetRelayServerData(allocation, "dtls")`). Heartbeat 15s giữ lobby.
-2. **Client**: nhập LobbyCode 6 số → backend `JoinLobbyAsync(code)` trả `RelayJoinCode` → `RelayService.JoinAllocationAsync` → `SetRelayServerData(joinAlloc, "dtls")` → `StartClient()`. Timeout 15s.
+2. **Client**: nhập LobbyCode 6 số hoặc chọn Join bạn bè → `JoinRequestFlow` xin vào qua SignalR. Sau khi host duyệt, người chơi gọi REST join để lấy `RelayJoinCode`. Backend cũng cho phép thành viên hiện có hoặc người được mời hợp lệ gọi REST join. Tiếp theo client gọi `RelayService.JoinAllocationAsync` → `SetRelayServerData(joinAlloc, "dtls")` → `StartClient()`.
 3. **Offline host**: `SetConnectionData("127.0.0.1", 7777)` không Relay — không có caller production.
 
 **3 tầng auth riêng biệt:**
@@ -47,18 +47,26 @@
 | 7 | `MSG_SESSION_CANCEL` | S→all | Hủy phiên start (ai đó disconnect) |
 | 8 | `MSG_SELECTED_MAP` | S→all, S→1 | Host chọn map; client mới vào được gửi riêng level hiện tại (`SendSelectedMapTo` trong `OnClientConnected`) |
 
-## 4. RPC map (9 RPC, tất cả trong `PanicKitchen.Network.Gameplay`)
+## 4. RPC map
 
 | Class | Method | Hướng | Chức năng |
 |---|---|---|---|
-| `PlayerInputNetworkAdapter` | `SubmitMovementServerRpc(Vector3)` | Owner→S | Hướng di chuyển mỗi frame; server chạy vật lý trong FixedUpdate |
+| `PlayerInputNetworkAdapter` | `SubmitMovementServerRpc(Vector3)` | Owner→S | Gửi khi đổi hướng để đồng bộ animation và xử lý ngắt tương tác trên server |
 | | `RequestInteractServerRpc()` | Owner→S | Phím Interact: server gọi `Server_StartInteract` (thái/rửa) |
-| | `RequestPickDropServerRpc()` | Owner→S | **Trung tâm logic bưng bê** (~250 dòng, 100% server): pick/thả/ghép nguyên liệu vào Plate/Pot, trút Pot→Plate, bỏ rác, đặt Counter |
-| `ConnectionController` | `SetReadyServerRpc()` (`RequireOwnership=false`) | C→S | Báo ready màn intro |
+| | `RequestPickDropServerRpc()` | Owner→S | Server xử lý nhặt, thả, ghép nguyên liệu, trút nồi, bỏ rác và đặt lên quầy |
+| | `RequestDashServerRpc()` / `RequestThrowServerRpc()` | Owner→S | Báo dash cho server hoặc yêu cầu server ném nguyên liệu |
+| | `TeleportOwnerClientRpc()` | S→Owner | Đặt lại vị trí nhân vật trên máy có quyền ghi transform |
+| | `PlayThrowClientRpc()` | S→all | Phát animation ném |
+| `ConnectionController` | `ReportSceneLoadedServerRpc()` | C→S | Client báo đã tải scene Gameplay |
+| | `StartLevelServerRpc()` | Host→S | Host mở countdown khi mọi client đang kết nối đã tải xong |
 | | `HandleAllClientReadyClientRpc()` | S→all | Phát `LevelIntroEvent` countdown vào level |
-| `OrderManager` | `DeliverCorrectOrderClientRPC(dishId)` | S→all | Giao đúng món → UI effect + `ScoreManager` cộng điểm (server) |
-| | `DeliverWrongOrderClientRPC()` | S→all | Giao sai món → UI effect |
+| `OrderManager` | `DeliverCorrectOrderClientRPC(dishId)` / `DeliverWrongOrderClientRPC()` / `ExpireOrderClientRPC(dishId)` | S→all | Thông báo giao đúng, giao sai hoặc hết hạn cho UI và hiệu ứng |
 | `SettingController` | `RequestOpenServerRpc()` / `RequestCloseServerRpc()` (`RequireOwnership=false`) | Any→S | Mở/đóng setting → set NetworkVariable `_isSettingPanelOpen`; **raise pause/resume event trong callback OnValueChanged** để mọi máy cùng nhận (fix bug cũ) |
+| | `PlayerLeftClientRpc()` | S→all | Hiện thông báo khi người chơi rời ván |
+| `LevelChangeController` | `ProposeClientRpc()` / `RespondServerRpc()` / `CancelClientRpc()` / `PrepareLevelClientRpc()` | Hai chiều | Đề xuất đổi level, nhận phản hồi, hủy hoặc chuẩn bị level mới |
+| `LevelSummaryController` | `BroadcastResultClientRpc()` | S→all | Phát kết quả cuối ván |
+| `LevelSummaryButtonController` | `PrepareLevelClientRpc()` | S→all | Chuẩn bị level trước khi host tải lại Gameplay |
+| `CheatController` (`PanicKitchen.Gameplay`) | `SkipTimeClientRpc()` | S→all | Tua đồng hồ trong Editor hoặc Development Build |
 
 **Pattern `Server_Xxx`**: method tiền tố `Server_` (`Server_CarryItem`, `Server_DropItem`, `Server_StartInteract`, `Server_StartCooking`...) = "internal server API" — chỉ hợp lệ chạy trên server, gọi trực tiếp trong chuỗi sau khi ServerRpc đến, **không phải RPC**.
 
@@ -77,16 +85,16 @@
 | | `_carryingItemsNet: NetworkList<IngredientRequirementNet>` (Server) | Nguyên liệu trên đĩa — client tự suy `MatchingRecipe` + spawn visual local |
 | | `_carrierRef` (Owner) | Ai cầm đĩa |
 | `Pot/PotNetworkAdapter` | `_cookingProgress: NetworkVariable<ProgressNet>` (Server) | Struct `{IsStarted, StartTime, TotalTime, Progress}` **neo theo `NetworkManager.ServerTime.Time`** — client nội suy, không gửi mỗi frame; thêm nguyên liệu giữa chừng → progress ×0.5 |
-| | `_carryingItemsNet` (Server) | Nguyên liệu trong nồi; nấu xong server ghi state `Cooked` |
+| | `_carryingItemsNet` (Server) | Nguyên liệu trong nồi và trạng thái của từng món. Khi đạt ngưỡng, server ghi `Cooked` hoặc `Burnt`. Mỗi máy cập nhật hiệu ứng nấu từ danh sách nguyên liệu và tiến trình đã đồng bộ. |
 | | `_carrierRef` (Owner) | Ai cầm nồi |
 | `SinkNetworkAdapter` | `_dirtyPlatesCount` (Server) | Số đĩa bẩn cạnh bồn + vòng rửa tự động |
 | | `_isInteracting` (Server) | Có player đang rửa |
 | `OrderManager` | `_currentOrdersNet: NetworkList<FixedString32Bytes>` (Server) | Danh sách DishID đơn hàng — UI + spawn listen list này; late-joiner replay qua `RefreshLateJoiner` |
 | `ScoreManager` | `_currentScore` (Server) | Điểm tổng |
-| `ConnectionController` | `_clientIds` / `_readyClientIds: NetworkList<ulong>` (Server) | Client đã connect / đã ready màn intro |
+| `ConnectionController` | `_clientIds` / `_readyClientIds: NetworkList<ulong>`, `_expectedPlayers` (Server) | Danh sách client đã tải xong và số client cần chờ trước countdown |
 | `SettingController` | `_isSettingPanelOpen` (Server) | Setting mở = pause mọi máy |
 
-Struct network tự viết: `ProgressNet`, `IngredientRequirementNet` (`INetworkSerializable`, `FixedString32Bytes`). `LevelTimerUIController` cũng neo `ServerTime` như Pot — server chỉ phát mốc StartTime/TotalTime một lần.
+`ProgressNet` và `IngredientRequirementNet` triển khai `INetworkSerializable`. `LevelTimerUIController` lấy thời lượng từ `LevelSO`. Sau `HandleAllClientReadyClientRpc` và countdown cục bộ, từng máy lưu mốc bắt đầu từ `NetworkManager.ServerTime.Time` để tự tính thời gian còn lại. Mốc bắt đầu của đồng hồ trận là biến cục bộ. Mốc bắt đầu nấu do Host ghi vào `_cookingProgress` để đồng bộ qua mạng.
 
 ## 6. Spawn & ownership
 
@@ -94,7 +102,7 @@ Struct network tự viết: `ProgressNet`, `IngredientRequirementNet` (`INetwork
 
 | Đối tượng | Ai spawn | Cách |
 |---|---|---|
-| Player | Server (`LobbyNetworkManager.SpawnGameplayPlayerForClient`) | Spawn **trong scene Gameplay**, ngay sau `OnLoadEventCompleted` của scene đó: Instantiate `NetworkConfig.PlayerPrefab` tại vị trí trống (`FindClearGameplaySpawn`) → `SpawnWithOwnership(clientId)`. Player gameplay và lobby **tách biệt hoàn toàn**: lobby chỉ có danh sách `LobbyPlayers` + model local (`LobbyCharacterVisualManager`), không có NetworkObject nào; về `MainMenu_Scene` thì server `DespawnAllPlayers` (destroy) — Retry/Next Level thì object sống sót qua DDOL nên chỉ đặt lại vị trí, không spawn thêm |
+| Player | Server (`LobbyNetworkManager.SpawnGameplayCharactersForClient`) | Sau `OnLoadEventCompleted` và khi layout sẵn sàng, spawn tại `PlayerSpawnPoint` (dự phòng quanh tâm map) và gán ownership theo client. Retry/Next Level tái sử dụng nhân vật và điều chỉnh số lượng theo level. Về menu thì server despawn nhân vật gameplay, lobby dựng model cục bộ từ `LobbyPlayers`. |
 | Stations của level | Server (`LevelLoader` + `LevelAnchor`) | Instantiate `LevelSO.levelPrefab` (layout = visual tĩnh + các `LevelAnchor`) → mỗi anchor `SpawnManager.InstantiateAndSpawn(stationPrefab)` từ **prefab gốc đã đăng ký**. Spawn **sau `OnLoadEventCompleted`** (§7), không đặt sẵn trong scene |
 | Stations còn lại (StoveStation, HoldPoint, `NetworkItemSpawner`...) | Đặt sẵn trong scene Gameplay (in-scene NetworkObjects, ownership Server) | Không thuộc layout — vẫn nằm trong `Gameplay.unity` |
 | Ingredient/Plate/Pot runtime | Server qua `NetworkItemSpawner` + `NetworkObjectPool` | Pool prefab (`RegisterPrefab`) → `Get()` dequeue + `Spawn(true)`; despawn = `Despawn(false)` rồi trả queue (không destroy) |
@@ -103,7 +111,7 @@ Struct network tự viết: `ProgressNet`, `IngredientRequirementNet` (`INetwork
 Điểm spawn cụ thể: `IngredientCrateNetworkAdapter.GetItemToDrop` (raw), `ChoppingBoardNetworkAdapter.OnChopCompleted` (despawn raw → spawn Chopped), `PlateSpawnerNetworkAdapter`/`RespawnPlateAfterDelay` (đĩa), `SinkPlateDropperNetworkAdapter.HandleWashCompleted` (đĩa sạch), `DeliveryCounterNetworkAdapter.Server_CarryItem` (despawn khi giao).
 
 **Ownership & cầm đồ:**
-- Player object: ownership = client đó. `NetworkTransform` tự đồng bộ (client prediction mặc định NGO).
+- Player object có ownership và quyền ghi `NetworkTransform` ở client điều khiển. Owner chạy `PlayerMover` cục bộ, sau đó các máy nhận transform đã đồng bộ. Host giữ quyền xử lý tương tác, vật phẩm, đơn hàng và điểm.
 - Item/Station/Pot/Plate: server-spawn, **KHÔNG đổi ownership khi cầm** — server là authority toàn bộ.
 - "Đang được ai cầm" = `_carrierRef` (NetworkObjectReference); có carrier → tắt Rigidbody.isKinematic + Collider.
 - Vị trí trên tay: `PlayerActionNetworkAdapter.Server_CarryItem` **parent item vào NetworkObject của player** (không phải child thường — để Netcode replicate đúng parenting) rồi offset tới hold point.

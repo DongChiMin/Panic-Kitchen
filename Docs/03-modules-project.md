@@ -1,12 +1,12 @@
 # 03 — Khu `Assets/_Project` (gameplay: player · stations · items · orders · score)
 
-> ~113 script trong 10 assembly `Modules/`. Host-authoritative: mọi logic chạy trên server, client chỉ gửi input qua ServerRpc. Chi tiết network: [04-network.md](04-network.md).
+> Các assembly gameplay nằm trong `Modules/`. Máy sở hữu xử lý di chuyển nhân vật cục bộ. Host xử lý tương tác, vật phẩm, đơn hàng và điểm. Chi tiết network ở [04-network.md](04-network.md).
 
 ## 1. Chu trình một ván
 
-1. **Vào scene & chọn vai** — `NetworkRolePanel` + `NetworkRoleController` (scene) → `NetworkRoleManager.StartHost/Client/Server`; raise `OnStartLevelIntro` + pause (`timeScale=0`).
-2. **Ready & countdown** — `ConnectionController` giữ 2 `NetworkList<ulong>` (connected/ready); `LevelIntroUIController` hiện danh sách + nút Ready; đủ hết → `HandleAllClientReadyClientRpc` → countdown → `OnStartLevelTimer` + resume.
-3. **Cấu hình level** — `LevelSO` (availableRecipes, levelDuration, MaxConcurrentOrders, PlateBeDirty, ngưỡng sao + **`levelPrefab` = layout map**). Level chọn từ menu qua static `GameplayLevelSelection.Prepare/Resolve` — mọi manager gọi `Resolve(fallback)` lúc Awake. Layout là prefab **không chứa NetworkObject**: chỉ visual tĩnh + `LevelAnchor`; `LevelLoader` (in-scene ở Gameplay) instantiate layout rồi spawn station tại từng anchor sau `OnLoadEventCompleted`. Xem [04 §7](04-network.md) và [05](05-scenes-prefabs.md).
+1. **Vào scene**. Kết nối Host/Client đã được thiết lập từ lobby. Host dùng NGO để tải `Gameplay` cho cả phòng. `ConnectionController` mở màn intro và tạm dừng gameplay. `NetworkRolePanel` là lối debug để khởi tạo kết nối khi mở trực tiếp scene.
+2. **Chờ tải & countdown**. `ConnectionController` theo dõi số máy đã tải xong scene. Client báo qua `ReportSceneLoadedServerRpc`, host tự ghi nhận. Khi đủ, host bấm Start trên `LevelIntroUIController` → `StartLevelServerRpc` → `HandleAllClientReadyClientRpc` → countdown → `OnStartLevelTimer` và tiếp tục gameplay. Ready tại lobby là bước riêng trước khi tải scene.
+3. **Cấu hình level** — `LevelSO` có công thức, thời lượng, giới hạn đơn, đĩa bẩn, mốc sao và `levelPrefab`. `GameplayLevelSelection.Prepare/Resolve` chuyển lựa chọn màn từ menu sang gameplay. Với prefab có `LevelRoot`, `LevelLoader` dựng môi trường trên mọi máy từ nhánh `Environment`. Host dùng nhánh `Layout` để spawn station mạng ở các `LevelAnchor` sau `OnLoadEventCompleted`. Xem [04 §7](04-network.md) và [05](05-scenes-prefabs.md).
 4. **Spawn đơn** — `OrderManager` (server) mỗi 5s thêm 1 dishID vào NetworkList nếu chưa đủ `LevelSO.MaxConcurrentOrders`; ngoài ra luôn giữ tối thiểu `_minOrdersOnScreen` (2, không vượt max) đơn: giao/hết hạn là bù ngay (không bù khi intro/pause/hết giờ). Client `OnListChanged` → tra `DishDatabaseSO` → UI order (`LevelOrderUIController`/`OrderItem`/`CookGuide` — icon món + hướng dẫn chế biến).
    **Mốc sao theo số người**: `LevelSO.GetStarThresholds(n)` / `CountStars(total, n)` nhân 3 mốc gốc với hệ số (mặc định 1 / 1.5 / 1.9 / 2.2 cho 1–4 người, level ghi đè bằng `overrideStarScaling` + `starScaling`), làm tròn bội 10; `n` = `SessionPlayerCount.Current` = số người THẬT trong session snapshot (chơi một mình level cần 2 người vẫn là 1 → mốc gốc). Dùng ở HUD, server tính sao, màn tổng kết, thẻ level, gói gửi backend.
 5. **Chế biến** — `IngredientCrate` spawn nguyên liệu Raw → đặt lên `ChoppingBoard` giữ Interact để thái (xong despawn Raw → spawn Chopped) → bỏ vào `Pot` (nguyên liệu nấu được phải thái trước) → đặt pot lên `StoveStation` nấu (`ProgressNet` neo ServerTime, client nội suy; thêm nguyên liệu giữa chừng → progress ×0.5; xong state `Cooked`). `PotDishDetector` tìm công thức khớp.
@@ -45,9 +45,9 @@ Interface hệ cầm đồ: `ICarrier` (giữ đồ), `IHoldable` (được cầ
 | Class | Trách nhiệm |
 |---|---|
 | `PlayerInputHandler` | Đọc Input System: MovementInput + event Interact/PickDrop |
-| `PlayerMover` | Rigidbody velocity + xoay Slerp theo hướng từ server |
-| `PlayerSkin` | Model theo `_characterIndex`, Animator (Idle/Run/Carry/Interaction), vòng chỉ màu runtime |
-| `ObjectDetector` ⭐ | `OverlapSphereNonAlloc` mỗi 0.05s → `HighlightObject` gần nhất (chạy trên server) |
+| `PlayerMover` | Máy sở hữu áp dụng hướng di chuyển và dash cục bộ bằng Rigidbody. |
+| `PlayerSkin` | Model theo `_characterIndex`, Animator (Idle/Run/Carry/Interaction), vòng chỉ nhân vật đang điều khiển. |
+| `ObjectDetector` ⭐ | Dò và highlight vật thể gần nhân vật đang điều khiển. |
 | `PlayerAction` | 💀 IHighlightable dư trên prefab |
 | `CarrierZone`/`HoldableZone`/`InteractableZone` + bản `2` + 5 file `.Debug.cs` (~700 dòng) | 💀 Hệ trigger đời đầu bị ObjectDetector thay thế |
 
@@ -64,7 +64,7 @@ Interface hệ cầm đồ: `ICarrier` (giữ đồ), `IHoldable` (được cầ
 | `PlateManager`/`PotManager` [S] | Đăng ký + Init các adapter trong scene |
 | `TimerManager` [S] | 💀 **rỗng hoàn toàn** (17 dòng) — vẫn nằm trong scene |
 | `DishManager` | Prewarm prefab Dish vào LocalItemSpawner theo level |
-| `ConnectionController` | Theo dõi connect/disconnect + cơ chế Ready |
+| `ConnectionController` | Theo dõi tiến độ tải scene và cho host bắt đầu countdown khi đủ người đã tải xong. |
 | `PauseController` · `SettingController` | timeScale / đồng bộ setting qua NetworkVariable |
 | `NetworkItemSpawner` [S] ⭐ + `NetworkObjectPool`/`NetworkPoolableObject` | Pool + spawn/despawn network item (server-only) |
 | `PlateNetworkAdapter` ⭐ | Đĩa: NetworkList nguyên liệu, MatchingRecipe, dirty flag, visual local, nhận pot trút |
@@ -87,13 +87,13 @@ Interface hệ cầm đồ: `ICarrier` (giữ đồ), `IHoldable` (được cầ
 ### PanicKitchen.UI (`F1_Gameplay/UI`)
 `NetworkRoleController` 🔑 entry-point scene (nút Host/Client/Server) · `NetworkRolePanel` (3 button).
 
-## 3. Điều phối — KHÔNG có GameController
+## 3. Điều phối gameplay
 
-Không tồn tại class `GameController` (grep 0 kết quả); thư mục `GameController/` trống. Object `Gameplay Manager` trong scene chỉ là empty group. Trách nhiệm phân tán: input/hành động = `PlayerInputNetworkAdapter`; đơn/điểm = `OrderManager`+`ScoreManager`; ready/mở ván = `ConnectionController`+`LevelIntroUIController`+SO events; pause = `SettingController`+`PauseController`. **Thắng/thua chưa có logic** — điểm cộng dồn vô hạn, `OnLevelTimeOut` không listener.
+`PlayerInputNetworkAdapter` xử lý hành động, `OrderManager` và `ScoreManager` quản lý đơn và điểm, `ConnectionController` và `LevelIntroUIController` phụ trách sẵn sàng và mở ván, `SettingController` và `PauseController` điều phối tạm dừng. Khi hết giờ, `LevelEndController` nhận `OnLevelTimeOut` và dừng ván. `LevelSummaryController` tổng hợp số đơn, điểm và sao trên host, rồi gửi kết quả đến các client để hiển thị. `GameResultReporter` của khu `_Menu` gửi kết quả của tài khoản đã đăng nhập lên backend nếu level có ID và không phải level debug.
 
 ## 4. Thực thể runtime
 
-- **Player prefab** (= NetworkConfig.PlayerPrefab, `_Project/.../Player/Prefab/Player.prefab`): `NetworkObject`+`NetworkTransform`+`PlayerInputNetworkAdapter`+`PlayerActionNetworkAdapter`+`ObjectDetector`+`PlayerInputHandler`+`PlayerMover`+`PlayerSkin`+`PlayerAction`(💀). Owner đọc input → `SubmitMovementServerRpc` mỗi frame → server `PlayerMover` FixedUpdate → `_movementSpeed` sync → mọi máy animation. Prefab này **chỉ được spawn trong scene Gameplay** (server, `LobbyNetworkManager`) và bị despawn khi về lobby — lobby không có NetworkObject player nào.
+- **Player prefab** (`NetworkConfig.PlayerPrefab`, `_Project/.../Player/Prefab/Player.prefab`). Owner đọc input, chạy `PlayerMover` cục bộ và đồng bộ transform theo owner authority. `SubmitMovementServerRpc` gửi khi hướng thay đổi để server cập nhật animation đồng bộ và xử lý ngắt tương tác. `LobbyNetworkManager` spawn nhân vật trong Gameplay và despawn khi về lobby. Khi một người sở hữu nhiều nhân vật, `LocalCharacterSwitcher` đổi nhân vật nhận input bằng Tab.
 - **2 hệ pool song song**: `NetworkItemSpawner` (server, network thật) và `LocalItemSpawner` (máy cục bộ, chỉ visual Dish).
 - **Pattern adapter**: thân local (Stations/Holdable) + NetworkAdapter (Network.Gameplay). Điểm khớp công thức: sort recipes theo số nguyên liệu giảm dần rồi `IsContainAny` lấy match đầu.
 
