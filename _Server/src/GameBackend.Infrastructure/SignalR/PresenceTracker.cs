@@ -12,6 +12,12 @@ public class PresenceTracker : IPresenceTracker
 {
     private readonly ConcurrentDictionary<string, UserPresence> _users = new();
 
+    public Task ReplaceSession(string userId)
+    {
+        if (_users.TryGetValue(userId, out var presence)) presence.ReplaceConnections();
+        return Task.CompletedTask;
+    }
+
     public Task<bool> UserConnected(string userId, string connectionId)
     {
         // Thread-safe GetOrAdd

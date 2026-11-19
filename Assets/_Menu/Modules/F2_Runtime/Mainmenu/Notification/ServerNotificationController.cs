@@ -19,6 +19,120 @@ namespace PanicKitchen.Menu.Runtime
         private bool _handlingHostLoss;
         private bool _handlingKick;
         private ServerNotificationData _notificationData;
+        private LobbyResponseDto _recoveryLobby;
+        private int _recoveryVersion;
+        private System.Threading.Tasks.TaskCompletionSource<bool> _accountRestoreDecision;
+
+        public static async System.Threading.Tasks.Task<bool> OfferAccountRestoreAsync()
+        {
+            for (var i = 0; i < 50 && _instance == null; i++)
+                await System.Threading.Tasks.Task.Delay(100);
+            if (_instance == null || _instance._accountRestoreDecision != null) return false;
+            var controller = _instance;
+            var decision = new System.Threading.Tasks.TaskCompletionSource<bool>();
+            controller._accountRestoreDecision = decision;
+            ServerNotificationData.Instance.Add(new ServerNotificationDto
+            {
+                Title = ServerNotificationTitle.RestoreAccount,
+                Body = "Your account is deactivated and scheduled for deletion. Would you like to restore it?"
+            });
+            return await decision.Task;
+        }
+
+        public static async System.Threading.Tasks.Task OfferLobbyRecoveryAsync(LobbyResponseDto lobby)
+        {
+            if (lobby == null) return;
+            for (var i = 0; i < 50 && _instance == null; i++)
+                await System.Threading.Tasks.Task.Delay(100);
+            if (_instance == null) return;
+            var controller = _instance;
+            var isHost = false;
+            if (lobby.Members != null)
+                foreach (var member in lobby.Members)
+                    if (member.UserId == UserSession.UserId) isHost = member.IsHost;
+            if (lobby.Status != "Pending" || isHost)
+            {
+                await controller.CleanupRecoveredLobbyAsync(lobby);
+                ServerNotificationData.Instance.Add(new ServerNotificationDto
+                {
+                    Title = ServerNotificationTitle.LobbyRecoveryUnavailable,
+                    Body = isHost
+                        ? "The previous host session cannot be restored. The lobby has been closed."
+                        : "Gameplay cannot be restored safely. Your previous lobby membership was removed."
+                });
+                return;
+            }
+            controller._recoveryLobby = lobby;
+            var hostName = "Unknown";
+            if (lobby.Members != null)
+                foreach (var member in lobby.Members)
+                    if (member.IsHost) hostName = member.Username;
+            ServerNotificationData.Instance.Add(new ServerNotificationDto
+            {
+                Title = ServerNotificationTitle.ResumeLobby,
+                Body = $"Lobby {lobby.LobbyCode} | Host: {hostName} | {lobby.Members?.Length ?? 0}/{lobby.MaxPlayers} players | {lobby.Status} | Map: {(string.IsNullOrEmpty(lobby.SelectedMap) ? "Not selected" : lobby.SelectedMap)}. Press OK to continue or Exit to stay in the menu."
+            });
+            var version = ++controller._recoveryVersion;
+            await System.Threading.Tasks.Task.Delay(System.TimeSpan.FromSeconds(60));
+            if (controller != null && version == controller._recoveryVersion && controller._recoveryLobby == lobby)
+                await controller.DeclineRecoveryAsync();
+        }
+
+        private async System.Threading.Tasks.Task CleanupRecoveredLobbyAsync(LobbyResponseDto lobby)
+        {
+            try { await LobbyApiClient.LeaveLobbyAsync(lobby.LobbyCode); }
+            catch (System.Exception ex) { Debug.LogWarning($"[ServerNotificationController] Recovery cleanup failed: {ex.Message}"); }
+        }
+
+        private async System.Threading.Tasks.Task DeclineRecoveryAsync()
+        {
+            var lobby = _recoveryLobby;
+            _recoveryLobby = null;
+            _recoveryVersion++;
+            if (lobby != null) await CleanupRecoveredLobbyAsync(lobby);
+            if (_current?.Title == ServerNotificationTitle.ResumeLobby) DismissCurrent();
+        }
+
+        private async System.Threading.Tasks.Task AcceptRecoveryAsync()
+        {
+            var lobby = _recoveryLobby;
+            if (lobby == null) return;
+            _recoveryLobby = null;
+            _recoveryVersion++;
+            _retrying = true;
+            SetButtonsInteractable(false);
+            view?.Bind(new ServerNotificationDto { Title = ServerNotificationTitle.ResumeLobby, Body = "Connecting to the lobby..." });
+            var connected = false;
+            try
+            {
+                var current = await LobbyApiClient.GetLobbyAsync(lobby.LobbyCode);
+                if (current == null || current.Status != "Pending" || current.Members == null ||
+                    System.Array.Find(current.Members, m => m.UserId == UserSession.UserId) == null)
+                    throw new System.InvalidOperationException("The lobby is no longer available.");
+                var completion = new System.Threading.Tasks.TaskCompletionSource<bool>();
+                var started = await LobbyManager.JoinLobbyAsync(lobby.LobbyCode, (success, _) => completion.TrySetResult(success));
+                if (started)
+                {
+                    var winner = await System.Threading.Tasks.Task.WhenAny(completion.Task, System.Threading.Tasks.Task.Delay(20000));
+                    connected = winner == completion.Task && await completion.Task;
+                    if (connected) await LobbyApiClient.ConfirmRecoveryAsync(lobby.LobbyCode);
+                }
+            }
+            catch (System.Exception ex) { Debug.LogWarning($"[ServerNotificationController] Recovery failed: {ex.Message}"); }
+            finally
+            {
+                _retrying = false;
+                SetButtonsInteractable(true);
+            }
+            if (!connected)
+            {
+                LobbyNetworkManager.Instance?.Shutdown();
+                LobbyData.Instance?.Clear();
+                await CleanupRecoveredLobbyAsync(lobby);
+                ServerNotificationData.Instance.Add(new ServerNotificationDto { Title = ServerNotificationTitle.FailedToJoinLobby, Body = "Could not reconnect to the lobby. Your old membership was removed." });
+            }
+            DismissCurrent();
+        }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStaticState() => _instance = null;
@@ -63,7 +177,7 @@ namespace PanicKitchen.Menu.Runtime
             if (view != null)
             {
                 view.CloseButton?.onClick.AddListener(Close);
-                view.OkButton?.onClick.AddListener(Close);
+                view.OkButton?.onClick.AddListener(Ok);
             }
             _notificationData = ServerNotificationData.Instance;
             if (_notificationData != null)
@@ -86,7 +200,7 @@ namespace PanicKitchen.Menu.Runtime
             if (view != null)
             {
                 view.CloseButton?.onClick.RemoveListener(Close);
-                view.OkButton?.onClick.RemoveListener(Close);
+                view.OkButton?.onClick.RemoveListener(Ok);
             }
             if (_notificationData != null)
             {
@@ -100,6 +214,8 @@ namespace PanicKitchen.Menu.Runtime
 
         private void OnDestroy()
         {
+            _accountRestoreDecision?.TrySetResult(false);
+            _accountRestoreDecision = null;
             if (_instance == this) _instance = null;
         }
 
@@ -180,12 +296,35 @@ namespace PanicKitchen.Menu.Runtime
         public void Close()
         {
             if (_current == null || _closing || _retrying) return;
+            if (_current.Title == ServerNotificationTitle.RestoreAccount)
+            {
+                var decision = _accountRestoreDecision;
+                _accountRestoreDecision = null;
+                DismissCurrent();
+                decision?.TrySetResult(false);
+                return;
+            }
+            if (_current.Title == ServerNotificationTitle.ResumeLobby) { _ = DeclineRecoveryAsync(); return; }
             if (IsConnectionError(_current.Title) && ServerNotificationData.Instance.HasConnectionFailure)
             {
                 _ = RetryCurrentConnectionAsync(_current);
                 return;
             }
             DismissCurrent();
+        }
+
+        private void Ok()
+        {
+            if (_current?.Title == ServerNotificationTitle.RestoreAccount && !_retrying)
+            {
+                var decision = _accountRestoreDecision;
+                _accountRestoreDecision = null;
+                DismissCurrent();
+                decision?.TrySetResult(true);
+            }
+            else if (_current?.Title == ServerNotificationTitle.ResumeLobby && !_retrying)
+                _ = AcceptRecoveryAsync();
+            else Close();
         }
 
         private static bool IsConnectionError(ServerNotificationTitle title) =>

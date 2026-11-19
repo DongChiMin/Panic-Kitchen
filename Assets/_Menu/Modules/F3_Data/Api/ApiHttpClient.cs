@@ -13,6 +13,7 @@ namespace PanicKitchen.Menu.Data
         {
             public string message;
             public string Message;
+            public string code;
         }
 
         // A safe GET checks the backend without repeating a possibly non-idempotent request.
@@ -74,7 +75,7 @@ namespace PanicKitchen.Menu.Data
                 else if (request.responseCode >= 500)
                     ServerNotificationData.Instance?.ReportRestFailure(serverError: true);
 
-                throw new ApiRequestException(ReadError(request), request.responseCode);
+                throw new ApiRequestException(ReadError(request), request.responseCode, ReadErrorCode(request));
             }
 
             throw new ApiRequestException("The request could not be completed.");
@@ -101,11 +102,22 @@ namespace PanicKitchen.Menu.Data
             catch { }
             return $"{message} ({request.responseCode}): {body}";
         }
+
+        private static string ReadErrorCode(UnityWebRequest request)
+        {
+            try { return JsonUtility.FromJson<ErrorDto>(request.downloadHandler?.text)?.code; }
+            catch { return null; }
+        }
     }
 
     public sealed class ApiRequestException : Exception
     {
         public long StatusCode { get; }
-        public ApiRequestException(string message, long statusCode = 0) : base(message) => StatusCode = statusCode;
+        public string Code { get; }
+        public ApiRequestException(string message, long statusCode = 0, string code = null) : base(message)
+        {
+            StatusCode = statusCode;
+            Code = code;
+        }
     }
 }
