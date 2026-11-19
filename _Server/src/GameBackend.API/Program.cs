@@ -52,6 +52,7 @@ builder.Services.AddScoped<GameBackend.Application.Interfaces.ILobbyService, Gam
 builder.Services.AddScoped<GameBackend.Application.Interfaces.ILobbyInviteService, GameBackend.Infrastructure.Services.LobbyInviteService>();
 builder.Services.AddScoped<GameBackend.Application.Interfaces.IJoinRequestService, GameBackend.Infrastructure.Services.JoinRequestService>();
 builder.Services.AddHostedService<GameBackend.Infrastructure.Services.LobbyCleanupService>();
+builder.Services.AddSingleton<GameBackend.API.Services.PasswordResetService>();
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
 builder.Services.AddDbContext<GameDbContext>(options =>

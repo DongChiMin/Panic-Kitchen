@@ -12,6 +12,8 @@ namespace PanicKitchen.Menu.Data
             public static string Login => $"{Base}/login";
             public static string Google => $"{Base}/google";
             public static string Refresh => $"{Base}/refresh";
+            public static string ForgotPassword => $"{Base}/forgot-password";
+            public static string ResetPassword => $"{Base}/reset-password";
         }
 
         public static class Profile

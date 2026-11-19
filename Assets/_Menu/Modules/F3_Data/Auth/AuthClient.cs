@@ -77,6 +77,26 @@ namespace PanicKitchen.Menu.Data
             return await PostAsync<AuthResponseDto>(ApiConfig.Auth.Refresh, JsonUtility.ToJson(reqDto));
         }
 
+        [Serializable] private class ForgotPasswordRequestDto { public string Email; }
+        [Serializable] private class ResetPasswordRequestDto { public string Email; public string Code; public string NewPassword; }
+        [Serializable] public class MessageResponseDto { public string message; }
+
+        /// <summary>Gửi mã đặt lại mật khẩu (6 số) tới email. Lỗi → ném ApiRequestException kèm message của server.</summary>
+        public static async Task<string> ForgotPasswordAsync(string email)
+        {
+            var dto = new ForgotPasswordRequestDto { Email = email };
+            var response = await PostAsync<MessageResponseDto>(ApiConfig.Auth.ForgotPassword, JsonUtility.ToJson(dto));
+            return response?.message;
+        }
+
+        /// <summary>Đặt mật khẩu mới bằng mã vừa nhận. Lỗi → ném ApiRequestException.</summary>
+        public static async Task<string> ResetPasswordAsync(string email, string code, string newPassword)
+        {
+            var dto = new ResetPasswordRequestDto { Email = email, Code = code, NewPassword = newPassword };
+            var response = await PostAsync<MessageResponseDto>(ApiConfig.Auth.ResetPassword, JsonUtility.ToJson(dto));
+            return response?.message;
+        }
+
         private static async Task<T> PostAsync<T>(string url, string json) where T : class
         {
             return await ApiHttpClient.SendJsonAsync<T>(() =>

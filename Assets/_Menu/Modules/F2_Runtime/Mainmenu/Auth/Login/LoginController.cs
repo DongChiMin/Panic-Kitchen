@@ -13,6 +13,8 @@ namespace PanicKitchen.Menu.Runtime
         [SerializeField] private MenuPanelEvent loginPanelEvent;
         [SerializeField] private MenuPanelEvent registerPanelEvent;
         [SerializeField] private MenuPanelEvent menuPanelEvent;
+        [Tooltip("Panel ForgotPasswordPanel (con của LoginView, mặc định tắt).")]
+        [SerializeField] private ForgotPasswordPopup forgotPasswordPopup;
 
 
         private void OnEnable()
@@ -21,10 +23,30 @@ namespace PanicKitchen.Menu.Runtime
             view.BTN_GoogleLogin.onClick.AddListener(OnGoogleLoginClicked);
             view.BTN_GoToRegister.onClick.AddListener(OnGoToRegisterClicked);
             view.BTN_Back.onClick.AddListener(OnBackClicked);
+            if (view.BTN_ForgotPassword != null) view.BTN_ForgotPassword.onClick.AddListener(OnForgotPasswordClicked);
+            if (forgotPasswordPopup != null) forgotPasswordPopup.PasswordReset += HandlePasswordReset;
+        }
+
+        private void OnForgotPasswordClicked()
+        {
+            if (forgotPasswordPopup != null) forgotPasswordPopup.Show(view.IF_Email.text.Trim());
+        }
+
+        // Đặt lại mật khẩu xong: điền sẵn email, xoá ô mật khẩu cũ.
+        private void HandlePasswordReset(string email)
+        {
+            view.IF_Email.text = email;
+            view.IF_Password.text = string.Empty;
         }
 
         private void OnDisable()
         {
+            if (view.BTN_ForgotPassword != null) view.BTN_ForgotPassword.onClick.RemoveListener(OnForgotPasswordClicked);
+            if (forgotPasswordPopup != null)
+            {
+                forgotPasswordPopup.PasswordReset -= HandlePasswordReset;
+                forgotPasswordPopup.Hide();
+            }
             view.BTN_Login.onClick.RemoveListener(OnLoginClicked);
             view.BTN_GoogleLogin.onClick.RemoveListener(OnGoogleLoginClicked);
             view.BTN_GoToRegister.onClick.RemoveListener(OnGoToRegisterClicked);

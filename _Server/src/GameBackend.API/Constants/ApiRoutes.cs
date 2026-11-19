@@ -13,6 +13,8 @@ public static class ApiRoutes
         public const string Google = "google";
         public const string Refresh = "refresh";
         public const string OAuthSuccess = "oauth-success";
+        public const string ForgotPassword = "forgot-password";
+        public const string ResetPassword = "reset-password";
     }
 
     public static class Profile
