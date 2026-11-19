@@ -6,8 +6,6 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.SignalR;
 using System.Security.Claims;
-using GameBackend.Infrastructure.Persistence;
-using Microsoft.EntityFrameworkCore;
 
 namespace GameBackend.API.Controllers;
 
@@ -19,28 +17,12 @@ public class LobbyController : ControllerBase
     private readonly ILobbyService _lobbyService;
     private readonly IHubContext<PresenceHub> _hub;
     private readonly IJoinRequestService _joinRequests;
-    private readonly GameDbContext _db;
 
-    public LobbyController(ILobbyService lobbyService, IHubContext<PresenceHub> hub, IJoinRequestService joinRequests, GameDbContext db)
+    public LobbyController(ILobbyService lobbyService, IHubContext<PresenceHub> hub, IJoinRequestService joinRequests)
     {
         _lobbyService = lobbyService;
         _hub = hub;
         _joinRequests = joinRequests;
-        _db = db;
-    }
-
-    [HttpPost("{code}/confirm-recovery")]
-    public async Task<IActionResult> ConfirmRecovery([FromRoute] string code)
-    {
-        var userId = GetUserId();
-        if (userId == null) return Unauthorized();
-        var now = DateTime.UtcNow;
-        var updated = await _db.Users
-            .Where(u => u.Id == userId && u.RecoveryLobbyCode == code && u.RecoveryExpiresAt > now)
-            .Where(u => _db.LobbyMembers.Any(m => m.UserId == u.Id && m.LobbyId == code && m.Lobby.Status == GameBackend.Domain.Enums.LobbyStatus.Pending && m.Lobby.HostUserId != u.Id))
-            .ExecuteUpdateAsync(setters => setters.SetProperty(u => u.RecoveryLobbyCode, (string?)null)
-                .SetProperty(u => u.RecoveryExpiresAt, (DateTime?)null));
-        return updated == 1 ? Ok() : Conflict(new { Message = "Lobby recovery expired or unavailable." });
     }
 
     private Guid? GetUserId()

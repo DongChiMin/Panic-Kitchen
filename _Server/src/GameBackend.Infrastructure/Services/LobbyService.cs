@@ -56,7 +56,7 @@ public class LobbyService : ILobbyService
     public async Task<LobbyResponse> JoinLobbyAsync(Guid userId, string lobbyCode)
     {
 
-        await CleanupUserLobbiesAsync(userId, lobbyCode);
+        await CleanupUserLobbiesAsync(userId);
 
         await using var tx = await _db.Database.BeginTransactionAsync();
 
@@ -105,9 +105,6 @@ public class LobbyService : ILobbyService
 
     public async Task LeaveLobbyAsync(Guid userId, string lobbyCode)
     {
-        await _db.Users.Where(u => u.Id == userId && u.RecoveryLobbyCode == lobbyCode)
-            .ExecuteUpdateAsync(setters => setters.SetProperty(u => u.RecoveryLobbyCode, (string?)null)
-                .SetProperty(u => u.RecoveryExpiresAt, (DateTime?)null));
         var lobby = await _db.Lobbies
             .Include(l => l.Members)
             .FirstOrDefaultAsync(l => l.Id == lobbyCode);
@@ -276,12 +273,12 @@ public class LobbyService : ILobbyService
         await _db.SaveChangesAsync();
     }
 
-    private async Task CleanupUserLobbiesAsync(Guid userId, string? exceptLobbyCode = null)
+    private async Task CleanupUserLobbiesAsync(Guid userId)
     {
 
         var existing = await _db.LobbyMembers
             .Include(m => m.Lobby).ThenInclude(l => l.Members)
-            .Where(m => m.UserId == userId && m.Lobby.Status != LobbyStatus.Inactive && m.LobbyId != exceptLobbyCode)
+            .Where(m => m.UserId == userId && m.Lobby.Status != LobbyStatus.Inactive)
             .ToListAsync();
 
         foreach (var m in existing)

@@ -27,39 +27,7 @@ public class LobbyCleanupService : BackgroundService
         {
             await Task.Delay(ScanInterval, stoppingToken);
             await CleanupExpiredLobbiesAsync();
-            await CleanupExpiredRecoveriesAsync();
         }
-    }
-
-    private async Task CleanupExpiredRecoveriesAsync()
-    {
-        using var scope = _scopeFactory.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<GameDbContext>();
-        var now = DateTime.UtcNow;
-        await using var tx = await db.Database.BeginTransactionAsync();
-        var expired = await db.Users.FromSqlInterpolated($"SELECT * FROM \"Users\" WHERE \"RecoveryExpiresAt\" <= {now} FOR UPDATE SKIP LOCKED").ToListAsync();
-        foreach (var user in expired)
-        {
-            var code = user.RecoveryLobbyCode;
-            user.RecoveryLobbyCode = null;
-            user.RecoveryExpiresAt = null;
-            if (code == null) continue;
-            var lobby = await db.Lobbies.Include(l => l.Members).FirstOrDefaultAsync(l => l.Id == code);
-            if (lobby == null || lobby.Status == LobbyStatus.Inactive) continue;
-            if (lobby.HostUserId == user.Id)
-            {
-                db.LobbyMembers.RemoveRange(lobby.Members);
-                lobby.Status = LobbyStatus.Inactive;
-                lobby.RelayJoinCode = null;
-            }
-            else
-            {
-                var member = lobby.Members.FirstOrDefault(m => m.UserId == user.Id);
-                if (member != null) db.LobbyMembers.Remove(member);
-            }
-        }
-        if (expired.Count != 0) await db.SaveChangesAsync();
-        await tx.CommitAsync();
     }
 
     private async Task CleanupExpiredLobbiesAsync()

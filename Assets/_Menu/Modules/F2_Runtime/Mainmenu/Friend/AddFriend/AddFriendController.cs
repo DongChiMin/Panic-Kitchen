@@ -7,16 +7,20 @@ namespace PanicKitchen.Menu.Runtime
 {
     public sealed class AddFriendController : FriendWidgetItemsController
     {
-        // Không nghe OnPresenceChanged nữa: tab này không hiện trạng thái online của người lạ,
-        // tải lại theo mỗi lần ai đó online/offline chỉ tốn query.
+        private MenuRealtimeData realtime;
+
         protected override void OnEnable()
         {
             base.OnEnable();
+            realtime = MenuRealtimeData.Instance;
+            if (realtime != null) realtime.OnPresenceChanged += OnPresenceChanged;
             FriendRequestData.Instance.OnRequestsChanged += OnRequestsChanged;
         }
 
         protected override void OnDisable()
         {
+            if (realtime != null) realtime.OnPresenceChanged -= OnPresenceChanged;
+            realtime = null;
             if (FriendRequestData.Instance != null)
                 FriendRequestData.Instance.OnRequestsChanged -= OnRequestsChanged;
             base.OnDisable();
@@ -34,7 +38,6 @@ namespace PanicKitchen.Menu.Runtime
             {
                 if (player == null || string.IsNullOrEmpty(player.UserId) ||
                     player.UserId == UserSession.UserId || !seen.Add(player.UserId)) continue;
-                if (string.Equals(player.Relationship, FriendRelationshipNames.Friend, System.StringComparison.OrdinalIgnoreCase)) continue;
 
                 FriendRequestData.Instance.SyncSentState(player.UserId, player.Relationship);
                 var item = CreateItem();
@@ -47,6 +50,7 @@ namespace PanicKitchen.Menu.Runtime
             ReportEmpty(rendered == 0, "No players found");
         }
 
+        private void OnPresenceChanged(string _) => Refresh();
         private void OnRequestsChanged() => Refresh();
     }
 }

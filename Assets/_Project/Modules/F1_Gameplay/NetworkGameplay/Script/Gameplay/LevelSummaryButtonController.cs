@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using PanicKitchen.Item;
 using Unity.Netcode;
 using UnityEngine;
@@ -25,8 +24,7 @@ namespace PanicKitchen.Network.Gameplay
 
         [Header("Data")]
         [SerializeField] private GamePauseEvent _gameResumeEvent;
-        [Tooltip("Dự phòng khi scene không có LevelChangeController. Bình thường Next Level dùng LevelChangeController.Levels " +
-                 "(danh sách đầy đủ) để không bị lệch như trước — list này từng chỉ có 2 level nên Next Level bị khoá.")]
+        [Tooltip("Thứ tự các level dùng cho Retry/Next Level. Nạp cùng asset trên mọi máy vì là scene reference.")]
         [SerializeField] private LevelSO[] _levelOrder;
 
         [Header("Scene Names")]
@@ -54,8 +52,10 @@ namespace PanicKitchen.Network.Gameplay
                 _btnReturnToRoom?.onClick.AddListener(HandleReturnToRoom);
                 _btnRetry?.onClick.AddListener(HandleRetry);
                 _btnNextLevel?.onClick.AddListener(HandleNextLevel);
-                RefreshNextButton();
-                LevelSummaryController.OnSummaryReceived += HandleSummaryReceived;
+
+                // Không còn level kế thì khóa nút Next Level thay vì bấm rồi chẳng xảy ra gì.
+                if (_btnNextLevel != null && FindNextLevel() == null)
+                    _btnNextLevel.interactable = false;
             }
         }
 
@@ -63,19 +63,9 @@ namespace PanicKitchen.Network.Gameplay
         {
             base.OnNetworkDespawn();
             if (Instance == this) Instance = null;
-            LevelSummaryController.OnSummaryReceived -= HandleSummaryReceived;
             if (_btnReturnToRoom != null) _btnReturnToRoom.onClick.RemoveListener(HandleReturnToRoom);
             if (_btnRetry != null) _btnRetry.onClick.RemoveListener(HandleRetry);
             if (_btnNextLevel != null) _btnNextLevel.onClick.RemoveListener(HandleNextLevel);
-        }
-
-        // Tính lại lúc hiện bảng tổng kết: lúc spawn LevelChangeController có thể chưa sẵn sàng.
-        private void HandleSummaryReceived(LevelSummaryResult _) => RefreshNextButton();
-
-        private void RefreshNextButton()
-        {
-            // Không còn level kế thì khóa nút Next Level thay vì bấm rồi chẳng xảy ra gì.
-            if (_btnNextLevel != null) _btnNextLevel.interactable = FindNextLevel() != null;
         }
 
         // ===== Host-only handlers =====
@@ -86,7 +76,6 @@ namespace PanicKitchen.Network.Gameplay
 
             // Bỏ pause (timeScale là global, không tự reset khi đổi scene).
             _gameResumeEvent.Raise();
-            GameplayCarryCleanup.Server_ReleaseAllCarriedItems();
 
             // Netcode SceneManager: host load thì mọi client tự chuyển theo.
             NetworkManager.SceneManager.LoadScene(_mainMenuScene, UnityEngine.SceneManagement.LoadSceneMode.Single);
@@ -97,7 +86,6 @@ namespace PanicKitchen.Network.Gameplay
             if (!IsServer) return;
 
             _gameResumeEvent.Raise();
-            GameplayCarryCleanup.Server_ReleaseAllCarriedItems();
             // GameplayLevelSelection vẫn giữ level hiện tại (static) nên chỉ cần load lại scene.
             NetworkManager.SceneManager.LoadScene(_gameplayScene, UnityEngine.SceneManagement.LoadSceneMode.Single);
         }
@@ -109,15 +97,14 @@ namespace PanicKitchen.Network.Gameplay
             LevelSO next = FindNextLevel();
             if (next == null) return;
 
-            string mapId = GetMapId(next);
-            if (!PrepareLocally(next, mapId)) return;
+            string mapId = !string.IsNullOrWhiteSpace(next.ID) ? next.ID : next.name;
+            if (!GameplayLevelSelection.Prepare(next, mapId)) return;
 
             // Client phải Prepare đúng level mới trước khi scene event tới
             // (cùng connection nên ClientRpc luôn được xử lý trước scene load).
             PrepareLevelClientRpc(mapId);
 
             _gameResumeEvent.Raise();
-            GameplayCarryCleanup.Server_ReleaseAllCarriedItems();
             NetworkManager.SceneManager.LoadScene(_gameplayScene, UnityEngine.SceneManagement.LoadSceneMode.Single);
         }
 
@@ -127,72 +114,33 @@ namespace PanicKitchen.Network.Gameplay
             // Host đã Prepare riêng ở HandleNextLevel.
             if (IsServer) return;
 
-            foreach (LevelSO level in OrderedLevels())
+            foreach (LevelSO level in _levelOrder)
             {
-                if (string.Equals(GetMapId(level), mapId, System.StringComparison.OrdinalIgnoreCase) && PrepareLocally(level, mapId))
-                    return;
+                if (level == null) continue;
+                if (GameplayLevelSelection.Prepare(level, mapId)) return;
             }
-            Debug.LogWarning($"[LevelSummaryButton] Client không tìm thấy level '{mapId}' trong danh sách level.");
-        }
-
-        private static string GetMapId(LevelSO level) => !string.IsNullOrWhiteSpace(level.ID) ? level.ID : level.name;
-
-        private static bool PrepareLocally(LevelSO level, string mapId)
-        {
-            if (level == null || !GameplayLevelSelection.Prepare(level, mapId)) return false;
-            // Snapshot.MapId phải theo level đang chơi, nếu không lần Next Level sau tính từ level cũ (lặp lại level).
-            if (DongChiMin.Shared.GameplaySessionData.Snapshot != null)
-                DongChiMin.Shared.GameplaySessionData.Snapshot.MapId = mapId;
-            return true;
-        }
-
-        /// <summary>Danh sách level (bỏ debug) sắp theo unlockOrder, ưu tiên danh sách đầy đủ của LevelChangeController.</summary>
-        private List<LevelSO> OrderedLevels()
-        {
-            IEnumerable<LevelSO> source = LevelChangeController.Instance != null && LevelChangeController.Instance.Levels != null &&
-                                          LevelChangeController.Instance.Levels.Count > 0
-                ? LevelChangeController.Instance.Levels
-                : (IEnumerable<LevelSO>)(_levelOrder ?? new LevelSO[0]);
-
-            var result = new List<LevelSO>();
-            foreach (LevelSO level in source)
-                if (level != null && !level.isDebug && !result.Contains(level)) result.Add(level);
-            // Sort ổn định theo unlockOrder (List.Sort không ổn định → dùng index phụ).
-            var indexed = new List<(LevelSO level, int index)>();
-            for (int i = 0; i < result.Count; i++) indexed.Add((result[i], i));
-            indexed.Sort((a, b) =>
-            {
-                int byOrder = Mathf.Max(0, a.level.isTutorial ? 0 : a.level.unlockOrder)
-                    .CompareTo(Mathf.Max(0, b.level.isTutorial ? 0 : b.level.unlockOrder));
-                return byOrder != 0 ? byOrder : a.index.CompareTo(b.index);
-            });
-            result.Clear();
-            foreach (var entry in indexed) result.Add(entry.level);
-            return result;
+            Debug.LogWarning($"[LevelSummaryButton] Client không tìm thấy level '{mapId}' trong _levelOrder.");
         }
 
         private LevelSO FindNextLevel()
         {
-            List<LevelSO> ordered = OrderedLevels();
-            LevelSO current = GameplayLevelSelection.Resolve(null);
-            int index = current != null ? ordered.IndexOf(current) : -1;
-            if (index < 0)
+            string currentId = DongChiMin.Shared.GameplaySessionData.SelectedLevelName;
+            bool foundCurrent = false;
+            foreach (LevelSO level in _levelOrder)
             {
-                string currentId = DongChiMin.Shared.GameplaySessionData.SelectedLevelName;
-                for (int i = 0; i < ordered.Count; i++)
+                if (level == null) continue;
+                if (!foundCurrent)
                 {
-                    if (string.Equals(GetMapId(ordered[i]), currentId, System.StringComparison.OrdinalIgnoreCase) ||
-                        string.Equals(ordered[i].name, currentId, System.StringComparison.OrdinalIgnoreCase))
+                    string id = !string.IsNullOrWhiteSpace(level.ID) ? level.ID : level.name;
+                    if (string.Equals(id, currentId, System.StringComparison.OrdinalIgnoreCase) ||
+                        string.Equals(level.name, currentId, System.StringComparison.OrdinalIgnoreCase))
                     {
-                        index = i;
-                        break;
+                        foundCurrent = true;
                     }
+                    continue;
                 }
+                return level; // Level đầu tiên sau level hiện tại trong thứ tự đã serialize.
             }
-            if (index < 0) return null;
-
-            for (int i = index + 1; i < ordered.Count; i++)
-                if (ordered[i].levelPrefab != null) return ordered[i]; // bỏ qua level "coming soon" chưa có map
             return null;
         }
     }

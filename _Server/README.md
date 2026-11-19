@@ -125,14 +125,20 @@ docker compose up -d --build
 ---
 
 ### 3.2. Cập nhật Database (EF Core Migrations)
+> **Lưu ý:** Build (kể cả `docker compose up -d --build api`) chỉ biên dịch code và tạo/cập nhật image API; lệnh này không áp dụng EF Core migration và không thay đổi schema PostgreSQL. Mỗi khi có migration mới chưa được áp dụng, chạy `dotnet ef database update` một lần từ thư mục `_Server/`. Lệnh chỉ tác động đến database trong connection string của project API. Kiểm tra `ConnectionStrings:DefaultConnection` trong `src/GameBackend.API/appsettings.json` trước khi chạy để chắc chắn đang cập nhật đúng database.
 
-API thử chạy `Database.Migrate()` khi khởi động bằng connection string của tiến trình API. Build image không tự thay đổi database; khi API khởi động, các migration còn thiếu sẽ được áp dụng. Lỗi migration được ghi log và ứng dụng tiếp tục chạy, nên kiểm tra `docker compose logs api` và schema. Kiểm tra connection string để tránh cập nhật nhầm database.
+Sau khi container PostgreSQL đã chạy, chạy lệnh migration để khởi tạo các bảng trong Database:
 
-Có thể chạy thủ công trên máy có .NET SDK và EF CLI, với connection string trỏ đến database cần cập nhật:
+* **Nếu máy có cài sẵn `dotnet ef`**:
+  ```bash
+  dotnet ef database update --project src/GameBackend.Infrastructure/GameBackend.Infrastructure.csproj --startup-project src/GameBackend.API/GameBackend.API.csproj
+  ```
+* **Hoặc thực thi trực tiếp bên trong Container API**:
+  ```bash
+  dotnet ef database update --project src/GameBackend.Infrastructure/GameBackend.Infrastructure.csproj --startup-project src/GameBackend.API/GameBackend.API.csproj
+  ```
 
-```bash
-dotnet ef database update --project src/GameBackend.Infrastructure/GameBackend.Infrastructure.csproj --startup-project src/GameBackend.API/GameBackend.API.csproj
-```
+---
 
 ### 3.3. Kiểm tra trạng thái các Container
 ```bash
@@ -220,7 +226,7 @@ Sau khi khởi động thành công:
 
 | Dịch vụ / Tính năng | Địa chỉ truy cập | Ghi chú |
 | :--- | :--- | :--- |
-| **Swagger UI (REST API)** | [http://localhost:5000/swagger](http://localhost:5000/swagger) | Chỉ bật khi môi trường API là Development |
+| **Swagger UI (REST API)** | [http://localhost:5000/swagger](http://localhost:5000/swagger) | Giao diện test toàn bộ API trực quan |
 | **SignalR Realtime Hub** | `ws://localhost:5000/hubs/presence` | Hub WebSocket quản lý trạng thái online |
 | **PostgreSQL Database** | `localhost:5432` (hoặc port trong `.env`) | Dùng DBeaver/pgAdmin kết nối |
 
@@ -249,7 +255,3 @@ Mở file `test-signalr.html` có sẵn trong thư mục `_Server/` bằng trìn
   1. Gọi API `POST /api/auth/login` để lấy chuỗi `AccessToken`.
   2. Bấm nút **Authorize** (ổ khóa màu xanh ở góc trên bên phải Swagger UI).
   3. Điền theo định dạng: `Bearer <chuỗi_token_vừa_lấy>` và bấm Authorize.
-
-## Khôi phục mật khẩu qua email
-
-Cấu hình SMTP trong `.env` theo `.env.smtp.example`; Compose chuyển các biến vào API. Khi chạy trực tiếp, đặt biến môi trường cho tiến trình vì ASP.NET Core không tự đọc `.env`. Xem [luồng khôi phục, endpoint và kiểm thử](ACCOUNT_RECOVERY.md).

@@ -65,8 +65,6 @@ public class ProfileController : ControllerBase
 
         var presence = await _tracker.GetPresence(targetId.Value.ToString());
         string status = presence == null ? "Offline" : presence.Status.ToString();
-        // Chưa kết bạn thì không lộ trạng thái online.
-        if (relationship == "Stranger" || relationship == "RequestSent") status = "Hidden";
 
         return Ok(new
         {

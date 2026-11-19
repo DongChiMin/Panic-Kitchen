@@ -12,9 +12,6 @@ namespace PanicKitchen.Menu.Data
             public static string Login => $"{Base}/login";
             public static string Google => $"{Base}/google";
             public static string Refresh => $"{Base}/refresh";
-            public static string PasswordRecoveryRequestOtp => $"{Base}/password-recovery/request-otp";
-            public static string PasswordRecoveryVerifyOtp => $"{Base}/password-recovery/verify-otp";
-            public static string PasswordRecoveryReset => $"{Base}/password-recovery/reset-password";
         }
 
         public static class Profile
@@ -40,7 +37,6 @@ namespace PanicKitchen.Menu.Data
         public static class Account
         {
             public static string Base => $"{BaseApiUrl}/account";
-            public static string Restore => $"{Base}/restore";
         }
 
         public static class Lobby

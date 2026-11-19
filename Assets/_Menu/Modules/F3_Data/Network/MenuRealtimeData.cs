@@ -1,9 +1,7 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Collections.Concurrent;
 using PanicKitchen.Core;
-using PanicKitchen.Menu.Core;
 using UnityEngine;
 
 namespace PanicKitchen.Menu.Data
@@ -15,9 +13,6 @@ namespace PanicKitchen.Menu.Data
         private CancellationTokenSource _connectionLoopCancellation;
         private Task _connectionLoopTask;
         private static bool _isQuitting;
-        private readonly ConcurrentQueue<Action> _mainThreadActions = new();
-        private float _nextSessionCheck;
-        private bool _checkingSession;
 
         public event Action<string> OnPresenceChanged;
         public event Action<FriendRequestDto> OnFriendRequestReceived;
@@ -36,7 +31,6 @@ namespace PanicKitchen.Menu.Data
             transform.SetParent(null);
             DontDestroyOnLoad(gameObject);
             _hubClient = new PresenceHubClient();
-            UserSession.OnSessionRevoked += QueueRevokedSession;
             _hubClient.OnReceiveFriendRequest += HandleFriendRequest;
             _hubClient.OnFriendRequestAccepted += HandleFriendRequestAccepted;
             _hubClient.OnReceiveLobbyInvite += HandleLobbyInvite;
@@ -66,40 +60,7 @@ namespace PanicKitchen.Menu.Data
 
         public new static MenuRealtimeData Instance => EnsureInstance();
 
-        private void Update()
-        {
-            _hubClient?.PumpEvents();
-            while (_mainThreadActions.TryDequeue(out var action)) action();
-            if (UserSession.IsLoggedIn && !_checkingSession && Time.unscaledTime >= _nextSessionCheck)
-            {
-                _nextSessionCheck = Time.unscaledTime + 15f;
-                _ = CheckSessionAsync();
-            }
-        }
-
-        private async Task CheckSessionAsync()
-        {
-            _checkingSession = true;
-            try { await AccountClient.GetAccountAsync(); }
-            catch (Exception) { /* Network failures are reported by ApiHttpClient. */ }
-            finally { _checkingSession = false; }
-        }
-
-        private void QueueRevokedSession() => _mainThreadActions.Enqueue(HandleRevokedSession);
-
-        private void HandleRevokedSession()
-        {
-            if (!UserSession.IsLoggedIn) return;
-            ServerNotificationData.Instance?.Add(new ServerNotificationDto
-            {
-                Title = ServerNotificationTitle.SignedInElsewhere,
-                Body = "Your account was signed in on another device. You have been signed out."
-            });
-            LobbyNetworkManager.Instance?.Shutdown();
-            LobbyData.Instance?.Clear();
-            UserSession.ClearSession();
-            UnityEngine.SceneManagement.SceneManager.LoadScene("MainMenu_Scene");
-        }
+        private void Update() => _hubClient?.PumpEvents();
 
         public void Connect()
         {
@@ -222,13 +183,6 @@ namespace PanicKitchen.Menu.Data
         {
             if (string.IsNullOrEmpty(UserSession.AccessToken)) return;
             ServerNotificationData.Instance?.Add(notification);
-            if (notification.Title == ServerNotificationTitle.SignedInElsewhere)
-            {
-                LobbyNetworkManager.Instance?.Shutdown();
-                LobbyData.Instance?.Clear();
-                UserSession.ClearSession();
-                UnityEngine.SceneManagement.SceneManager.LoadScene("MainMenu_Scene");
-            }
         }
 
         private void HandlePresenceChanged(string userId) => OnPresenceChanged?.Invoke(userId);
@@ -240,7 +194,6 @@ namespace PanicKitchen.Menu.Data
             _isQuitting = true;
             _connectionLoopCancellation?.Cancel();
             _hubClient?.Dispose();
-            UserSession.OnSessionRevoked -= QueueRevokedSession;
         }
 
         private void OnDestroy()

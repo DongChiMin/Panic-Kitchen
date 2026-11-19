@@ -13,8 +13,6 @@ namespace PanicKitchen.Menu.Runtime
         [SerializeField] private MenuPanelEvent loginPanelEvent;
         [SerializeField] private MenuPanelEvent registerPanelEvent;
         [SerializeField] private MenuPanelEvent menuPanelEvent;
-        [Tooltip("Panel ForgotPasswordPanel (con của LoginView, mặc định tắt).")]
-        [SerializeField] private ForgotPasswordPopup forgotPasswordPopup;
 
 
         private void OnEnable()
@@ -23,30 +21,10 @@ namespace PanicKitchen.Menu.Runtime
             view.BTN_GoogleLogin.onClick.AddListener(OnGoogleLoginClicked);
             view.BTN_GoToRegister.onClick.AddListener(OnGoToRegisterClicked);
             view.BTN_Back.onClick.AddListener(OnBackClicked);
-            if (view.BTN_ForgotPassword != null) view.BTN_ForgotPassword.onClick.AddListener(OnForgotPasswordClicked);
-            if (forgotPasswordPopup != null) forgotPasswordPopup.PasswordReset += HandlePasswordReset;
-        }
-
-        private void OnForgotPasswordClicked()
-        {
-            if (forgotPasswordPopup != null) forgotPasswordPopup.Show(view.IF_Email.text.Trim());
-        }
-
-        // Đặt lại mật khẩu xong: điền sẵn email, xoá ô mật khẩu cũ.
-        private void HandlePasswordReset(string email)
-        {
-            view.IF_Email.text = email;
-            view.IF_Password.text = string.Empty;
         }
 
         private void OnDisable()
         {
-            if (view.BTN_ForgotPassword != null) view.BTN_ForgotPassword.onClick.RemoveListener(OnForgotPasswordClicked);
-            if (forgotPasswordPopup != null)
-            {
-                forgotPasswordPopup.PasswordReset -= HandlePasswordReset;
-                forgotPasswordPopup.Hide();
-            }
             view.BTN_Login.onClick.RemoveListener(OnLoginClicked);
             view.BTN_GoogleLogin.onClick.RemoveListener(OnGoogleLoginClicked);
             view.BTN_GoToRegister.onClick.RemoveListener(OnGoToRegisterClicked);
@@ -77,16 +55,11 @@ namespace PanicKitchen.Menu.Runtime
             }
 
             view.BTN_Login.interactable = false;
-            view.BTN_GoogleLogin.interactable = false;
 
             try
             {
                 var response = await AuthClient.LoginAsync(email, password);
                 HandleAuthResponse(response);
-            }
-            catch (ApiRequestException ex) when (ex.StatusCode == 403 && ex.Code == "account_pending_deletion")
-            {
-                await RestoreAndLoginAsync(email, password, null);
             }
             catch (System.Exception ex)
             {
@@ -95,20 +68,16 @@ namespace PanicKitchen.Menu.Runtime
             finally
             {
                 view.BTN_Login.interactable = true;
-                view.BTN_GoogleLogin.interactable = true;
             }
         }
 
         private async void OnGoogleLoginClicked()
         {
             view.BTN_GoogleLogin.interactable = false;
-            view.BTN_Login.interactable = false;
-
-            string idToken = null;
 
             try
             {
-                idToken = await GoogleOAuthPC.GetFirebaseIdTokenAsync();
+                string idToken = await GoogleOAuthPC.GetFirebaseIdTokenAsync();
                 if (string.IsNullOrEmpty(idToken))
                 {
                     AuthFeedback.ShowError("Google sign-in was cancelled or didn't finish. Please try again.");
@@ -118,10 +87,6 @@ namespace PanicKitchen.Menu.Runtime
                 var response = await AuthClient.GoogleLoginAsync(idToken);
                 HandleAuthResponse(response);
             }
-            catch (ApiRequestException ex) when (ex.StatusCode == 403 && ex.Code == "account_pending_deletion")
-            {
-                await RestoreAndLoginAsync(null, null, idToken);
-            }
             catch (System.Exception ex)
             {
                 AuthFeedback.ShowError(AuthFeedback.Friendly(ex));
@@ -129,25 +94,6 @@ namespace PanicKitchen.Menu.Runtime
             finally
             {
                 view.BTN_GoogleLogin.interactable = true;
-                view.BTN_Login.interactable = true;
-            }
-        }
-
-        private async Task RestoreAndLoginAsync(string email, string password, string googleIdToken)
-        {
-            if (!await ServerNotificationController.OfferAccountRestoreAsync()) return;
-            try
-            {
-                AuthFeedback.ShowSuccess("Restoring your account...");
-                await AuthClient.RestoreAccountAsync(email, password, googleIdToken);
-                var response = string.IsNullOrEmpty(googleIdToken)
-                    ? await AuthClient.LoginAsync(email, password)
-                    : await AuthClient.GoogleLoginAsync(googleIdToken);
-                HandleAuthResponse(response);
-            }
-            catch (System.Exception ex)
-            {
-                AuthFeedback.ShowError(AuthFeedback.Friendly(ex));
             }
         }
 
@@ -155,21 +101,6 @@ namespace PanicKitchen.Menu.Runtime
         {
             UserSession.CreateSession(response.AccessToken, response.RefreshToken, response.UserId, response.Username, response.Email, response.AvatarUrl);
             NavigateToMainMenu();
-            _ = CheckLobbyRecoveryAsync();
-        }
-
-        private static async Task CheckLobbyRecoveryAsync()
-        {
-            try
-            {
-                var lobby = await LobbyApiClient.GetCurrentLobbyAsync();
-                if (lobby == null) return;
-                await ServerNotificationController.OfferLobbyRecoveryAsync(lobby);
-            }
-            catch (System.Exception ex)
-            {
-                Debug.LogWarning($"[LoginController] Lobby recovery lookup failed: {ex.Message}");
-            }
         }
 
         private void NavigateToMainMenu()

@@ -10,7 +10,6 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
     {
         builder.HasKey(e => e.Id);
         builder.HasIndex(e => e.Email).IsUnique();
-        builder.HasIndex(e => e.DeletionScheduledAt).HasFilter("\"DeletionScheduledAt\" IS NOT NULL");
         builder.HasIndex(e => e.GoogleUid).IsUnique().HasFilter("\"GoogleUid\" IS NOT NULL");
         builder.Property(e => e.Email).IsRequired().HasMaxLength(255);
         builder.Property(e => e.FullName).HasMaxLength(50);

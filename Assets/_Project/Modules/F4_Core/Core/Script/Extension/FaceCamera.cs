@@ -2,9 +2,6 @@ using UnityEngine;
 
 namespace PanicKitchen.Core
 {
-    // Chạy SAU HeldItemFollower (order 100): follower ép đồ cầm theo HoldPoint ở LateUpdate; nếu billboard xoay trước
-    // thì parent bị xoay lại sau đó → UI trên đĩa/nồi ở client không còn quay về camera.
-    [DefaultExecutionOrder(1000)]
     public class FaceCamera : MonoBehaviour
     {
         [Header("Settings")]

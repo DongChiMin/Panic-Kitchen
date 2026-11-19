@@ -31,8 +31,7 @@ public class JwtService : IJwtService
             {
                 new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
                 new Claim(ClaimTypes.Email, user.Email),
-                new Claim(ClaimTypes.Name, user.FullName ?? user.Email),
-                new Claim("login_session", user.CurrentLoginSessionId.ToString())
+                new Claim(ClaimTypes.Name, user.FullName ?? user.Email)
             }),
             Expires = DateTime.UtcNow.AddMinutes(minutes),
             Issuer = _config["JWT_ISSUER"] ?? _config["Jwt:Issuer"],

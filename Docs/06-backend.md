@@ -54,9 +54,3 @@ docker compose up --build     # rebuild sau khi sửa code
 - Chi tiết cài đặt/migration/troubleshooting: `_Server/README.md` (viết kỹ, tiếng Việt).
 - Test SignalR nhanh: mở `_Server/test-signalr.html`.
 - Chạy không Docker (dev trực tiếp): xem mục 5 README backend (cần .NET 9 SDK + EF CLI).
-
-## Cập nhật 2026-11-19 (fix playtest 3 người)
-
-- `GET /api/friend/search`: tối đa 20 kết quả (`SearchLimit`), **loại bạn bè + chính mình ngay trong SQL**, có từ khoá thì đọc stream và dừng khi đủ (không nạp cả bảng Users). Người lạ trả `Status = "Hidden"`, `CurrentRoomId = null`. `GET /api/profile/{id}` của người lạ cũng trả `Status = "Hidden"`.
-- **Lấy lại mật khẩu** (từ nhánh `server_be`, `AccountRecoveryController`): `POST /api/auth/password-recovery/request-otp` `{Email}` → OTP 8 ký tự chữ+số gửi qua email (hạn 5 phút, 60s mới gửi lại → 429, email không tồn tại vẫn trả 200); `verify-otp` `{Email, Otp}` → `resetToken` (5 phút, 5 lần sai là huỷ); `reset-password` `{Email, ResetToken, NewPassword, ConfirmPassword}` (8–72 ký tự) → đổi mật khẩu, đổi `CurrentLoginSessionId`, thu hồi refresh token. Rate limit policy `account-recovery`. SMTP qua env `SMTP_HOST/PORT/SECURITY/USERNAME/PASSWORD/FROM_EMAIL/FROM_NAME` (mẫu `_Server/.env.smtp.example`); thiếu cấu hình → 503. Nhánh này còn mang theo: đăng nhập 1 phiên/tài khoản, xoá tài khoản có hạn chờ + `POST /api/account/restore`, khôi phục lobby (`POST /api/lobbies/{code}/confirm-recovery`).
-- Khởi động server tự tính lại `User.TotalStars` = tổng sao tốt nhất mỗi stage (idempotent) để leaderboard khớp danh sách level.

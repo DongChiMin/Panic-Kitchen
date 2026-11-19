@@ -108,8 +108,6 @@ namespace PanicKitchen.Menu.Runtime
             _ = SetLobbyPresenceAsync();
 
             SendLocalPlayerInfo();
-            UserSession.ProfileChanged -= HandleProfileChanged;
-            UserSession.ProfileChanged += HandleProfileChanged;
 
             // Host vào lobby mà chưa có level: tự chọn theo level chơi gần nhất (không mở bảng chọn level nữa).
             if (LobbyData.Instance != null && LobbyData.Instance.IsHost && string.IsNullOrEmpty(_selectedMap)) AutoSelectLevel();
@@ -153,8 +151,6 @@ namespace PanicKitchen.Menu.Runtime
             bool Unlocked(PanicKitchen.Item.LevelSO l) => Mathf.Max(1, l.unlockOrder) <= maxUnlockedOrder;
 
             var last = FindLevel(LastPlayedLevelData.Get());
-            // Level gần nhất có thể là màn chơi ké phòng bạn (mình chưa mở khoá) → bỏ qua, chọn theo tiến độ của mình.
-            if (last != null && !Unlocked(last)) last = null;
             int lastIndex = last != null ? ordered.IndexOf(last) : -1;
             if (lastIndex >= 0)
             {
@@ -178,12 +174,8 @@ namespace PanicKitchen.Menu.Runtime
             if (view != null && level != null) view.SetLevelInfo(level);
         }
 
-        // Đổi tên/avatar khi đang ở trong phòng → gửi lại để host broadcast danh sách mới cho mọi máy.
-        private void HandleProfileChanged() => SendLocalPlayerInfo();
-
         private void OnDisable()
         {
-            UserSession.ProfileChanged -= HandleProfileChanged;
             LevelProgressData.OnChanged -= RefreshSelectedLevelStars;
             if (LobbyInviteData.Instance != null) LobbyInviteData.Instance.OnJoinRequestAccepted -= HandleJoinRequestAccepted;
             if (view != null)

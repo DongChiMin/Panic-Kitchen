@@ -149,11 +149,6 @@ namespace PanicKitchen.Menu.Core
             {
                 bool returnedFromGameplay = _isStarting;
 
-                // Hết level thì cả phòng bị pause (timeScale = 0) nhưng chỉ host raise resume trước khi đổi scene.
-                // Client mang timeScale = 0 sang menu → chef local đứng im ở chỗ bàn menu (walker dùng deltaTime),
-                // animator + particle khói không chạy. timeScale là global nên reset ở đây cho mọi máy.
-                Time.timeScale = 1f;
-
                 if (_isStarting)
                 {
                     _isStarting = false;
@@ -241,12 +236,7 @@ namespace PanicKitchen.Menu.Core
                 yield return null;
             }
 
-            // KHÔNG dùng WaitForFixedUpdate: ConnectionController pause gameplay (timeScale = 0) ngay frame sau khi load
-            // để mở intro → FixedUpdate không chạy nữa → coroutine kẹt, nhân vật chỉ spawn sau countdown (map hiện trống
-            // rồi nhân vật xuất hiện đột ngột; màn loading cũng không biết lúc nào tắt). Chỉ cần collider station đã
-            // vào physics scene cho FindClearGameplaySpawn → đồng bộ transform thủ công.
-            yield return null;
-            Physics.SyncTransforms();
+            yield return new WaitForFixedUpdate();
 
             if (NetworkManager.Singleton == null || !NetworkManager.Singleton.IsServer) yield break;
 

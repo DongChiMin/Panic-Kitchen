@@ -3,8 +3,6 @@ using GameBackend.Application.Interfaces;
 using GameBackend.Domain.Entities;
 using GameBackend.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
-using System.Data;
-using GameBackend.Application.Exceptions;
 
 namespace GameBackend.Infrastructure.Services;
 
@@ -58,7 +56,7 @@ public class AuthService : IAuthService
         _context.Users.Add(user);
         await _context.SaveChangesAsync();
 
-        return await StartLoginAsync(user);
+        return await BuildAuthResponseAsync(user);
     }
 
     public async Task<AuthResponse> LoginAsync(LoginRequest request)
@@ -71,16 +69,13 @@ public class AuthService : IAuthService
         if (user == null || string.IsNullOrEmpty(user.PasswordHash))
             throw new Exception("Invalid credentials");
 
+        if (!user.IsActive)
+            throw new Exception("Account is deactivated");
+
         if (!BCrypt.Net.BCrypt.Verify(request.Password, user.PasswordHash))
             throw new Exception("Invalid credentials");
 
-        if (!user.IsActive)
-        {
-            if (user.DeletionScheduledAt > DateTime.UtcNow) throw new AccountPendingDeletionException();
-            throw new Exception("Invalid credentials");
-        }
-
-        return await StartLoginAsync(user);
+        return await BuildAuthResponseAsync(user);
     }
 
     public async Task<AuthResponse> GoogleLoginAsync(GoogleLoginRequest request)
@@ -97,11 +92,7 @@ public class AuthService : IAuthService
                 ?? await _context.Users.FirstOrDefaultAsync(u => u.Email == decodedToken.Email);
 
         if (user != null && !user.IsActive)
-        {
-            if (user.GoogleUid == decodedToken.Uid && user.DeletionScheduledAt > DateTime.UtcNow)
-                throw new AccountPendingDeletionException();
-            throw new Exception("Invalid credentials");
-        }
+            throw new Exception("Account is deactivated");
 
         if (user == null)
         {
@@ -123,32 +114,13 @@ public class AuthService : IAuthService
         }
 
         await _context.SaveChangesAsync();
-        return await StartLoginAsync(user);
+        return await BuildAuthResponseAsync(user);
     }
 
     public async Task<AuthResponse> RefreshTokenAsync(string refreshToken)
     {
-        await using var transaction = await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
         var user = await _refreshTokenService.ValidateAndRevokeRefreshTokenAsync(refreshToken);
-        var response = await BuildAuthResponseAsync(user);
-        await transaction.CommitAsync();
-        return response;
-    }
-
-    private async Task<AuthResponse> StartLoginAsync(User user)
-    {
-        await using var transaction = await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
-        user.CurrentLoginSessionId = Guid.NewGuid();
-        var lobby = await _context.LobbyMembers.AsNoTracking()
-            .Where(m => m.UserId == user.Id && m.Lobby.Status != GameBackend.Domain.Enums.LobbyStatus.Inactive)
-            .Select(m => m.LobbyId).FirstOrDefaultAsync();
-        user.RecoveryLobbyCode = lobby;
-        user.RecoveryExpiresAt = lobby == null ? null : DateTime.UtcNow.AddSeconds(90);
-        await _context.SaveChangesAsync();
-        await _refreshTokenService.RevokeAllForUserAsync(user.Id);
-        var response = await BuildAuthResponseAsync(user);
-        await transaction.CommitAsync();
-        return response;
+        return await BuildAuthResponseAsync(user);
     }
 
     private async Task<AuthResponse> BuildAuthResponseAsync(User user)

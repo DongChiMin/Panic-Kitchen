@@ -37,8 +37,6 @@ namespace PanicKitchen.Menu.Runtime
             }
 
             PopulateProfileData();
-            UserSession.ProfileChanged -= PopulateProfileData;
-            UserSession.ProfileChanged += PopulateProfileData;
             FriendRequestData.Instance.OnNewRequestCountChanged += HandleNewRequestCountChanged;
             FriendRequestData.Instance.OnNewFriendsChanged += RefreshFriendBadge;
             HandleNewRequestCountChanged(FriendRequestData.Instance.NewRequestCount);
@@ -85,7 +83,6 @@ namespace PanicKitchen.Menu.Runtime
 
         private void OnDisable()
         {
-            UserSession.ProfileChanged -= PopulateProfileData;
             if (FriendRequestData.Instance != null)
                 FriendRequestData.Instance.OnNewRequestCountChanged -= HandleNewRequestCountChanged;
                 FriendRequestData.Instance.OnNewFriendsChanged -= RefreshFriendBadge;

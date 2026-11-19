@@ -19,7 +19,6 @@ namespace PanicKitchen.Menu.Data
 
         private static Task<bool> _refreshTask;
         private static int _sessionGeneration;
-        public static event Action OnSessionRevoked;
 
         private static string GetKey(string key)
         {
@@ -114,10 +113,6 @@ namespace PanicKitchen.Menu.Data
                     return true;
                 }
             }
-            catch (ApiRequestException ex) when (ex.StatusCode == 401)
-            {
-                OnSessionRevoked?.Invoke();
-            }
             catch (Exception ex)
             {
                 Debug.LogWarning($"[UserSession] Token refresh failed: {ex.Message}");
@@ -146,21 +141,14 @@ namespace PanicKitchen.Menu.Data
         }
 
         // Backend trả Username = FullName nên đổi tên ở Edit Profile phải đồng bộ lại ở đây (menu, lobby đọc từ session).
-        /// <summary>Tên/avatar trong session vừa đổi (Edit Profile) → menu vẽ lại, lobby gửi lại thông tin cho host.</summary>
-        public static event Action ProfileChanged;
-
         public static void UpdateUsername(string username)
         {
-            if (string.IsNullOrEmpty(username) || username == Username) return;
-            Username = username;
-            ProfileChanged?.Invoke();
+            if (!string.IsNullOrEmpty(username)) Username = username;
         }
 
         public static void UpdateAvatarUrl(string avatarUrl)
         {
-            if (avatarUrl == AvatarUrl) return;
             AvatarUrl = avatarUrl;
-            ProfileChanged?.Invoke();
         }
 
         private const string SecretKey = "PanicKitchen_SuperSecret_2026";
