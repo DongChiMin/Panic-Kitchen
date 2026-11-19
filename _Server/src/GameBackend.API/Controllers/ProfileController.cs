@@ -74,7 +74,7 @@ public class ProfileController : ControllerBase
             user.Description,
             MaxStage = user.MaxStage,
             TotalPlayed = user.TotalPlayed,
-            TotalStars = user.TotalStars,
+            TotalStars = await StarTotals.ForUserAsync(_context, user.Id),
             Progresses = user.UserProgresses.Select(p => new
             {
                 p.StageId,
