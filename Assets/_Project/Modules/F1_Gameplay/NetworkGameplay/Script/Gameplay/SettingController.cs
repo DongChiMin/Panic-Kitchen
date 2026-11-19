@@ -23,12 +23,33 @@ namespace PanicKitchen.Network.Gameplay
 
             _isSettingPanelOpen.OnValueChanged += HandleIsSettingPanelOpenChanged;
 
-            if (IsServer) NetworkManager.OnClientDisconnectCallback += HandleClientDisconnected;
+            if (IsServer)
+            {
+                _subscribedManager = NetworkManager;
+                _subscribedManager.OnClientDisconnectCallback += HandleClientDisconnected;
+            }
+        }
+
+        // NetworkManager sống qua scene: nếu không gỡ callback (despawn lúc shutdown / scene bị huỷ ngoài Netcode)
+        // thì lần kick/rời phòng sau ở lobby sẽ gọi vào SettingController đã huỷ → NRE khi gửi ClientRpc.
+        private NetworkManager _subscribedManager;
+
+        private void UnsubscribeDisconnect()
+        {
+            if (_subscribedManager != null) _subscribedManager.OnClientDisconnectCallback -= HandleClientDisconnected;
+            _subscribedManager = null;
+        }
+
+        public override void OnDestroy()
+        {
+            UnsubscribeDisconnect();
+            base.OnDestroy();
         }
 
         // Người rời game: báo toast cho những người còn lại và nhả pause (nếu họ đang là người mở panel thì cả phòng sẽ kẹt pause).
         private void HandleClientDisconnected(ulong clientId)
         {
+            if (this == null || NetworkObject == null) { UnsubscribeDisconnect(); return; }
             if (clientId == NetworkManager.ServerClientId || !IsSpawned || NetworkManager.ShutdownInProgress) return; // host đóng phòng: client tự nhận ServerNotification
 
             _isSettingPanelOpen.Value = false;
@@ -56,7 +77,7 @@ namespace PanicKitchen.Network.Gameplay
 
             _isSettingPanelOpen.OnValueChanged -= HandleIsSettingPanelOpenChanged;
 
-            if (IsServer && NetworkManager != null) NetworkManager.OnClientDisconnectCallback -= HandleClientDisconnected;
+            UnsubscribeDisconnect();
         }
 
         [ServerRpc (RequireOwnership = false)]

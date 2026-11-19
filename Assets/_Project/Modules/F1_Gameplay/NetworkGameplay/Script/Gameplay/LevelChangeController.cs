@@ -51,13 +51,32 @@ namespace PanicKitchen.Network.Gameplay
         {
             base.OnNetworkSpawn();
             Instance = this;
-            if (IsServer && NetworkManager != null) NetworkManager.OnClientDisconnectCallback += HandleClientDisconnected;
+            if (IsServer && NetworkManager != null)
+            {
+                _subscribedManager = NetworkManager;
+                _subscribedManager.OnClientDisconnectCallback += HandleClientDisconnected;
+            }
+        }
+
+        // NetworkManager sống qua scene: luôn gỡ callback kể cả khi despawn lúc shutdown hoặc bị huỷ ngoài Netcode.
+        private NetworkManager _subscribedManager;
+
+        private void UnsubscribeDisconnect()
+        {
+            if (_subscribedManager != null) _subscribedManager.OnClientDisconnectCallback -= HandleClientDisconnected;
+            _subscribedManager = null;
+        }
+
+        public override void OnDestroy()
+        {
+            UnsubscribeDisconnect();
+            base.OnDestroy();
         }
 
         public override void OnNetworkDespawn()
         {
             base.OnNetworkDespawn();
-            if (IsServer && NetworkManager != null) NetworkManager.OnClientDisconnectCallback -= HandleClientDisconnected;
+            UnsubscribeDisconnect();
             ResetServerState();
             if (Instance == this) Instance = null;
         }
