@@ -54,3 +54,9 @@ docker compose up --build     # rebuild sau khi sửa code
 - Chi tiết cài đặt/migration/troubleshooting: `_Server/README.md` (viết kỹ, tiếng Việt).
 - Test SignalR nhanh: mở `_Server/test-signalr.html`.
 - Chạy không Docker (dev trực tiếp): xem mục 5 README backend (cần .NET 9 SDK + EF CLI).
+
+## Cập nhật 2026-11-19 (fix playtest 3 người)
+
+- `GET /api/friend/search`: tối đa 20 kết quả (`SearchLimit`), **loại bạn bè + chính mình ngay trong SQL**, có từ khoá thì đọc stream và dừng khi đủ (không nạp cả bảng Users). Người lạ trả `Status = "Hidden"`, `CurrentRoomId = null`. `GET /api/profile/{id}` của người lạ cũng trả `Status = "Hidden"`.
+- `POST /api/auth/forgot-password` `{Email}` → gửi OTP 6 số (hết hạn 10 phút, 5 lần sai, 60s mới gửi lại); `POST /api/auth/reset-password` `{Email, Code, NewPassword}` → đổi mật khẩu + thu hồi mọi refresh token. Mã lưu in-memory trong `GameBackend.API/Services/PasswordResetService.cs` (singleton, không migration). SMTP qua env `SMTP_HOST/SMTP_PORT/SMTP_USER/SMTP_PASS/SMTP_FROM`; trống `SMTP_HOST` → mã in ra log `[PasswordReset]`.
+- Khởi động server tự tính lại `User.TotalStars` = tổng sao tốt nhất mỗi stage (idempotent) để leaderboard khớp danh sách level.

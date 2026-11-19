@@ -129,3 +129,8 @@ Struct network tự viết: `ProgressNet`, `IngredientRequirementNet` (`INetwork
 - `StoveStation` có **cả hai**: prefab đăng ký trong NetworkPrefabs list (dùng qua `LevelAnchor`) và object đặt sẵn trong `Gameplay.unity` (bản debug của scene).
 - `TimerManager` là shell rỗng (placeholder); `DishManager` local-only.
 - File cấu hình network: `Assets/DefaultNetworkPrefabs.asset`, `Assets/StreamingAssets/client.env`, `Assets/google-services.json`, `Packages/manifest.json`.
+
+## Cập nhật 2026-11-19
+
+- `LobbyNetworkManager.HandleSceneLoaded(MainMenu_Scene)` đặt `Time.timeScale = 1` trên **mọi máy**: hết level cả phòng bị pause nhưng chỉ host raise resume trước khi đổi scene → client mang timeScale 0 về lobby (chef đứng im ở chỗ bàn menu, không animation/khói).
+- Trước khi host load scene từ Gameplay: `GameplayCarryCleanup.Server_ReleaseAllCarriedItems()` (xem 03).

@@ -116,3 +116,15 @@ Không tồn tại class `GameController` (grep 0 kết quả); thư mục `Game
 3. Xoá ~12 file dead code (5 Zone + 5 Debug + TimerManager + SceneObjectPooling + PlayerAction).
 4. Thống nhất naming: `LabDiner.LocalObjectSpawner` → PanicKitchen, `DishSO1.cs` → `DishDatabaseSO.cs`, `PotDishDectector` → Detector, asmdef `Player` → `PanicKitchen.Player`.
 5. Di chuyển `SettingPanel.prefab`/`ReportPanel.prefab` ra khỏi thư mục `Script/`.
+
+## Cập nhật 2026-11-19 (fix playtest 3 người)
+
+- `HeldItemFollower` (trên Ingredient/Plate/Pot/Pan): ngoài bám HoldPoint trên tay player, còn ép đồ nằm trên station 1 ô (CounterTop, Stove, IngredientCrate, ChoppingBoard) về đúng pose server tính (`localPosition = holdPoint.localPosition`, rotation identity) → client không còn thấy đồ lệch tâm.
+- `FaceCamera` có `[DefaultExecutionOrder(1000)]` — phải chạy sau `HeldItemFollower` (100), nếu không UI trên đĩa/nồi ở client bị xoay lệch.
+- `StationTopCatcher`: thêm `OnTriggerEnter` + quét `OverlapBox` mỗi 0.25s ở server (Rigidbody ngủ không sinh `OnTriggerStay` → đồ ném bị kẹt). Trigger mặt trên các station nâng lên `size.y 0.8, center.y 1.0`. Rigidbody nguyên liệu dùng `Continuous Speculative`.
+- `GameplayCarryCleanup.Server_ReleaseAllCarriedItems()` — server gọi trước mọi lần load scene từ Gameplay (Retry/Next/Select Level/Return) để thả + thu hồi đồ đang cầm (nhân vật được tái sử dụng nên đồ con đi theo).
+- `LevelSummaryButtonController`: Next Level lấy danh sách từ `LevelChangeController.Levels` (sắp theo unlockOrder, bỏ debug, bỏ level chưa có `levelPrefab`), xác định level hiện tại bằng `GameplayLevelSelection.Resolve`, cập nhật `Snapshot.MapId`. `_levelOrder` chỉ còn là dự phòng (trước đây chỉ có 2 level nên nút bị khoá).
+- `LevelLoadingCover`: object `LevelLoadingCover` (canvas overlay, sortingOrder 900) đặt sẵn trong `Gameplay.unity` — che tới khi nhân vật của mình spawn (timeout 20s); mở thẳng scene để debug thì tự tắt.
+- `PlayerNameTag`: child `NameTag` của `Player.prefab` (canvas world-space y=2.35 + FaceCamera, font FarmUI_Lilita Outline) — tên chủ nhân vật từ `GameplaySessionData.Snapshot`, tên mình màu vàng.
+- `LobbyNetworkManager.SpawnGameplayPlayersWhenLevelReady` dùng `Physics.SyncTransforms()` thay `WaitForFixedUpdate`: intro pause (timeScale 0) ngay frame sau khi load nên FixedUpdate không chạy → trước đây nhân vật chỉ spawn sau countdown.
+- `NetworkDebugOverlay` (Editor/Dev Build, F3 bật/tắt, F4 vị trí đồ trên station): role, clientId, RTT, timeScale, level, nhân vật & đồ đang cầm.
