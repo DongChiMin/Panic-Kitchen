@@ -23,7 +23,35 @@ namespace PanicKitchen.Network.Gameplay
             _zone = GetComponent<Collider>();
         }
 
-        private void OnTriggerStay(Collider other)
+        [Tooltip("Chu kỳ quét chủ động (giây). OnTriggerStay không được gọi khi Rigidbody đã ngủ → đồ ném nằm yên trên station bị kẹt.")]
+        [SerializeField] private float _pollInterval = 0.25f;
+
+        private static readonly Collider[] OverlapBuffer = new Collider[16];
+        private float _nextPollTime;
+
+        private void OnTriggerEnter(Collider other) => TryHandle(other);
+
+        private void OnTriggerStay(Collider other) => TryHandle(other);
+
+        // Quét dự phòng: bắt cả đồ đã "ngủ" (sleeping Rigidbody không còn sinh sự kiện trigger).
+        private void FixedUpdate()
+        {
+            if (_carrier == null || _zone == null || NetworkManager.Singleton == null || !NetworkManager.Singleton.IsServer) return;
+            if (Time.time < _nextPollTime) return;
+            _nextPollTime = Time.time + _pollInterval;
+
+            Bounds bounds = _zone.bounds;
+            int count = Physics.OverlapBoxNonAlloc(bounds.center, bounds.extents, OverlapBuffer, Quaternion.identity,
+                ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++)
+            {
+                Collider other = OverlapBuffer[i];
+                OverlapBuffer[i] = null;
+                if (other != null && other.attachedRigidbody != null) TryHandle(other);
+            }
+        }
+
+        private void TryHandle(Collider other)
         {
             if (_carrier == null || NetworkManager.Singleton == null || !NetworkManager.Singleton.IsServer) return;
 
