@@ -372,6 +372,8 @@ namespace PanicKitchen.Network.Gameplay
             PlateNetworkAdapter carryingPlate = _playerActionNetwork.CarryingItem?.GetTransform().GetComponent<PlateNetworkAdapter>();               
             PotNetworkAdapter carryingPot = _playerActionNetwork.CarryingItem?.GetTransform().GetComponent<PotNetworkAdapter>();
             IHoldable holdable = objectDetector.HighlightObject?.GetComponent<IHoldable>();
+            // HighlightObject là kết quả quét của frame trước: nếu 2 yêu cầu đến cùng tick, vật có thể vừa bị người khác nhặt
+            if (holdable != null && holdable.IsPickedUp) holdable = null;
             ICarrier carrier = objectDetector.HighlightObject?.GetComponent<ICarrier>();
             IDropper dropper = objectDetector.HighlightObject?.GetComponent<IDropper>();
 
