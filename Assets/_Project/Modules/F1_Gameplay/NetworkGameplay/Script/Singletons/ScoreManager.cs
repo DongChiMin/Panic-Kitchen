@@ -49,10 +49,15 @@ namespace PanicKitchen.Network.Gameplay
             _currentScore.OnValueChanged -= HandleCurrentScoreChange;
         }
 
+        /// <summary>Điểm cộng trực tiếp ngoài đơn hàng (cheat/debug), chỉ server giữ — để màn tổng kết không tính nhầm vào dòng Missed.</summary>
+        public int BonusScore { get; private set; }
+
         /// <summary>Cộng điểm trực tiếp (server). Dùng cho cheat/debug.</summary>
         public void Server_AddScore(int amount)
         {
-            if (IsServer) _currentScore.Value += amount;
+            if (!IsServer) return;
+            BonusScore += amount;
+            _currentScore.Value += amount;
         }
 
         private void HandleCorrectOrderDelivered(DishSO dish)

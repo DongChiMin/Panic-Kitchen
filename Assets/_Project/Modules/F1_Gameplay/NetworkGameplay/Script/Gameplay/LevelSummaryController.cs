@@ -51,7 +51,8 @@ namespace PanicKitchen.Network.Gameplay
             int missed = orderManager != null ? orderManager.MissedOrderCount : 0;
             int deliveredScore = orderManager != null ? orderManager.CompletedOrderScore : 0;
             int total = scoreManager != null ? scoreManager.CurrentScore : deliveredScore;
-            const int tips = 0; // chưa có hệ thống tip
+            // Chưa có hệ thống tip: dòng Tips hiện điểm cộng ngoài đơn (cheat) để không bị tính vào Missed.
+            int tips = scoreManager != null ? scoreManager.BonusScore : 0;
 
             LevelSummaryResult result = new LevelSummaryResult
             {
