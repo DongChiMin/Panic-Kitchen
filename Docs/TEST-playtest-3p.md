@@ -7,7 +7,7 @@
 1. **Mở Unity Editor**, chờ compile xong, Console **không có error đỏ** (đã kiểm ngày 2026-11-19 qua Unity MCP: compile sạch).
 2. Backend: `cd _Server && docker compose up -d --build` (có code mới + biến môi trường SMTP).
    - Log khởi động phải có dòng `[Database] TotalStars recalculated, N user(s) fixed.`
-   - Quên mật khẩu: chưa cấu hình SMTP thì mã OTP **in ra log** → xem bằng `docker compose logs -f api` (tìm `[PasswordReset]`). Muốn gửi mail thật: thêm vào `_Server/.env` `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=587`, `SMTP_USER=<gmail nhóm>`, `SMTP_PASS=<App Password 16 ký tự>`, `SMTP_FROM=<gmail nhóm>` rồi `up -d` lại.
+   - Quên mật khẩu dùng SMTP thật (biến `SMTP_*` trong `_Server/.env`, đã cài từ file env của nhóm). Thiếu cấu hình → API trả 503 "temporarily unavailable".
 3. Build **Development Build** cho 3 máy (bảng debug F3 chỉ có ở Editor/Dev Build). Cùng một bản build cho cả 3 máy (ForceSamePrefabs).
 4. Mỗi lần test lỗi mạng, bật **F3** trên cả 3 máy (F4 hiện thêm vị trí đồ trên station).
 
@@ -55,11 +55,11 @@
 | # | Bước | Kỳ vọng | KQ |
 |---|---|---|---|
 | 5.1 | Màn Login có nút "Forgot password?" | Nằm cùng hàng, bên phải nút "Register now" | 
-| 5.2 | Bấm → nhập email đã đăng ký → Send code | Toast thông báo; nhận mail (hoặc thấy mã trong log server) | |
-| 5.3 | Nhập mã đúng + mật khẩu mới ≥ 6 ký tự → Reset | Toast thành công, popup đóng, đăng nhập được bằng mật khẩu mới, mật khẩu cũ không còn đúng | |
-| 5.4 | Mã sai 5 lần | Báo "Too many wrong attempts", phải gửi lại mã | |
+| 5.2 | Bấm → nhập email đã đăng ký → Send code | Toast thông báo; nhận mail chứa mã 8 ký tự (chữ + số); xem cả thư mục Spam | |
+| 5.3 | Nhập mã đúng + mật khẩu mới ≥ 8 ký tự + nhập lại khớp → Reset | Toast thành công, popup đóng, email được điền sẵn, đăng nhập được bằng mật khẩu mới, mật khẩu cũ không còn đúng | |
+| 5.4 | Mã sai 5 lần; mật khẩu < 8 ký tự; hai ô mật khẩu khác nhau | Báo mã không hợp lệ/hết hạn (phải gửi mã mới); báo lỗi độ dài; báo không khớp | |
 | 5.5 | Bấm Send code 2 lần trong 60s | Lần 2 báo chờ 1 phút | |
-| 5.6 | Email chưa đăng ký | Vẫn báo "If this email is registered..." (không lộ tài khoản) | |
+| 5.6 | Email chưa đăng ký | Vẫn báo "If this account is eligible..." (không lộ tài khoản) | |
 | 5.7 | Tài khoản đăng nhập Google | Báo dùng Google login | |
 | 5.8 | Máy khác đang đăng nhập tài khoản đó | Sau khi reset, refresh token cũ bị thu hồi → lần làm mới token kế tiếp bị yêu cầu đăng nhập lại | |
 
@@ -109,7 +109,7 @@ Những dòng dưới **đã pass khi chạy 1 host**; nhóm vẫn chạy lại 
 | 1.2–1.4 | Bảng F3/F4 hiện đúng (role, level, nhân vật, vị trí đồ; đã lọc item trong pool) |
 | 2.1, 2.3 | API search: 11 kết quả (< 20), toàn bộ `Status = Hidden` |
 | 4.3 | Server khởi động: `TotalStars recalculated, 0 user(s) fixed` → DB vốn đúng; lệch là do thẻ level khoá không hiện sao (đã sửa) |
-| 5.1–5.3, 5.5–5.6 | Popup hiển thị đúng; tài khoản test: gửi mã → chặn gửi lại 60s → mã sai bị từ chối → mã đúng đổi được mật khẩu → mật khẩu cũ hết hiệu lực |
+| 5.1, 5.5–5.6 | Popup hiển thị đúng (có ô Confirm). API của `server_be`: email chưa đăng ký → 200, gửi lại ngay → 429, mã/token sai → 400. **Chưa thử gửi mail thật** (cần nhóm test 5.2–5.4) |
 | 6.1 | Nhân vật spawn ngay trong intro, màn loading tự tắt (trước đây nhân vật chỉ spawn sau countdown — đã sửa) |
 | 6.3, 6.4 | Tên "HieuBui" trên đầu; Level 5 (cần 2 chef) cả 2 nhân vật mang tên |
 | 6.7 | Nguyên liệu nằm yên (Rigidbody ngủ) lệch tâm trên counter trống → counter tự nhận, đồ về đúng tâm hold point |

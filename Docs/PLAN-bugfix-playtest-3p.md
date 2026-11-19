@@ -111,7 +111,7 @@ Trước mỗi đợt: `docker compose up --build -d` (nếu sửa backend), xo�
 | C3, C4, C5 | Đã code (đợt 2) | chưa commit | ☐ | ☐ | C5: `_levelOrder` scene chỉ có 2 level; C4: client giữ timeScale 0 |
 | C1, C2, C6 | Đã code (đợt 3) | chưa commit | ☐ | ☐ | C6 có sửa 8 prefab station + 23 prefab nguyên liệu |
 | C7, D1 | Đã code (đợt 4) | chưa commit | ☐ | ☐ | UI đã dựng trên prefab/scene; sửa thêm race spawn nhân vật khi intro pause |
-| A4, D2 | Đã code (đợt 5) | chưa commit | ☐ | ☐ | Q1: overlay F3/F4; Q2: SMTP env, trống → log |
+| A4, D2 | Đã code (đợt 5) | chưa commit | ☐ | ☐ | Q1: overlay F3/F4; A4 dùng API lấy lại mật khẩu của nhánh server_be (merge), UI 3 bước |
 
 Checklist test cho nhóm: [TEST-playtest-3p.md](TEST-playtest-3p.md).
 
