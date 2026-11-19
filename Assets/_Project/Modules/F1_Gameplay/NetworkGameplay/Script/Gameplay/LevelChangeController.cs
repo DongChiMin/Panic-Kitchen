@@ -167,6 +167,7 @@ namespace PanicKitchen.Network.Gameplay
             PrepareLevelClientRpc(mapId);
 
             if (_gameResumeEvent != null) _gameResumeEvent.Raise();
+            GameplayCarryCleanup.Server_ReleaseAllCarriedItems(); // nhân vật được tái sử dụng → không mang đồ sang level mới
             NetworkManager.SceneManager.LoadScene(_gameplayScene, UnityEngine.SceneManagement.LoadSceneMode.Single);
         }
 
