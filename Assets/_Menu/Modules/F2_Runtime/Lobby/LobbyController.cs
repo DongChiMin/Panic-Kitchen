@@ -150,11 +150,14 @@ namespace PanicKitchen.Menu.Runtime
             }
             if (ordered.Count == 0) return null;
 
-            bool Unlocked(PanicKitchen.Item.LevelSO l) => Mathf.Max(1, l.unlockOrder) <= maxUnlockedOrder;
+            // Đã có sao thì coi như mở (vd chơi với bạn bè ở level cao hơn tiến trình của mình).
+            bool Unlocked(PanicKitchen.Item.LevelSO l) =>
+                Mathf.Max(1, l.unlockOrder) <= maxUnlockedOrder || LevelProgressData.GetStars(l.ID) > 0;
 
             var last = FindLevel(LastPlayedLevelData.Get());
             int lastIndex = last != null ? ordered.IndexOf(last) : -1;
-            if (lastIndex >= 0)
+            // Level vừa chơi cùng bạn mà bản thân chưa mở khóa và chưa có sao thì không tự chọn lại.
+            if (lastIndex >= 0 && Unlocked(last))
             {
                 if (LevelProgressData.GetStars(last.ID) <= 0) return last;
                 for (int i = lastIndex + 1; i < ordered.Count; i++)

@@ -126,11 +126,13 @@ namespace PanicKitchen.Menu.Runtime
                 for (int i = 0; i < visible.Count && i < cards.Count; i++)
                 {
                     LevelSO level = visible[i];
-                    bool unlocked = Mathf.Max(1, level.unlockOrder) <= _maxUnlockedOrder;
+                    int earnedStars = LevelProgressData.GetStars(level.ID);
+                    // Level đã có sao (vd chơi cùng bạn bè ở level cao hơn tiến trình) thì hiện mở và hiện số sao.
+                    bool unlocked = Mathf.Max(1, level.unlockOrder) <= _maxUnlockedOrder || earnedStars > 0;
 #if UNITY_EDITOR
                     unlocked |= _editorUnlockAll;
 #endif
-                    cards[i].Bind(level, unlocked, unlocked && level == _pendingLevel, () => SelectLevel(level), LevelProgressData.GetStars(level.ID), playerCount);
+                    cards[i].Bind(level, unlocked, unlocked && level == _pendingLevel, () => SelectLevel(level), earnedStars, playerCount);
                 }
             }
 
