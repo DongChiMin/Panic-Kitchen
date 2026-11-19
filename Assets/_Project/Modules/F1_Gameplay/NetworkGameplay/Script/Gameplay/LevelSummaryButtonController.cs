@@ -53,9 +53,9 @@ namespace PanicKitchen.Network.Gameplay
                 _btnRetry?.onClick.AddListener(HandleRetry);
                 _btnNextLevel?.onClick.AddListener(HandleNextLevel);
 
-                // Không còn level kế thì khóa nút Next Level thay vì bấm rồi chẳng xảy ra gì.
+                // Không còn level kế thì ẩn nút Next Level.
                 if (_btnNextLevel != null && FindNextLevel() == null)
-                    _btnNextLevel.interactable = false;
+                    _btnNextLevel.gameObject.SetActive(false);
             }
         }
 

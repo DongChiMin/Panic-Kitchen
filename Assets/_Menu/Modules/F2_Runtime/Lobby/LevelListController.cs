@@ -180,7 +180,7 @@ namespace PanicKitchen.Menu.Runtime
         {
             var result = new System.Collections.Generic.List<LevelSO>();
             if (chapter == null) return result;
-            bool showDebug = Application.isEditor;
+            bool showDebug = Debug.isDebugBuild; // true ở Editor và Development Build; release build thì ẩn level debug (vd Mechanic Test)
             foreach (LevelSO level in chapter.Levels)
             {
                 if (level != null && (showDebug || !level.isDebug)) result.Add(level);
