@@ -309,8 +309,8 @@ namespace PanicKitchen.Menu.Core
 
             for (int i = 0; i < slots.Count; i++)
             {
-                // Retry / Next Level: NGO migrate spawned object qua DDOL khi đổi scene nên nhân vật cũ còn sống —
-                // chỉ đặt lại vị trí, không spawn thêm.
+                // Chỉ tái sử dụng nếu được gọi lại trong cùng scene. Khi đổi level, player cũ
+                // đã bị NGO despawn cùng scene; RemoveAll ở trên loại tham chiếu cũ để spawn mới.
                 if (i < characters.Count) PlaceGameplayPlayer(characters[i], slots[i], totalCharacters);
                 else
                 {
@@ -343,13 +343,15 @@ namespace PanicKitchen.Menu.Core
 
             // PlayerInputNetworkAdapter.OnNetworkSpawn tự bật skin/mover (vì scene đang là Gameplay)
             // và server tự ghi _characterIndex từ GameplaySessionData.Snapshot (nhân vật phụ cùng skin với nhân vật chính).
-            netObj.SpawnWithOwnership(clientId);
+            // Mỗi ván dùng player mới: không migrate qua DDOL khi Retry / Next / Select Level.
+            // NGO despawn player và item DestroyWithScene khi rời scene, nên đồ cầm, tương tác,
+            // coroutine ném, dash và animation không thể mang trạng thái của ván cũ sang ván mới.
+            netObj.SpawnWithOwnership(clientId, destroyWithScene: true);
             return netObj;
         }
 
         /// <summary>
-        /// Đặt player đã spawn vào vị trí an toàn trong level hiện tại (dùng cho player vừa spawn
-        /// hoặc player sống sót qua lần load scene Retry/Next Level).
+        /// Đặt player đã spawn vào vị trí an toàn nếu cần bố trí lại trong cùng scene.
         /// </summary>
         private void PlaceGameplayPlayer(NetworkObject playerObject, int slotIndex, int totalCharacters)
         {

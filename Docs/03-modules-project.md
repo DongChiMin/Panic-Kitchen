@@ -95,6 +95,7 @@ Interface hệ cầm đồ: `ICarrier` (giữ đồ), `IHoldable` (được cầ
 
 - **Player prefab** (`NetworkConfig.PlayerPrefab`, `_Project/.../Player/Prefab/Player.prefab`). Owner đọc input, chạy `PlayerMover` cục bộ và đồng bộ transform theo owner authority. `SubmitMovementServerRpc` gửi khi hướng thay đổi để server cập nhật animation đồng bộ và xử lý ngắt tương tác. `LobbyNetworkManager` spawn nhân vật trong Gameplay và despawn khi về lobby. Khi một người sở hữu nhiều nhân vật, `LocalCharacterSwitcher` đổi nhân vật nhận input bằng Tab.
 - **2 hệ pool song song**: `NetworkItemSpawner` (server, network thật) và `LocalItemSpawner` (máy cục bộ, chỉ visual Dish).
+- **Reset giữa các ván**: player spawn bằng `SpawnWithOwnership(clientId, destroyWithScene: true)`. Retry/Next/Select Level để NGO despawn player cùng scene cũ, rồi spawn mới sau khi mọi máy tải xong. Không giữ object nhân vật từ ván trước; nguyên liệu/đĩa/nồi runtime cũng spawn với `destroyWithScene: true`, nên vật đang cầm không đi theo sang level mới. Session snapshot vẫn giữ lựa chọn skin và danh sách người chơi.
 - **Pattern adapter**: thân local (Stations/Holdable) + NetworkAdapter (Network.Gameplay). Điểm khớp công thức: sort recipes theo số nguyên liệu giảm dần rồi `IsContainAny` lấy match đầu.
 
 ## 5. Cảnh báo khi sửa code (bug tiềm ẩn đã phát hiện)
