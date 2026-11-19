@@ -37,11 +37,17 @@ namespace PanicKitchen.Menu.Runtime
             }
 
             PopulateProfileData();
-            FriendRequestData.Instance.OnNewRequestCountChanged += HandleNewRequestCountChanged;
+            UserSession.OnUsernameChanged += HandleUsernameChanged;
+            FriendRequestData.Instance.OnNewRequestCountChanged +=HandleNewRequestCountChanged;
             FriendRequestData.Instance.OnNewFriendsChanged += RefreshFriendBadge;
             HandleNewRequestCountChanged(FriendRequestData.Instance.NewRequestCount);
             _ = FriendRequestData.Instance.RefreshAsync();
             _ = FriendRequestData.Instance.SyncNewFriendsAsync(); // bạn mới được chấp nhận lúc mình offline
+        }
+
+        private void HandleUsernameChanged(string username)
+        {
+            if (view != null && view.TXT_PlayerName != null) view.TXT_PlayerName.text = username;
         }
 
         private async void PopulateProfileData()
@@ -83,6 +89,7 @@ namespace PanicKitchen.Menu.Runtime
 
         private void OnDisable()
         {
+            UserSession.OnUsernameChanged -= HandleUsernameChanged;
             if (FriendRequestData.Instance != null)
                 FriendRequestData.Instance.OnNewRequestCountChanged -= HandleNewRequestCountChanged;
                 FriendRequestData.Instance.OnNewFriendsChanged -= RefreshFriendBadge;

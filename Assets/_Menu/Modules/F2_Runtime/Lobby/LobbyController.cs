@@ -108,6 +108,8 @@ namespace PanicKitchen.Menu.Runtime
             _ = SetLobbyPresenceAsync();
 
             SendLocalPlayerInfo();
+            UserSession.OnUsernameChanged += HandleLocalIdentityChanged;
+            UserSession.OnAvatarUrlChanged += HandleLocalIdentityChanged;
 
             // Host vào lobby mà chưa có level: tự chọn theo level chơi gần nhất (không mở bảng chọn level nữa).
             if (LobbyData.Instance != null && LobbyData.Instance.IsHost && string.IsNullOrEmpty(_selectedMap)) AutoSelectLevel();
@@ -177,6 +179,8 @@ namespace PanicKitchen.Menu.Runtime
         private void OnDisable()
         {
             LevelProgressData.OnChanged -= RefreshSelectedLevelStars;
+            UserSession.OnUsernameChanged -= HandleLocalIdentityChanged;
+            UserSession.OnAvatarUrlChanged -= HandleLocalIdentityChanged;
             if (LobbyInviteData.Instance != null) LobbyInviteData.Instance.OnJoinRequestAccepted -= HandleJoinRequestAccepted;
             if (view != null)
             {
@@ -292,6 +296,9 @@ namespace PanicKitchen.Menu.Runtime
                 "Assets/_Menu/Modules/F3_Data/Level/LevelDatabase.asset");
 #endif
         }
+
+        // Đổi tên/avatar trong lúc đang ở lobby: gửi lại cho host để danh sách của mọi người cập nhật.
+        private void HandleLocalIdentityChanged(string _) => SendLocalPlayerInfo();
 
         private void SendLocalPlayerInfo()
         {

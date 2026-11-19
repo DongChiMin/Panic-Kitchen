@@ -20,6 +20,8 @@ namespace PanicKitchen.Menu.Data
         private static Task<bool> _refreshTask;
         private static int _sessionGeneration;
         public static event Action OnSessionRevoked;
+        public static event Action<string> OnUsernameChanged;
+        public static event Action<string> OnAvatarUrlChanged;
 
         private static string GetKey(string key)
         {
@@ -148,12 +150,15 @@ namespace PanicKitchen.Menu.Data
         // Backend trả Username = FullName nên đổi tên ở Edit Profile phải đồng bộ lại ở đây (menu, lobby đọc từ session).
         public static void UpdateUsername(string username)
         {
-            if (!string.IsNullOrEmpty(username)) Username = username;
+            if (string.IsNullOrEmpty(username)) return;
+            Username = username;
+            OnUsernameChanged?.Invoke(username);
         }
 
         public static void UpdateAvatarUrl(string avatarUrl)
         {
             AvatarUrl = avatarUrl;
+            OnAvatarUrlChanged?.Invoke(avatarUrl);
         }
 
         private const string SecretKey = "PanicKitchen_SuperSecret_2026";
