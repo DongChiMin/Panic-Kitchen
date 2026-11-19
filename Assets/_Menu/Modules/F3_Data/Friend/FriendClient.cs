@@ -56,8 +56,9 @@ namespace PanicKitchen.Menu.Data
             await GetListAsync(SearchUrl(FriendUrl, query), raw =>
                 JsonUtility.FromJson<PlayerSearchResultListDto>($"{{\"Players\":{raw}}}")?.Players ?? new List<PlayerSearchResultDto>());
 
-        public static async Task<List<PlayerSearchResultDto>> SearchPlayersAsync(string query) =>
-            await GetListAsync(SearchUrl($"{FriendUrl}/search", query), raw =>
+        /// <param name="excludeFriends">true ở tab Add Friend: bỏ những người đã là bạn khỏi kết quả.</param>
+        public static async Task<List<PlayerSearchResultDto>> SearchPlayersAsync(string query, bool excludeFriends = false) =>
+            await GetListAsync(SearchUrl($"{FriendUrl}/search", query, excludeFriends), raw =>
                 JsonUtility.FromJson<PlayerSearchResultListDto>($"{{\"Players\":{raw}}}")?.Players ?? new List<PlayerSearchResultDto>());
 
         public static async Task<bool> SendFriendRequestAsync(string targetUserId) =>
@@ -73,8 +74,12 @@ namespace PanicKitchen.Menu.Data
             await GetListAsync(SearchUrl($"{FriendUrl}/request", query), raw =>
                 JsonUtility.FromJson<FriendRequestListDto>($"{{\"Requests\":{raw}}}")?.Requests ?? new List<FriendRequestDto>());
 
-        private static string SearchUrl(string url, string query) =>
-            string.IsNullOrWhiteSpace(query) ? url : $"{url}?name={UnityWebRequest.EscapeURL(query.Trim())}";
+        private static string SearchUrl(string url, string query, bool excludeFriends = false)
+        {
+            string result = string.IsNullOrWhiteSpace(query) ? url : $"{url}?name={UnityWebRequest.EscapeURL(query.Trim())}";
+            if (!excludeFriends) return result;
+            return result + (result.Contains("?") ? "&" : "?") + "excludeFriends=true";
+        }
 
         public static async Task<bool> AcceptFriendRequestAsync(string requestId) =>
             await SendActionAsync(() => JsonRequest($"{FriendUrl}/request/{requestId}/accept", "POST"), "AcceptFriendRequest");

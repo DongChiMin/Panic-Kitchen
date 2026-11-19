@@ -102,31 +102,59 @@ public class FriendController : ControllerBase
         return Ok(orderedResult);
     }
 
+    private const int MaxSearchResults = 50;
+    private const int MaxKeywordLength = 50;
+
     [HttpGet("search")]
-    public async Task<IActionResult> Search([FromQuery] string? name = null)
+    public async Task<IActionResult> Search([FromQuery] string? name = null, [FromQuery] bool excludeFriends = false)
     {
         var userId = GetUserId();
         if (userId == null) return Unauthorized();
 
-        var usersQuery = _context.Users.AsNoTracking()
-            .Where(u => u.Id != userId)
-            .Select(u => new { u.Id, u.FullName, u.Email, u.AvatarUrl });
-        var users = string.IsNullOrWhiteSpace(name)
-            ? await usersQuery.Take(50).ToListAsync()
-            : await usersQuery.ToListAsync();
-        var matches = users
-            .Where(u => Matches(u.FullName ?? u.Email.Split('@')[0], name) ||
-                        (!string.IsNullOrWhiteSpace(name) && u.Id.ToString().Contains(name.Trim(), StringComparison.OrdinalIgnoreCase)))
-            .Take(50)
-            .ToList();
-
-        var matchIds = matches.Select(u => u.Id).ToList();
-
         var friends = await _context.Friends
             .Where(f => f.UserId1 == userId || f.UserId2 == userId)
             .ToListAsync();
-        
         var friendIds = friends.Select(f => f.UserId1 == userId ? f.UserId2 : f.UserId1).ToHashSet();
+
+        // Lọc và giới hạn ngay trong DB (tối đa MaxSearchResults dòng), không tải toàn bộ bảng Users.
+        var usersQuery = _context.Users.AsNoTracking().Where(u => u.Id != userId);
+        if (excludeFriends)
+        {
+            var friendIdList = friendIds.ToList();
+            usersQuery = usersQuery.Where(u => !friendIdList.Contains(u.Id));
+        }
+
+        var keyword = name?.Trim();
+        if (keyword is { Length: > MaxKeywordLength }) keyword = keyword[..MaxKeywordLength];
+        if (!string.IsNullOrEmpty(keyword))
+        {
+            // Không phân biệt hoa/thường lẫn dấu (extension unaccent): "an" khớp "Ân", "dung" khớp "Dũng".
+            var escaped = keyword.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_");
+            var contains = $"%{escaped}%";
+            var prefix = $"{escaped}%";
+            // Chỉ khớp theo Id khi người dùng dán gần đủ mã (hex/gạch ngang, >= 8 ký tự), tránh "a" khớp bừa mọi Id.
+            bool searchById = keyword.Length >= 8 && keyword.All(c => Uri.IsHexDigit(c) || c == '-');
+
+            usersQuery = usersQuery.Where(u =>
+                EF.Functions.ILike(EF.Functions.Unaccent(u.FullName ?? u.Email), EF.Functions.Unaccent(contains)) ||
+                (searchById && EF.Functions.ILike(u.Id.ToString(), contains)));
+
+            // Tên bắt đầu bằng từ khóa lên trước, rồi mới tới tên chứa từ khóa.
+            usersQuery = usersQuery
+                .OrderBy(u => EF.Functions.ILike(EF.Functions.Unaccent(u.FullName ?? u.Email), EF.Functions.Unaccent(prefix)) ? 0 : 1)
+                .ThenBy(u => u.FullName ?? u.Email);
+        }
+        else
+        {
+            usersQuery = usersQuery.OrderBy(u => u.FullName ?? u.Email);
+        }
+
+        var matches = await usersQuery
+            .Take(MaxSearchResults)
+            .Select(u => new { u.Id, u.FullName, u.Email, u.AvatarUrl })
+            .ToListAsync();
+
+        var matchIds = matches.Select(u => u.Id).ToList();
 
         var sentRequestIds = (await _context.FriendRequests
             .Where(r => r.SenderId == userId.Value && r.Status == FriendRequestStatus.Pending)

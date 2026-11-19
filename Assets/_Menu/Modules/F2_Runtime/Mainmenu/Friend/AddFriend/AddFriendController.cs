@@ -28,7 +28,7 @@ namespace PanicKitchen.Menu.Runtime
 
         protected override async Task LoadAndRenderAsync(string searchQuery, int requestVersion)
         {
-            var players = await FriendClient.SearchPlayersAsync(searchQuery);
+            var players = await FriendClient.SearchPlayersAsync(searchQuery, excludeFriends: true);
             if (!IsCurrent(requestVersion)) return;
 
             ReplaceItems();
