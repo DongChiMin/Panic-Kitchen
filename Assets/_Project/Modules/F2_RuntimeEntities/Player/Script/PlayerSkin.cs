@@ -1,4 +1,5 @@
 using PanicKitchen.Core;
+using TMPro;
 using UnityEngine;
 
 namespace PanicKitchen.Player
@@ -10,6 +11,7 @@ namespace PanicKitchen.Player
         [SerializeField] private GameObject[] _characterVisuals;
         [SerializeField] private Material[] _characterMaterials;
         [SerializeField] private float _characterDisplayHeight = 2.2f;
+        [SerializeField] private TMP_Text _playerNameLabel;
 
         private const string HandPrefix = "Hand_";
         private const string OpenHandPrefix = "Hand_Open_";
@@ -77,6 +79,23 @@ namespace PanicKitchen.Player
         {
             // Keep the player visible while waiting for the first network value.
             SetCharacter(0);
+        }
+
+        public void ShowPlayerName(string displayName, bool isLocal)
+        {
+            if (_playerNameLabel == null) return;
+
+            _playerNameLabel.text = displayName;
+            _playerNameLabel.color = isLocal ? new Color(0.8f, 0.3f, 0.08f) : new Color(0.36f, 0.22f, 0.11f);
+            RectTransform card = (RectTransform)_playerNameLabel.transform.parent;
+            float width = Mathf.Clamp(_playerNameLabel.GetPreferredValues(displayName).x + 36f, 100f, 320f);
+            card.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, width);
+            card.gameObject.SetActive(true);
+        }
+
+        public void HidePlayerName()
+        {
+            if (_playerNameLabel != null) _playerNameLabel.transform.parent.gameObject.SetActive(false);
         }
 
         public void SetColor(Color color)

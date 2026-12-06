@@ -2,6 +2,8 @@ using UnityEngine;
 
 namespace PanicKitchen.Core
 {
+    // Run after HeldItemFollower so the carrier cannot rotate the billboard again that frame.
+    [DefaultExecutionOrder(200)]
     public class FaceCamera : MonoBehaviour
     {
         [Header("Settings")]
@@ -17,7 +19,7 @@ namespace PanicKitchen.Core
         void LateUpdate()
         {
             // Tìm lại mỗi frame khi chưa có: camera có thể sinh sau canvas hoặc bị thay giữa chừng (Start chỉ chạy 1 lần nên bị kẹt null).
-            if (mainCamera == null) mainCamera = Camera.main;
+            if (mainCamera == null || !mainCamera.isActiveAndEnabled) mainCamera = Camera.main;
             if (mainCamera == null) return;
 
             if (lookAtCamera)

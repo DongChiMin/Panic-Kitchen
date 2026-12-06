@@ -1,5 +1,6 @@
 using PanicKitchen.Menu.Core;
 using PanicKitchen.Menu.Presentation;
+using PanicKitchen.UI;
 using UnityEngine;
 
 namespace PanicKitchen.Menu.Runtime
@@ -80,7 +81,11 @@ namespace PanicKitchen.Menu.Runtime
         {
             void OpenLobby()
             {
-                panelEvent?.Raise(new MenuPanelCommand(MenuPanelAction.Open, onComplete: () => loadingPanelEvent?.Raise(new MenuPanelCommand(MenuPanelAction.Close))));
+                panelEvent?.Raise(new MenuPanelCommand(MenuPanelAction.Open, onComplete: () =>
+                {
+                    loadingPanelEvent?.Raise(new MenuPanelCommand(MenuPanelAction.Close));
+                    GameplayLoadingScreen.FinishMenuLoading();
+                }));
             }
 
             void CloseMenu()
@@ -126,6 +131,7 @@ namespace PanicKitchen.Menu.Runtime
             void OpenMenu()
             {
                 menuPanelEvent?.Raise(new MenuPanelCommand(MenuPanelAction.Open));
+                GameplayLoadingScreen.FinishMenuLoading();
             }
 
             void CloseLobby()

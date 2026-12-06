@@ -28,7 +28,7 @@ namespace PanicKitchen.Menu.Runtime
                 realtimeData.OnPresenceChanged += HandlePresenceChanged;
             var button = view != null ? view.BackBtn : backButton;
             if (button != null) button.onClick.AddListener(OnBackClicked);
-            LoadLeaderBoard();
+            LoadLeaderBoard(showLoading: true);
         }
 
         private void OnDisable()
@@ -42,15 +42,22 @@ namespace PanicKitchen.Menu.Runtime
             ClearPodium();
         }
 
-        private async void LoadLeaderBoard()
+        private async void LoadLeaderBoard(bool showLoading = false)
         {
             int version = ++loadVersion;
+            if (showLoading) view?.SetLoadStatus("Loading leaderboard…");
             Task<List<TopPlayerDTO>> topTask = LeaderboardClient.GetTopPlayersAsync(TOP);
             Task<TopPlayerDTO> myRankTask = LeaderboardClient.GetMyRankAsync();
             await Task.WhenAll(topTask, myRankTask);
             var players = topTask.Result;
-            if (this == null || !isActiveAndEnabled || version != loadVersion || players == null || view == null) return;
+            if (this == null || !isActiveAndEnabled || version != loadVersion || view == null) return;
+            if (players == null)
+            {
+                view.SetLoadStatus("Couldn't load the leaderboard.");
+                return;
+            }
 
+            view.SetLoadStatus(players.Count == 0 ? "No rankings yet." : string.Empty);
             view.RefreshLeaderBoard(players, myRankTask.Result);
             RefreshPodium(players);
         }

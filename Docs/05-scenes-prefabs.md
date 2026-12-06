@@ -191,6 +191,7 @@ Nhóm `Layout/PlayerSpawns` chứa 4 `PlayerSpawnPoint` (index 0–3) để đ�
 - Thẻ **xin vào phòng** (`InviteItem`): không còn chip mã phòng + số lượng; thay bằng dòng `RequestText` "wants to join your room" (đỏ "Your room is full" khi phòng đầy, ẩn Accept).
 - **Slot chờ người chơi vào**: host Accept một yêu cầu xin vào → `LobbyInviteData.OnJoinRequestAccepted` → `LobbyController` ghi nhận (25s) và `LobbyView.SetPendingJoins(n)` đặt `PlayerFrameItemView.SetJoining(true)` cho n slot trống đầu tiên (overlay `JoiningOverlay`: spinner + "Joining...", chặn click nút +). Gỡ khi có người vào (số người tăng) hoặc hết 25s.
 - **Hiệu ứng loading**: mở loading → các canvas khác mờ dần (CanvasGroup, 0.22s) rồi tắt, đóng loading → bật lại và hiện dần; nền loading fade in/out, card nhỏ có `PopScaleEffect`.
+- **Loading khi quay về menu**. Canvas xuyên scene dùng chung cho `Returning to lobby…`, `Leaving game…`, `Leaving lobby…` và `Checking session…`. Panel đích mở xong mới bắt đầu fade. Login, Register và Join Room báo tiến độ tại nút. Leaderboard hiện trạng thái tải, trống hoặc lỗi trong danh sách.
 
 ### HUD lobby (PC) & stack lời mời
 - Lề HUD 32px: `LobbyInfoGroup` góc trái-trên (scale 0.8), `LevelInfoGroup` góc phải-trên (0.72), `ButtonGroup` góc phải-dưới (0.72), `CharacterSelectPanel` giữa-dưới (scale 0.75, y=24).
@@ -254,7 +255,8 @@ Nhóm `Layout/PlayerSpawns` chứa 4 `PlayerSpawnPoint` (index 0–3) để đ�
 ### HUD gameplay: cảnh báo hết giờ + gợi ý phím
 - `LevelTimerUIView`: chạm mốc `_urgentThreshold` (30s) → đỏ + nhịp tim + beep (`FeelEvent.TimerTick`) + rung `_pulseRoot` (`_shakeStrength`); 10s cuối beep + rung mỗi giây. `_normalColor` đặt nâu (không còn trắng).
 - `Canvas_HUD/ControlHints`: panel kem viền nâu giữa-dưới, 1 dòng TMP (WASD/E/Space/Shift/F/Esc). Phím lấy từ `PlayerInputActions.inputactions`; đổi binding thì sửa text.
-- `FaceCamera` (canvas World Space trên Pot/Pan/Plate/Sink/Ingredient): tìm `Camera.main` lại mỗi frame khi còn null (trước chỉ tìm ở Start).
+- `FaceCamera` (canvas World Space trên Pot/Pan/Plate/Sink/Ingredient và biển tên gameplay) chạy sau `HeldItemFollower`, để góc của vật đang cầm không ghi đè góc billboard trong cùng frame. Component tìm lại `Camera.main` khi camera cũ bị tắt hoặc bị hủy.
+- `PlayerNameplate` trong prefab Player gameplay hiển thị tên từ `GameplaySessionData.Snapshot` theo OwnerClientId. Tên của người chơi cục bộ có màu cam, còn chế độ debug không có snapshot dùng tên dự phòng.
 
 ### Gameplay HUD v3: đơn dọc, Pause mới, rời game
 - `Canvas_HUD/LevelOrder/Layout Group`: VerticalLayoutGroup (scale 0.8) dưới panel điểm, mép trái. `OrderItem`: vào bằng cách xòe ngang từ trái; hết hạn → nhuộm đỏ + rung ~1s rồi thu lại (`_expiredTint`).

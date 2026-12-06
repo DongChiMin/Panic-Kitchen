@@ -17,7 +17,7 @@ namespace PanicKitchen.Menu.Runtime
         public static bool IsWaiting => _waiting != null;
 
         /// <param name="onComplete">(true, null) khi đã vào phòng; (false, lý do) khi bị từ chối/hết thời gian/lỗi.</param>
-        public static async Task RequestAsync(string lobbyCode, Action<bool, string> onComplete)
+        public static async Task RequestAsync(string lobbyCode, Action<bool, string> onComplete, Action onWaitingForHost = null)
         {
             if (IsWaiting)
             {
@@ -49,6 +49,7 @@ namespace PanicKitchen.Menu.Runtime
             }
 
             realtime.OnJoinRequestResolved += OnResolved;
+            onWaitingForHost?.Invoke();
             ToastData.Show("Request sent. Waiting for the host to accept...");
 
             float waitSeconds = (request.LifetimeSeconds > 0 ? request.LifetimeSeconds : 15) + 2f;

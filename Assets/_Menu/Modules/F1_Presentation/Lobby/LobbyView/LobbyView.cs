@@ -402,9 +402,15 @@ namespace PanicKitchen.Menu.Presentation
             }
         }
 
-        public void UpdateButtons(bool isHost, bool canStart, bool isLocalReady, bool waitingForReady = false)
+        public void UpdateButtons(bool isHost, bool canStart, bool isLocalReady, bool waitingForReady = false, bool reopeningRoom = false)
         {
-            if (startHint != null) startHint.SetActive(isHost && waitingForReady);
+            if (startHint != null)
+            {
+                var hintLabel = startHint.GetComponentInChildren<TMP_Text>(true);
+                if (hintLabel != null)
+                    hintLabel.text = reopeningRoom ? "Reopening lobby…" : "Waiting for all players to be ready";
+                startHint.SetActive(isHost && (waitingForReady || reopeningRoom));
+            }
             if (btn_Start != null)
             {
                 btn_Start.gameObject.SetActive(isHost);

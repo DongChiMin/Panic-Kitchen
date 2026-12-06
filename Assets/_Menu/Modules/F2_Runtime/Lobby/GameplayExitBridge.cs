@@ -1,6 +1,7 @@
 using System;
 using DongChiMin.Shared;
 using PanicKitchen.Menu.Core;
+using PanicKitchen.UI;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -23,13 +24,14 @@ namespace PanicKitchen.Menu.Runtime
         {
             if (_leaving) return;
             _leaving = true;
+            GameplayLoadingScreen.BeginMenuLoading("Leaving game…");
             try { await LobbyManager.LeaveLobbyAsync(); }
             catch (Exception exception) { Debug.LogWarning($"[GameplayExitBridge] Rời lobby lỗi: {exception.Message}"); }
             finally
             {
                 Time.timeScale = 1f; // pause là global, không tự reset khi đổi scene
                 if (Application.isPlaying && SceneManager.GetActiveScene().name != MainMenuScene)
-                    SceneManager.LoadScene(MainMenuScene);
+                    SceneManager.LoadSceneAsync(MainMenuScene);
                 _leaving = false;
             }
         }

@@ -78,6 +78,9 @@ namespace PanicKitchen.Menu.Runtime
 
             view.BTN_Login.interactable = false;
             view.BTN_GoogleLogin.interactable = false;
+            var label = view.BTN_Login.GetComponentInChildren<TMPro.TMP_Text>(true);
+            string originalLabel = label != null ? label.text : null;
+            if (label != null) label.text = "Signing in…";
 
             try
             {
@@ -94,8 +97,12 @@ namespace PanicKitchen.Menu.Runtime
             }
             finally
             {
-                view.BTN_Login.interactable = true;
-                view.BTN_GoogleLogin.interactable = true;
+                if (label != null) label.text = originalLabel;
+                if (view != null)
+                {
+                    view.BTN_Login.interactable = true;
+                    view.BTN_GoogleLogin.interactable = true;
+                }
             }
         }
 
@@ -103,6 +110,9 @@ namespace PanicKitchen.Menu.Runtime
         {
             view.BTN_GoogleLogin.interactable = false;
             view.BTN_Login.interactable = false;
+            var label = view.BTN_GoogleLogin.GetComponentInChildren<TMPro.TMP_Text>(true);
+            string originalLabel = label != null ? label.text : null;
+            if (label != null) label.text = "Waiting for Google…";
 
             string idToken = null;
 
@@ -115,6 +125,7 @@ namespace PanicKitchen.Menu.Runtime
                     return;
                 }
 
+                if (label != null) label.text = "Signing in…";
                 var response = await AuthClient.GoogleLoginAsync(idToken);
                 HandleAuthResponse(response);
             }
@@ -128,8 +139,12 @@ namespace PanicKitchen.Menu.Runtime
             }
             finally
             {
-                view.BTN_GoogleLogin.interactable = true;
-                view.BTN_Login.interactable = true;
+                if (label != null) label.text = originalLabel;
+                if (view != null)
+                {
+                    view.BTN_Login.interactable = true;
+                    view.BTN_GoogleLogin.interactable = true;
+                }
             }
         }
 

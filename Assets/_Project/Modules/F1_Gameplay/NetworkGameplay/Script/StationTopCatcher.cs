@@ -23,25 +23,34 @@ namespace PanicKitchen.Network.Gameplay
             _zone = GetComponent<Collider>();
         }
 
-        private void OnTriggerStay(Collider other)
+        private void OnTriggerEnter(Collider other) => TryReceive(other, rejectIfIncompatible: true);
+
+        private void OnTriggerStay(Collider other) => TryReceive(other, rejectIfIncompatible: false);
+
+        private void TryReceive(Collider other, bool rejectIfIncompatible)
         {
             if (_carrier == null || NetworkManager.Singleton == null || !NetworkManager.Singleton.IsServer) return;
 
-            if (!other.attachedRigidbody || !other.attachedRigidbody.TryGetComponent(out IHoldable holdable)) return;
-            if (holdable.IsPickedUp || other.attachedRigidbody.isKinematic) return;
+            Rigidbody body = other.attachedRigidbody;
+            if (body == null || body.isKinematic || !body.TryGetComponent(out IHoldable holdable)) return;
+            if (holdable.IsPickedUp || !body.TryGetComponent(out NetworkObject item) || !item.IsSpawned) return;
 
             if (_carrier.CanCarry(holdable))
             {
                 // Giống nhánh player đặt đồ lên carrier: carrier nhận trước, rồi item đổi trạng thái đã được nhặt
                 _carrier.Server_CarryItem(holdable);
-                holdable.Server_OnPickedUp(_carrier);
+                // A pot, plate or bin can consume the ingredient and return it to the pool.
+                if (item.IsSpawned) holdable.Server_OnPickedUp(_carrier);
                 return;
             }
 
-            Vector3 away = other.attachedRigidbody.position - _zone.bounds.center;
+            if (!rejectIfIncompatible) return;
+
+            // A single impulse lets collision response and gravity move the item out of the zone.
+            Vector3 away = other.bounds.center - _zone.bounds.center;
             away.y = 0f;
             if (away.sqrMagnitude < 0.0001f) away = transform.forward;
-            other.attachedRigidbody.linearVelocity = away.normalized * _rejectSpeed + Vector3.up * _rejectUpSpeed;
+            body.linearVelocity = away.normalized * _rejectSpeed + Vector3.up * _rejectUpSpeed;
         }
     }
 }

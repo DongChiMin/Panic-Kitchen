@@ -33,8 +33,8 @@ namespace PanicKitchen.Network.Gameplay
         public bool IsControlled => _isControlled.Value;
 
         [Header("Throw Settings")]
-        [SerializeField] private float _throwSpeed = 11f;
-        [SerializeField] private float _throwUpFactor = 0.35f;
+        [SerializeField] private float _throwSpeed = 18f;
+        [SerializeField] private float _throwUpFactor = 0.06f;
         [SerializeField] private float _throwReleaseDelay = 0.12f;
         private bool _isThrowing;
 
@@ -98,6 +98,15 @@ namespace PanicKitchen.Network.Gameplay
                 "Gameplay",
                 System.StringComparison.OrdinalIgnoreCase);
             _playerSkin.SetVisible(isGameplayScene);
+            if (isGameplayScene)
+            {
+                var snapshot = DongChiMin.Shared.GameplaySessionData.Snapshot;
+                string displayName = snapshot != null && snapshot.TryGetPlayer(OwnerClientId, out var player)
+                    && !string.IsNullOrWhiteSpace(player.PlayerName)
+                    ? player.PlayerName
+                    : $"Player {OwnerClientId + 1}";
+                _playerSkin.ShowPlayerName(displayName, IsOwner);
+            }
             // Owner-authority: chỉ máy sở hữu mô phỏng di chuyển (không chờ server); các bản sao chỉ nhận vị trí qua NetworkTransform.
             playerMover.enabled = isGameplayScene && IsOwner;
             if (TryGetComponent(out Rigidbody body)) body.isKinematic = !IsOwner;
@@ -143,6 +152,7 @@ namespace PanicKitchen.Network.Gameplay
             }
 
             LocalCharacterSwitcher.Unregister(this);
+            _playerSkin.HidePlayerName();
             _isControlled.OnValueChanged -= OnControlledChanged;
             _isDashing.OnValueChanged -= OnDashingChanged;
             _playerColor.OnValueChanged -= OnSkinChanged;

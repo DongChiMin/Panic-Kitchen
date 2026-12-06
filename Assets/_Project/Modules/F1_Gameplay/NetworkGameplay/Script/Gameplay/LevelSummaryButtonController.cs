@@ -37,6 +37,15 @@ namespace PanicKitchen.Network.Gameplay
         /// <summary>Host đưa cả phòng về lobby (client chuyển scene theo). Client gọi sẽ bị bỏ qua.</summary>
         public void ReturnToLobby() => HandleReturnToRoom();
 
+        public bool TryReturnToLobby()
+        {
+            if (!IsServer || !IsSpawned) return false;
+            var status = NetworkManager.SceneManager.LoadScene(_mainMenuScene, UnityEngine.SceneManagement.LoadSceneMode.Single);
+            if (status != SceneEventProgressStatus.Started) return false;
+            _gameResumeEvent?.Raise();
+            return true;
+        }
+
         public override void OnNetworkSpawn()
         {
             base.OnNetworkSpawn();
@@ -72,13 +81,8 @@ namespace PanicKitchen.Network.Gameplay
 
         private void HandleReturnToRoom()
         {
-            if (!IsServer) return;
-
-            // Bỏ pause (timeScale là global, không tự reset khi đổi scene).
-            _gameResumeEvent.Raise();
-
-            // Netcode SceneManager: host load thì mọi client tự chuyển theo.
-            NetworkManager.SceneManager.LoadScene(_mainMenuScene, UnityEngine.SceneManagement.LoadSceneMode.Single);
+            if (IsServer && !TryReturnToLobby())
+                DongChiMin.Shared.ToastData.Error("The room is still changing scenes. Please try again.");
         }
 
         private void HandleRetry()

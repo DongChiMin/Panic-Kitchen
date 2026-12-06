@@ -26,12 +26,8 @@ namespace PanicKitchen.Network.Gameplay
         {
             base.OnNetworkSpawn();
 
-            // Nếu là Client: Tắt mô phỏng vật lý chủ động để không bị lệch với Server
-            if (!IsServer)
-            {
-                _item.Rigidbody.isKinematic = true;
-            }
-
+            if (IsServer && IsPickedUp) _carrierRef.Value = default;
+            ApplyCarriedPhysics(IsPickedUp);
             _carrierRef.OnValueChanged += OnCarrierChanged;
             _isChopping.OnValueChanged += OnChoppingChanged;
         }
@@ -43,6 +39,8 @@ namespace PanicKitchen.Network.Gameplay
             StopChopFeel();
             _carrierRef.OnValueChanged -= OnCarrierChanged;
             _isChopping.OnValueChanged -= OnChoppingChanged;
+            EndThrow();
+            _lastCarrier = null;
         }
 
         private void OnCarrierChanged(NetworkObjectReference previousCarrier, NetworkObjectReference newCarrier)
@@ -50,18 +48,14 @@ namespace PanicKitchen.Network.Gameplay
             GameFeelEvents.Raise(newCarrier.Equals(default) ? FeelEvent.PutDown : FeelEvent.PickUp, transform.position);
 
             //Nếu newCarrier khác null, -> vật phẩm được nhặt
-            if (!newCarrier.Equals(default))
-            {
-                // Nếu vật phẩm được nhặt, Tắt physics và collider
-                _item.Rigidbody.isKinematic = true;
-                _item.Collider.enabled = false;
-            }
-            else
-            {
-                // Nếu vật phẩm bị thả, bật physics và collider
-                _item.Rigidbody.isKinematic = false;
-                _item.Collider.enabled = true;
-            }
+            ApplyCarriedPhysics(!newCarrier.Equals(default));
+        }
+
+        private void ApplyCarriedPhysics(bool carried)
+        {
+            if (carried) EndThrow();
+            _item.Rigidbody.isKinematic = carried || !IsServer;
+            _item.Collider.enabled = !carried;
         }
 
         #region IHoldable implementation
@@ -69,11 +63,11 @@ namespace PanicKitchen.Network.Gameplay
 
         public void Server_OnPickedUp(ICarrier newCarrier)
         {
+            if (!IsSpawned) return;
             ulong carrierId = newCarrier.NetworkId;
             if(NetworkManager.Singleton.SpawnManager.SpawnedObjects.TryGetValue(carrierId, out NetworkObject netObj))
             {
                 _carrierRef.Value = new NetworkObjectReference(netObj);
-                _inFlight = false;
                 return;
             }
             Debug.LogError($"Cannot find NetworkObject for carrierId {carrierId}. Pickup failed.");
@@ -99,9 +93,16 @@ namespace PanicKitchen.Network.Gameplay
 
         public void Server_OnThrown(Vector3 velocity)
         {
-            // Đã được thả qua Server_OnDropped; đảm bảo physics bật rồi phóng đi, giữ nguyên thông số Rigidbody của prefab
+            // Server_OnDropped released the item. Use continuous collision detection for flight.
             _item.Rigidbody.isKinematic = false;
             _item.Collider.enabled = true;
+            _item.Rigidbody.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+            // The release socket can still overlap the thrower's capsule.
+            if (_lastCarrier != null && _lastCarrier.TryGetComponent(out Collider throwerCollider))
+            {
+                _ignoredThrower = throwerCollider;
+                Physics.IgnoreCollision(_item.Collider, _ignoredThrower);
+            }
             _item.Rigidbody.linearVelocity = velocity;
             _inFlight = true;
         }
@@ -109,6 +110,27 @@ namespace PanicKitchen.Network.Gameplay
         // Đang bay: chạm player khác (tay trống) thì player đó bắt luôn; chạm bất cứ thứ gì khác thì hết bay.
         private bool _inFlight;
         private NetworkObject _lastCarrier;
+        private Collider _ignoredThrower;
+
+        private void FixedUpdate()
+        {
+            if (_ignoredThrower != null && !_item.Collider.bounds.Intersects(_ignoredThrower.bounds))
+                RestoreThrowerCollision();
+        }
+
+        private void EndThrow()
+        {
+            _inFlight = false;
+            if (!IsServer) return;
+            RestoreThrowerCollision();
+            _item.Rigidbody.collisionDetectionMode = CollisionDetectionMode.Discrete;
+        }
+
+        private void RestoreThrowerCollision()
+        {
+            if (_ignoredThrower != null) Physics.IgnoreCollision(_item.Collider, _ignoredThrower, false);
+            _ignoredThrower = null;
+        }
 
         private void OnCollisionEnter(Collision collision)
         {

@@ -103,6 +103,7 @@ namespace PanicKitchen.Menu.Runtime
             if (LobbyData.Instance != null && LobbyData.Instance.IsHost)
             {
                 _heartbeatCoroutine = StartCoroutine(HeartbeatRoutine());
+                _ = RefreshAfterRoomReopensAsync();
             }
 
             _ = SetLobbyPresenceAsync();
@@ -131,7 +132,11 @@ namespace PanicKitchen.Menu.Runtime
             // Ghi cả lên backend (như khi host tự chọn ở bảng level): client join sau đọc level từ phản hồi Join.
             string lobbyCode = LobbyData.Instance != null ? LobbyData.Instance.LobbyCode : string.Empty;
             if (string.IsNullOrEmpty(lobbyCode)) return;
-            try { await LobbyApiClient.SetMapAsync(lobbyCode, levelName); }
+            try
+            {
+                await LobbyManager.WhenBackendLobbyReopenedAsync();
+                await LobbyApiClient.SetMapAsync(lobbyCode, levelName);
+            }
             catch (System.Exception exception) { Debug.LogWarning($"[LobbyController] Could not sync auto-selected level: {exception.Message}"); }
         }
 
@@ -399,8 +404,22 @@ namespace PanicKitchen.Menu.Runtime
                 visualManager.UpdateVisualsFromList(players);
             }
 
-            bool canStart = isHost && !_isStartingGame && total > 0 && allClientsReady && FindLevel(_selectedMap) != null;
-            view.UpdateButtons(isHost, canStart, _isLocalReady, !allClientsReady);
+            bool reopening = isHost && LobbyManager.IsReopeningBackendLobby;
+            bool canStart = isHost && !_isStartingGame && !reopening && total > 0 && allClientsReady && FindLevel(_selectedMap) != null;
+            view.UpdateButtons(isHost, canStart, _isLocalReady, !allClientsReady, reopening);
+        }
+
+        private async System.Threading.Tasks.Task RefreshAfterRoomReopensAsync()
+        {
+            try { await LobbyManager.WhenBackendLobbyReopenedAsync(); }
+            catch
+            {
+                if (this != null && isActiveAndEnabled)
+                    DongChiMin.Shared.ToastData.Error("Couldn't reopen the lobby. Start will try again.");
+            }
+
+            if (this != null && isActiveAndEnabled)
+                UpdateUIWithPlayers(LobbyNetworkManager.Instance?.LobbyPlayers);
         }
 
         private async void OnReadyClicked()
@@ -512,7 +531,22 @@ namespace PanicKitchen.Menu.Runtime
 
         private void OnLeaveLobbyClicked()
         {
-            DongChiMin.Shared.ConfirmData.Ask("LEAVE LOBBY", "Are you sure you want to leave this lobby?", async () => await LobbyManager.LeaveLobbyAsync(), "LEAVE");
+            DongChiMin.Shared.ConfirmData.Ask("LEAVE LOBBY", "Are you sure you want to leave this lobby?", LeaveLobbyWithLoading, "LEAVE");
+        }
+
+        private async void LeaveLobbyWithLoading()
+        {
+            PanicKitchen.UI.GameplayLoadingScreen.BeginMenuLoading("Leaving lobby…");
+            try
+            {
+                await LobbyManager.LeaveLobbyAsync();
+                // LobbyUIController reveals the menu after its panel transition.
+            }
+            catch (System.Exception exception)
+            {
+                PanicKitchen.UI.GameplayLoadingScreen.FinishMenuLoading();
+                DongChiMin.Shared.ToastData.Error(exception.Message);
+            }
         }
 
         private void OnOpenSelectLevelClicked()

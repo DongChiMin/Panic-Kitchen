@@ -72,6 +72,9 @@ namespace PanicKitchen.Menu.Runtime
             }
 
             view.BTN_Register.interactable = false;
+            var label = view.BTN_Register.GetComponentInChildren<TMPro.TMP_Text>(true);
+            string originalLabel = label != null ? label.text : null;
+            if (label != null) label.text = "Creating account…";
 
             try
             {
@@ -86,7 +89,8 @@ namespace PanicKitchen.Menu.Runtime
             }
             finally
             {
-                view.BTN_Register.interactable = true;
+                if (label != null) label.text = originalLabel;
+                if (view != null) view.BTN_Register.interactable = true;
             }
         }
 

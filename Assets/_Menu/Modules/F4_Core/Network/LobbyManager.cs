@@ -76,8 +76,13 @@ namespace PanicKitchen.Menu.Core
         }
 
         private static Task _endGameTask = Task.CompletedTask;
-        
-        public static Task WhenBackendLobbyReopenedAsync() => _endGameTask ?? Task.CompletedTask;
+        public static bool IsReopeningBackendLobby => !_endGameTask.IsCompleted;
+
+        public static Task WhenBackendLobbyReopenedAsync()
+        {
+            if (_endGameTask.IsFaulted) ReopenBackendLobbyAfterGame();
+            return _endGameTask;
+        }
 
         private Task _ugsInitTask;
         private Task _ugsRefreshTask;
@@ -501,6 +506,7 @@ namespace PanicKitchen.Menu.Core
             }
 
             LobbyNetworkManager.Instance?.PrepareForShutdown();
+            _endGameTask = Task.CompletedTask;
             StopHostHeartbeat();
             if (LobbyNetworkManager.Instance != null)
                 LobbyNetworkManager.Instance.Shutdown();

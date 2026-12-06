@@ -2,6 +2,7 @@
 
 using PanicKitchen.Core;
 using Unity.Netcode;
+using Unity.Netcode.Components;
 using UnityEngine;
 
 namespace PanicKitchen.Network.Gameplay
@@ -72,9 +73,19 @@ namespace PanicKitchen.Network.Gameplay
             _carryingItem = holdable;
 
             //Gắn transform vào điểm giữ đồ của Carrier
-            holdable.GetTransform().SetParent(transform);
-            holdable.GetTransform().localPosition = Vector3.zero + _holdPoint.localPosition;
-            holdable.GetTransform().localRotation = Quaternion.identity;
+            Transform itemTransform = holdable.GetTransform();
+            // NGO captures the item's pose when the parent changes.
+            itemTransform.SetPositionAndRotation(_holdPoint.position, _holdPoint.rotation);
+            itemTransform.SetParent(transform, true);
+
+            // Discard interpolation samples from the previous carrier or flight.
+            if (itemTransform.TryGetComponent(out NetworkTransform sync) && sync.CanCommitToTransform)
+            {
+                sync.Teleport(
+                    sync.InLocalSpace ? itemTransform.localPosition : itemTransform.position,
+                    sync.InLocalSpace ? itemTransform.localRotation : itemTransform.rotation,
+                    itemTransform.localScale);
+            }
         }
 
         public void Server_DropItem()

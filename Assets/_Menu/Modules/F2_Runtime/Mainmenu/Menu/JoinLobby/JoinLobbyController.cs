@@ -61,15 +61,30 @@ namespace PanicKitchen.Menu.Runtime
             }
 
             view.SetInteractable(false);
+            var label = view.BTN_Join != null ? view.BTN_Join.GetComponentInChildren<TMPro.TMP_Text>(true) : null;
+            string originalLabel = label != null ? label.text : null;
+            if (label != null) label.text = "Sending…";
 
-            await JoinRequestFlow.RequestAsync(code, (success, error) =>
+            try
             {
-                if (view == null) return;
-
-                view.SetInteractable(true);
-                if (!success)
-                    DongChiMin.Shared.ToastData.Error(string.IsNullOrWhiteSpace(error) ? "Couldn't join that room. Check the code and try again." : error);
-            });
+                await JoinRequestFlow.RequestAsync(code, (success, error) =>
+                {
+                    if (!success)
+                        DongChiMin.Shared.ToastData.Error(string.IsNullOrWhiteSpace(error) ? "Couldn't join that room. Check the code and try again." : error);
+                }, () =>
+                {
+                    if (label != null) label.text = "Waiting for host…";
+                });
+            }
+            catch (System.Exception exception)
+            {
+                DongChiMin.Shared.ToastData.Error(exception.Message);
+            }
+            finally
+            {
+                if (label != null) label.text = originalLabel;
+                if (view != null) view.SetInteractable(true);
+            }
         }
     }
 }

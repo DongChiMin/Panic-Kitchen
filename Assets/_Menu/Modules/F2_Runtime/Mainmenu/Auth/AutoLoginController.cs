@@ -2,6 +2,7 @@ using System.Threading.Tasks;
 using UnityEngine;
 using PanicKitchen.Menu.Core;
 using PanicKitchen.Menu.Data;
+using PanicKitchen.UI;
 
 namespace PanicKitchen.Menu.Runtime
 {
@@ -12,12 +13,16 @@ namespace PanicKitchen.Menu.Runtime
 
         private async void Start()
         {
+            // The live lobby will open its own panel when returning from a match.
+            if (LobbyManager.HasActiveLobbySession()) return;
+
             Debug.Log("[AutoLoginController] Start initialized.");
             UserSession.LoadSessionFromDisk();
             Debug.Log($"[AutoLoginController] Session check: IsLoggedIn={UserSession.IsLoggedIn}, loginPanelEvent is {(loginPanelEvent != null ? "Assigned" : "NULL")}");
 
             if (UserSession.IsLoggedIn)
             {
+                GameplayLoadingScreen.BeginMenuLoading("Checking session…");
                 try
                 {
                     Debug.Log("[AutoLoginController] Attempting backend token verification...");
@@ -64,6 +69,7 @@ namespace PanicKitchen.Menu.Runtime
 
             Debug.Log("[AutoLoginController] Raising loginPanelEvent Open command.");
             loginPanelEvent?.Raise(new MenuPanelCommand(MenuPanelAction.Open));
+            GameplayLoadingScreen.FinishMenuLoading();
         }
 
         /// <summary>
@@ -83,6 +89,7 @@ namespace PanicKitchen.Menu.Runtime
             }
 
             menuPanelEvent?.Raise(new MenuPanelCommand(MenuPanelAction.Open));
+            GameplayLoadingScreen.FinishMenuLoading();
         }
     }
 }

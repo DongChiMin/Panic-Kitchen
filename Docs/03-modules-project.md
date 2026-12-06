@@ -17,6 +17,8 @@
 
 **Bộ não dispatch**: `PlayerInputNetworkAdapter.RequestPickDropServerRpc` — ~250 dòng if-else phân loại mọi cặp item/carrier (pick/thả/ghép/trút/bỏ rác/đặt counter).
 
+**Đặt và ném đồ**. `CounterTopNetworkAdapter` đưa vật vào đúng `HoldPoint` trước khi đổi parent để NGO gửi pose mới ngay trong gói parenting, rồi đặt lại bộ nội suy. Khi ném, host bật continuous collision detection trên nguyên liệu và bỏ qua va chạm với capsule của người ném đến khi hai collider tách nhau. `StationTopCatcher` nhận vật hợp lệ ngay khi vào trigger và chỉ hất vật không hợp lệ một lần khi vào vùng.
+
 ## 2. Theo assembly (⭐ trung tâm · 🔑 entry · [S] singleton · 💀 dead code)
 
 ### PanicKitchen.Core (`F4_Core/Core` — zero deps)
