@@ -90,6 +90,7 @@ namespace PanicKitchen.Menu.Runtime
 
             _pendingJoinExpire.Clear();
             _lastPlayerCount = -1;
+            _starsPlayerCount = -1;
             if (LobbyInviteData.Instance != null) LobbyInviteData.Instance.OnJoinRequestAccepted += HandleJoinRequestAccepted;
 
             LevelProgressData.OnChanged += RefreshSelectedLevelStars;
@@ -326,9 +327,18 @@ namespace PanicKitchen.Menu.Runtime
             catch (System.Exception exception) { Debug.LogWarning($"[LobbyController] Could not update presence: {exception.Message}"); }
         }
 
+        private int _starsPlayerCount = -1;
+
         private void OnPlayerListChanged(List<PlayerLobbyState> players)
         {
             UpdateUIWithPlayers(players);
+
+            // Mốc sao trên thẻ level đang chọn nhân theo số người: có người vào/rời (hoặc danh sách vừa sync lúc mới vào phòng)
+            // thì vẽ lại thẻ, nếu không thẻ giữ mốc cũ cho tới lần chọn level kế tiếp.
+            int count = Mathf.Max(1, players != null ? players.Count : 0);
+            if (count == _starsPlayerCount) return;
+            _starsPlayerCount = count;
+            RefreshSelectedLevelStars();
         }
 
         // Slot "đang chờ người chơi vào": theo dõi người chơi mà host vừa đồng ý, tự gỡ khi họ vào hoặc hết thời gian chờ.

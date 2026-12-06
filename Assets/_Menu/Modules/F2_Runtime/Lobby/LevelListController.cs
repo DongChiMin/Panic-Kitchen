@@ -39,6 +39,19 @@ namespace PanicKitchen.Menu.Runtime
             AddListeners();
             LevelProgressData.OnChanged += HandleProgressChanged;
             if (inGameMode) PanicKitchen.Gameplay.UI.LevelChangePanelUI.SelectRequested += Open;
+            else
+            {
+                // Host đang mở danh sách level mà có người vào/rời: mốc sao trên thẻ phải đổi theo số người.
+                _lobbyNetwork = LobbyNetworkManager.Instance;
+                if (_lobbyNetwork != null) _lobbyNetwork.OnPlayerListChanged += HandlePlayersChanged;
+            }
+        }
+
+        private LobbyNetworkManager _lobbyNetwork;
+
+        private void HandlePlayersChanged(System.Collections.Generic.List<PlayerLobbyState> _)
+        {
+            if (view != null && gameObject.activeInHierarchy) Refresh();
         }
 
         private void HandleProgressChanged()
@@ -50,6 +63,8 @@ namespace PanicKitchen.Menu.Runtime
         {
             LevelProgressData.OnChanged -= HandleProgressChanged;
             if (inGameMode) PanicKitchen.Gameplay.UI.LevelChangePanelUI.SelectRequested -= Open;
+            if (_lobbyNetwork != null) _lobbyNetwork.OnPlayerListChanged -= HandlePlayersChanged;
+            _lobbyNetwork = null;
             levelListPanelEvent?.Unregister(HandlePanelCommand);
             RemoveListeners();
         }
