@@ -364,6 +364,10 @@ namespace PanicKitchen.Network.Gameplay
             ObjectDetector objectDetector = _playerActionNetwork.ObjectDetector;
             IInteractable interactable = objectDetector.HighlightObject?.GetComponent<IInteractable>();
 
+            // Đang cầm đồ trên tay thì không được chặt (tay bận), phải đặt đồ xuống trước.
+            if (interactable != null && interactable.InteractionType == PlayerInteractionType.Chop && _playerActionNetwork.IsCarrying)
+                return;
+
             if (interactable != null && interactable.CanInteract(senderClientId))
             {
                 interactable.Server_StartInteract();
