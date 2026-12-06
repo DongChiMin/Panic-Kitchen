@@ -169,6 +169,7 @@ namespace PanicKitchen.Menu.Data
             catch (Exception exception)
             {
                 Debug.LogWarning($"[LobbyInviteData] Cannot send invite: {exception.Message}");
+                DongChiMin.Shared.ToastData.Error(exception.Message); // lý do từ server: offline, phòng đầy, đã ở trong phòng...
                 return false;
             }
         }

@@ -179,10 +179,15 @@ namespace PanicKitchen.Menu.Runtime
 
             StartInviteCooldown();
             Debug.Log($"Invite requested for {view.Data.FullName} ({view.Data.UserId})");
+            string targetName = view.Data.FullName;
             bool success = await LobbyInviteData.Instance.SendAsync(view.Data.UserId);
-            if (success)
+            if (success) DongChiMin.Shared.ToastData.Success($"Invite sent to {targetName}");
+            else if (_inviteCooldownRoutine != null)
             {
-                Debug.Log($"[PlayerItemController] Lobby invite sent to {view.Data.FullName}");
+                // Gửi lỗi (lý do đã toast): bỏ cooldown để thử lại ngay.
+                StopCoroutine(_inviteCooldownRoutine);
+                _inviteCooldownRoutine = null;
+                SetInviteButtonCooldown(false);
             }
             OnInviteClicked?.Invoke(view);
         }

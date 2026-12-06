@@ -45,6 +45,7 @@ namespace PanicKitchen.Menu.Data
             _hubClient.OnReceiveLobbyInvite += HandleLobbyInvite;
             _hubClient.OnReceiveJoinRequest += HandleJoinRequest;
             _hubClient.OnJoinRequestResolved += dto => OnJoinRequestResolved?.Invoke(dto);
+            _hubClient.OnJoinRequestCancelled += id => { if (LoggedIn) LobbyInviteData.Instance?.Remove(id); };
             _hubClient.OnReceiveServerNotification += HandleServerNotification;
             _hubClient.OnUserIsOnline += HandlePresenceChanged;
             _hubClient.OnUserIsOffline += HandlePresenceChanged;

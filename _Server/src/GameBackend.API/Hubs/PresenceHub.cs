@@ -129,9 +129,16 @@ public class PresenceHub : Hub
     {
         var senderId = GetUserId();
         if (senderId == null) throw new HubException("Invalid user identity.");
-        var invite = await _lobbyInviteService.CreateAsync(senderId.Value, targetUserId, lobbyCode);
-        await Clients.User(targetUserId.ToString()).SendAsync("ReceiveLobbyInvite", invite);
-        return invite;
+        try
+        {
+            var invite = await _lobbyInviteService.CreateAsync(senderId.Value, targetUserId, lobbyCode);
+            await Clients.User(targetUserId.ToString()).SendAsync("ReceiveLobbyInvite", invite);
+            return invite;
+        }
+        catch (InvalidOperationException ex)
+        {
+            throw new HubException(ex.Message); // để client hiện đúng lý do (offline, phòng đầy, ...)
+        }
     }
 
     public Task<IReadOnlyList<LobbyInviteDto>> GetPendingLobbyInvites()
@@ -205,7 +212,10 @@ public class PresenceHub : Hub
     {
         var userId = GetUserId();
         if (userId == null || !Guid.TryParse(requestId, out var id)) return;
-        await _joinRequestService.CancelAsync(userId.Value, id);
+        var hostId = await _joinRequestService.CancelAsync(userId.Value, id);
+        // Host cần gỡ thẻ yêu cầu, tránh bấm Accept vào yêu cầu đã hủy.
+        if (hostId.HasValue)
+            await Clients.User(hostId.Value.ToString()).SendAsync("JoinRequestCancelled", new { RequestId = requestId });
     }
 
     public async Task SetLobbyReady(string lobbyCode, bool isReady)

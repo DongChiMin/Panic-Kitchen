@@ -32,6 +32,8 @@ public sealed class LobbyInviteService : ILobbyInviteService
             throw new InvalidOperationException("Only lobby members can invite players.");
         if (lobby.Members.Count >= 4)
             throw new InvalidOperationException("Lobby is full.");
+        if (lobby.Members.Any(x => x.UserId == targetUserId))
+            throw new InvalidOperationException("That player is already in your lobby.");
 
         var target = await _db.Users.AsNoTracking()
             .FirstOrDefaultAsync(x => x.Id == targetUserId && x.IsActive);

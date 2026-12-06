@@ -29,6 +29,7 @@ namespace PanicKitchen.Menu.Data
         public event Action<IReadOnlyList<LobbyInviteDto>> OnPendingLobbyInvitesLoaded;
         public event Action<LobbyInviteDto> OnReceiveJoinRequest;
         public event Action<JoinRequestResultDto> OnJoinRequestResolved;
+        public event Action<string> OnJoinRequestCancelled;
         public event Action<ServerNotificationDto> OnReceiveServerNotification;
         public event Action<string> OnUserIsOnline;
         public event Action<string> OnUserIsOffline;
@@ -58,6 +59,7 @@ namespace PanicKitchen.Menu.Data
             _connection.On<FriendEventDto>("FriendRemoved", dto => Dispatch(() => OnFriendRemoved?.Invoke(dto)));
             _connection.On<LobbyInviteDto>("ReceiveJoinRequest", dto => Dispatch(() => OnReceiveJoinRequest?.Invoke(dto)));
             _connection.On<JoinRequestResultDto>("JoinRequestResolved", dto => Dispatch(() => OnJoinRequestResolved?.Invoke(dto)));
+            _connection.On<FriendEventDto>("JoinRequestCancelled", dto => Dispatch(() => OnJoinRequestCancelled?.Invoke(dto?.RequestId)));
             _connection.On<ServerNotificationDto>("ReceiveServerNotification", dto => Dispatch(() => OnReceiveServerNotification?.Invoke(dto)));
             _connection.On<string>("UserIsOnline", id => Dispatch(() => OnUserIsOnline?.Invoke(id)));
             _connection.On<string>("UserIsOffline", id => Dispatch(() => OnUserIsOffline?.Invoke(id)));
@@ -161,9 +163,10 @@ namespace PanicKitchen.Menu.Data
 
         public async Task<LobbyInviteDto> InvitePlayerAsync(string targetUserId, string lobbyCode)
         {
-            if (!IsConnected || !Guid.TryParse(targetUserId, out var targetId)) return null;
+            if (!IsConnected) throw new InvalidOperationException("You're offline. Check your connection and try again.");
+            if (!Guid.TryParse(targetUserId, out var targetId)) return null;
             try { return await _connection.InvokeAsync<LobbyInviteDto>("InvitePlayer", targetId, lobbyCode); }
-            catch (Exception ex) { Debug.LogWarning($"[PresenceHubClient] Invite failed: {ex.Message}"); return null; }
+            catch (Exception ex) { throw new InvalidOperationException(ExtractHubMessage(ex)); }
         }
 
         /// <summary>Gửi yêu cầu xin vào phòng tới host. Ném <see cref="InvalidOperationException"/> kèm lý do dễ hiểu khi bị từ chối ngay.</summary>
