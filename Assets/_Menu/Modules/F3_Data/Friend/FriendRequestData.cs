@@ -75,6 +75,8 @@ namespace PanicKitchen.Menu.Data
             if (friends == null) return;
             string key = GetKnownFriendsKey();
             bool firstTime = !PlayerPrefs.HasKey(key);
+            // Lỗi mạng trả danh sách rỗng: đừng chốt "tập bạn đã biết" rỗng, sẽ khiến mọi bạn sau này bị coi là bạn mới.
+            if (firstTime && friends.Count == 0) return;
             var known = LoadKnownFriends();
             bool changed = false;
             foreach (var friend in friends)
@@ -150,6 +152,7 @@ namespace PanicKitchen.Menu.Data
         public async Task RefreshAsync()
         {
             var requests = await FriendClient.GetFriendRequestsAsync();
+            if (requests == null) return; // lỗi mạng: giữ danh sách hiện có
             _requests.Clear();
             _newRequestCount = 0;
 

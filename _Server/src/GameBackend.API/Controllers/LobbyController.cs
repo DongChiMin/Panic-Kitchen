@@ -20,13 +20,57 @@ public class LobbyController : ControllerBase
     private readonly IHubContext<PresenceHub> _hub;
     private readonly IJoinRequestService _joinRequests;
     private readonly GameDbContext _db;
+    private readonly IPresenceTracker _tracker;
 
-    public LobbyController(ILobbyService lobbyService, IHubContext<PresenceHub> hub, IJoinRequestService joinRequests, GameDbContext db)
+    public LobbyController(ILobbyService lobbyService, IHubContext<PresenceHub> hub, IJoinRequestService joinRequests, GameDbContext db,
+        IPresenceTracker tracker)
     {
         _lobbyService = lobbyService;
         _hub = hub;
         _joinRequests = joinRequests;
         _db = db;
+        _tracker = tracker;
+    }
+
+    private Task<List<Guid>> GetMemberIdsAsync(string code) =>
+        _db.LobbyMembers.AsNoTracking().Where(m => m.LobbyId == code).Select(m => m.UserId).ToListAsync();
+
+    /// <summary>
+    /// Đồng bộ presence theo lobby thật trong DB sau mỗi thao tác REST (tạo/vào/rời/kick/đóng/kết thúc ván),
+    /// để bạn bè không bị kẹt "InLobby/InGame" khi client không kịp (hoặc không thể) tự báo trạng thái.
+    /// </summary>
+    private async Task SyncPresenceAsync(IEnumerable<Guid> userIds)
+    {
+        foreach (var id in userIds.Distinct())
+        {
+            var key = id.ToString();
+            var presence = await _tracker.GetPresence(key);
+            if (presence == null || presence.Status == GameBackend.Domain.Enums.UserStatus.Offline) continue;
+            var oldStatus = presence.Status; // presence là tham chiếu sống, đọc trước khi SetStatus
+
+            var membership = await _db.LobbyMembers.AsNoTracking()
+                .Where(m => m.UserId == id)
+                .Select(m => new { m.LobbyId, m.Lobby.Status })
+                .FirstOrDefaultAsync();
+
+            var status = membership == null ? GameBackend.Domain.Enums.UserStatus.Online
+                : membership.Status == GameBackend.Domain.Enums.LobbyStatus.Playing ? GameBackend.Domain.Enums.UserStatus.InGame
+                : membership.Status == GameBackend.Domain.Enums.LobbyStatus.Pending ? GameBackend.Domain.Enums.UserStatus.InLobby
+                : GameBackend.Domain.Enums.UserStatus.Online;
+
+            if (status == GameBackend.Domain.Enums.UserStatus.Online)
+            {
+                await _tracker.SetStatus(key, status);
+                await _tracker.ClearRoom(key);
+            }
+            else
+            {
+                await _tracker.SetStatus(key, status);
+                await _tracker.SetRoom(key, membership!.LobbyId);
+            }
+            if (oldStatus != status || status == GameBackend.Domain.Enums.UserStatus.Online)
+                await _hub.Clients.All.SendAsync("UserStatusChanged", key, (int)status);
+        }
     }
 
     [HttpPost("{code}/confirm-recovery")]
@@ -58,6 +102,7 @@ public class LobbyController : ControllerBase
         try
         {
             var result = await _lobbyService.CreateLobbyAsync(userId.Value, request);
+            await SyncPresenceAsync(new[] { userId.Value });
             return Ok(result);
         }
         catch (Exception ex)
@@ -79,6 +124,7 @@ public class LobbyController : ControllerBase
         try
         {
             var result = await _lobbyService.JoinLobbyAsync(userId.Value, request.LobbyCode);
+            await SyncPresenceAsync(new[] { userId.Value });
             return Ok(result);
         }
         catch (InvalidOperationException ex)
@@ -93,7 +139,9 @@ public class LobbyController : ControllerBase
         var userId = GetUserId();
         if (userId == null) return Unauthorized();
 
+        var affected = await GetMemberIdsAsync(code); // host rời = đóng phòng => cả phòng đổi trạng thái
         await _lobbyService.LeaveLobbyAsync(userId.Value, code);
+        await SyncPresenceAsync(affected.Append(userId.Value));
         return Ok();
     }
 
@@ -106,6 +154,7 @@ public class LobbyController : ControllerBase
         try
         {
             var kickedId = await _lobbyService.KickPlayerAsync(requestUserId.Value, code, targetUserId);
+            await SyncPresenceAsync(new[] { kickedId });
             await _hub.Clients.User(kickedId.ToString()).SendAsync("ReceiveServerNotification", new ServerNotificationDto
             {
                 Title = ServerNotificationTitle.KickedFromLobby,
@@ -125,7 +174,9 @@ public class LobbyController : ControllerBase
         var userId = GetUserId();
         if (userId == null) return Unauthorized();
 
+        var affected = await GetMemberIdsAsync(code);
         await _lobbyService.CloseLobbyAsync(userId.Value, code);
+        await SyncPresenceAsync(affected);
         return Ok();
     }
 
@@ -165,6 +216,7 @@ public class LobbyController : ControllerBase
         try
         {
             await _lobbyService.EndGameAsync(userId.Value, code);
+            await SyncPresenceAsync(await GetMemberIdsAsync(code)); // Playing -> Pending: cả phòng quay lại InLobby
             return Ok();
         }
         catch (InvalidOperationException ex)

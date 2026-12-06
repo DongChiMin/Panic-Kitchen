@@ -90,7 +90,8 @@ namespace PanicKitchen.Menu.Data
 
         public static async Task<List<FriendRequestDto>> GetFriendRequestsAsync(string query = "") =>
             await GetListAsync(SearchUrl($"{FriendUrl}/request", query), raw =>
-                JsonUtility.FromJson<FriendRequestListDto>($"{{\"Requests\":{raw}}}")?.Requests ?? new List<FriendRequestDto>());
+                JsonUtility.FromJson<FriendRequestListDto>($"{{\"Requests\":{raw}}}")?.Requests ?? new List<FriendRequestDto>(),
+                nullOnError: true); // lỗi mạng => null, để RefreshAsync giữ danh sách cũ thay vì xóa trống
 
         private static string SearchUrl(string url, string query, bool excludeFriends = false)
         {
@@ -105,7 +106,7 @@ namespace PanicKitchen.Menu.Data
         public static async Task<bool> RejectFriendRequestAsync(string requestId) =>
             await SendActionAsync(() => JsonRequest($"{FriendUrl}/request/{requestId}/reject", "POST"), "RejectFriendRequest");
 
-        private static async Task<List<T>> GetListAsync<T>(string url, Func<string, List<T>> parse)
+        private static async Task<List<T>> GetListAsync<T>(string url, Func<string, List<T>> parse, bool nullOnError = false)
         {
             try
             {
@@ -115,7 +116,7 @@ namespace PanicKitchen.Menu.Data
             catch (Exception ex)
             {
                 Debug.LogError($"[FriendClient] Request failed: {ex.Message}");
-                return new List<T>();
+                return nullOnError ? null : new List<T>();
             }
         }
 

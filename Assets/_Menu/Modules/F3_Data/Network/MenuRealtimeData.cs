@@ -58,9 +58,9 @@ namespace PanicKitchen.Menu.Data
             Connect();
         }
 
-        public static MenuRealtimeData EnsureInstance()
         private static bool LoggedIn => !string.IsNullOrEmpty(UserSession.AccessToken);
 
+        public static MenuRealtimeData EnsureInstance()
         {
             if (_isQuitting || !Application.isPlaying) return null;
             if (Singleton<MenuRealtimeData>.Instance != null) return Singleton<MenuRealtimeData>.Instance;
@@ -168,8 +168,13 @@ namespace PanicKitchen.Menu.Data
 
         private void HandleConnectionRestored()
         {
-            if (!string.IsNullOrEmpty(UserSession.AccessToken))
-                ServerNotificationData.Instance?.ReportPresenceRecovered();
+            if (string.IsNullOrEmpty(UserSession.AccessToken)) return;
+            ServerNotificationData.Instance?.ReportPresenceRecovered();
+            // Các event bạn bè (lời mời, accept, hủy, xóa bạn) gửi lúc mất kết nối đã mất: đồng bộ lại từ server.
+            var friends = FriendRequestData.Instance;
+            if (friends == null) return;
+            _ = friends.RefreshAsync();
+            _ = friends.SyncNewFriendsAsync();
         }
 
         public void ClearOnLogout()

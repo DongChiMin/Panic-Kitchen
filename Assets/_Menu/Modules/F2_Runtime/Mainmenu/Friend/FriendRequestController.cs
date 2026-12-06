@@ -37,6 +37,7 @@ namespace PanicKitchen.Menu.Runtime
         {
             var requests = await FriendClient.GetFriendRequestsAsync(searchQuery);
             if (!IsCurrent(requestVersion)) return;
+            if (requests == null) return; // lỗi mạng: giữ nguyên danh sách đang hiện
 
             ReplaceItems();
             int rendered = 0;
