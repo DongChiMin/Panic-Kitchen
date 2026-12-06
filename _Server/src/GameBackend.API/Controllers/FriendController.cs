@@ -273,7 +273,7 @@ public class FriendController : ControllerBase
         var isAlreadyFriend = await _context.Friends.AnyAsync(f => f.UserId1 == u1 && f.UserId2 == u2);
         if (isAlreadyFriend)
         {
-            return Ok(new { Message = "Already friended." });
+            return Ok(new { Message = "Already friended.", Accepted = true });
         }
 
         var myRequest = await _context.FriendRequests
@@ -312,7 +312,7 @@ public class FriendController : ControllerBase
             await _context.SaveChangesAsync();
             // Người kia đã gửi lời mời trước: lời mời của họ vừa được chấp nhận.
             await NotifyFriendRequestAcceptedAsync(dto.TargetUserId, userId.Value);
-            return Ok(new { Message = "The other user has sent you a friend request. It has been automatically accepted and added to your friends list." });
+            return Ok(new { Message = "The other user has sent you a friend request. It has been automatically accepted and added to your friends list.", Accepted = true });
         }
 
         await _context.SaveChangesAsync();
@@ -337,7 +337,7 @@ public class FriendController : ControllerBase
             }
         }
 
-        return Ok(new { Message = "Friend request sent successfully." });
+        return Ok(new { Message = "Friend request sent successfully.", Accepted = false });
     }
 
     /// <summary>Hủy lời mời kết bạn đang chờ mà người dùng hiện tại đã gửi tới targetUserId.</summary>
@@ -352,8 +352,11 @@ public class FriendController : ControllerBase
                                       r.Status == FriendRequestStatus.Pending);
         if (request != null)
         {
+            var requestId = request.Id;
             _context.FriendRequests.Remove(request);
             await _context.SaveChangesAsync();
+            // Người nhận cần gỡ lời mời khỏi danh sách (nếu không, bấm Accept sẽ 404).
+            await NotifyAsync(targetUserId, "FriendRequestCancelled", new { UserId = userId.Value, RequestId = requestId });
         }
 
         return Ok(new { Message = "Friend request cancelled." });
@@ -369,6 +372,7 @@ public class FriendController : ControllerBase
             .FirstOrDefaultAsync(r => r.Id == requestId && r.ReceiverId == userId.Value);
 
         if (request == null) return NotFound("Friend request not found.");
+        if (request.Status == FriendRequestStatus.Rejected) return Conflict("Friend request was already rejected.");
 
         request.Status = FriendRequestStatus.Accepted;
 
@@ -417,6 +421,8 @@ public class FriendController : ControllerBase
 
         request.Status = FriendRequestStatus.Rejected;
         await _context.SaveChangesAsync();
+        // Báo (không toast) cho người gửi để bỏ trạng thái Pending, quay lại nút "+".
+        await NotifyAsync(request.SenderId, "FriendRequestRejected", new { UserId = userId.Value, RequestId = request.Id });
 
         return Ok(new { Message = "Friend request rejected." });
     }
@@ -435,9 +441,16 @@ public class FriendController : ControllerBase
         {
             _context.Friends.Remove(existing);
             await _context.SaveChangesAsync();
+            await NotifyAsync(targetUserId, "FriendRemoved", new { UserId = userId.Value });
         }
 
         return Ok(new { Message = "Friend removed successfully." });
+    }
+
+    private async Task NotifyAsync(Guid userId, string method, object payload)
+    {
+        if (_hubContext == null) return;
+        await _hubContext.Clients.User(userId.ToString()).SendAsync(method, payload);
     }
 }
 

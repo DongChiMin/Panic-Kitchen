@@ -33,8 +33,10 @@ namespace PanicKitchen.Menu.Runtime
             if (realtime != null) realtime.OnPresenceChanged -= OnPresenceChanged;
             realtime = null;
             if (FriendRequestData.Instance != null)
+            {
                 FriendRequestData.Instance.OnRequestsChanged -= OnRequestsChanged;
                 FriendRequestData.Instance.OnNewFriendsChanged -= OnRequestsChanged;
+            }
             base.OnDisable();
         }
 

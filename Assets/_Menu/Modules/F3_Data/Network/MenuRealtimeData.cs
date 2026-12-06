@@ -39,6 +39,9 @@ namespace PanicKitchen.Menu.Data
             UserSession.OnSessionRevoked += QueueRevokedSession;
             _hubClient.OnReceiveFriendRequest += HandleFriendRequest;
             _hubClient.OnFriendRequestAccepted += HandleFriendRequestAccepted;
+            _hubClient.OnFriendRequestRejected += dto => { if (dto != null && LoggedIn) FriendRequestData.Instance?.HandleRequestRejected(dto.UserId); };
+            _hubClient.OnFriendRequestCancelled += dto => { if (dto != null && LoggedIn) FriendRequestData.Instance?.HandleRequestCancelled(dto.RequestId, dto.UserId); };
+            _hubClient.OnFriendRemoved += dto => { if (dto != null && LoggedIn) FriendRequestData.Instance?.HandleFriendRemoved(dto.UserId); };
             _hubClient.OnReceiveLobbyInvite += HandleLobbyInvite;
             _hubClient.OnReceiveJoinRequest += HandleJoinRequest;
             _hubClient.OnJoinRequestResolved += dto => OnJoinRequestResolved?.Invoke(dto);
@@ -55,6 +58,8 @@ namespace PanicKitchen.Menu.Data
         }
 
         public static MenuRealtimeData EnsureInstance()
+        private static bool LoggedIn => !string.IsNullOrEmpty(UserSession.AccessToken);
+
         {
             if (_isQuitting || !Application.isPlaying) return null;
             if (Singleton<MenuRealtimeData>.Instance != null) return Singleton<MenuRealtimeData>.Instance;

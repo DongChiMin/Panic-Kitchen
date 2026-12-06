@@ -143,14 +143,16 @@ namespace PanicKitchen.Menu.Runtime
             if (view == null || view.Data == null) return;
             var target = view;
             if (target.Btn_AddFriend != null) target.Btn_AddFriend.interactable = false;
-            bool success = await FriendRequestData.Instance.SendAsync(target.Data.UserId);
+            var result = await FriendRequestData.Instance.SendAsync(target.Data.UserId);
             if (target == null) return;
             if (target.Btn_AddFriend != null) target.Btn_AddFriend.interactable = true;
-            if (success)
+            if (result == FriendSendResult.Sent)
             {
                 target.SetRequestSent(true);
                 DongChiMin.Shared.ToastData.Success("Friend request sent");
             }
+            else if (result == FriendSendResult.BecameFriends)
+                DongChiMin.Shared.ToastData.Success($"You and {target.Data.FullName} are now friends!"); // danh sách tự làm mới
             else DongChiMin.Shared.ToastData.Error("Could not send friend request");
         }
 

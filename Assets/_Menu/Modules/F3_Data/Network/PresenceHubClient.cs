@@ -22,6 +22,9 @@ namespace PanicKitchen.Menu.Data
 
         public event Action<FriendRequestDto> OnReceiveFriendRequest;
         public event Action<PlayerSearchResultDto> OnFriendRequestAccepted;
+        public event Action<FriendEventDto> OnFriendRequestRejected;
+        public event Action<FriendEventDto> OnFriendRequestCancelled;
+        public event Action<FriendEventDto> OnFriendRemoved;
         public event Action<LobbyInviteDto> OnReceiveLobbyInvite;
         public event Action<IReadOnlyList<LobbyInviteDto>> OnPendingLobbyInvitesLoaded;
         public event Action<LobbyInviteDto> OnReceiveJoinRequest;
@@ -50,6 +53,9 @@ namespace PanicKitchen.Menu.Data
             _connection.On<FriendRequestDto>("ReceiveFriendRequest", dto => Dispatch(() => OnReceiveFriendRequest?.Invoke(dto)));
             _connection.On<PlayerSearchResultDto>("FriendRequestAccepted", dto => Dispatch(() => OnFriendRequestAccepted?.Invoke(dto)));
             _connection.On<LobbyInviteDto>("ReceiveLobbyInvite", dto => Dispatch(() => OnReceiveLobbyInvite?.Invoke(dto)));
+            _connection.On<FriendEventDto>("FriendRequestRejected", dto => Dispatch(() => OnFriendRequestRejected?.Invoke(dto)));
+            _connection.On<FriendEventDto>("FriendRequestCancelled", dto => Dispatch(() => OnFriendRequestCancelled?.Invoke(dto)));
+            _connection.On<FriendEventDto>("FriendRemoved", dto => Dispatch(() => OnFriendRemoved?.Invoke(dto)));
             _connection.On<LobbyInviteDto>("ReceiveJoinRequest", dto => Dispatch(() => OnReceiveJoinRequest?.Invoke(dto)));
             _connection.On<JoinRequestResultDto>("JoinRequestResolved", dto => Dispatch(() => OnJoinRequestResolved?.Invoke(dto)));
             _connection.On<ServerNotificationDto>("ReceiveServerNotification", dto => Dispatch(() => OnReceiveServerNotification?.Invoke(dto)));

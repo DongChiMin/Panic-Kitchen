@@ -33,6 +33,40 @@ namespace PanicKitchen.Menu.Data
             if (string.IsNullOrEmpty(userId)) return;
             _sentTo.Remove(userId);
             if (_newFriendIds.Add(userId)) OnNewFriendsChanged?.Invoke();
+            // Làm mới các danh sách đang mở (tab Add Friend bỏ "Pending", Friend List thêm bạn mới).
+            NotifyChanged();
+        }
+
+        /// <summary>Người nhận đã từ chối lời mời mình gửi: bỏ Pending, nút + hiện lại.</summary>
+        public void HandleRequestRejected(string userId)
+        {
+            if (string.IsNullOrEmpty(userId)) return;
+            _sentTo.Remove(userId);
+            NotifyChanged();
+        }
+
+        /// <summary>Người gửi đã hủy lời mời: gỡ khỏi danh sách Request của mình.</summary>
+        public void HandleRequestCancelled(string requestId, string senderId)
+        {
+            int index = _requests.FindIndex(item =>
+                (!string.IsNullOrEmpty(requestId) && item.RequestId == requestId) ||
+                (string.IsNullOrEmpty(requestId) && item.UserId == senderId && IsPending(item)));
+            if (index < 0) return;
+            if (IsPending(_requests[index]) && _newRequestCount > 0) _newRequestCount--;
+            _requests.RemoveAt(index);
+            NotifyChanged();
+        }
+
+        /// <summary>Bị xóa bạn: làm mới Friend List / Add Friend, bỏ dấu "bạn mới" nếu có.</summary>
+        public void HandleFriendRemoved(string userId)
+        {
+            if (string.IsNullOrEmpty(userId)) return;
+            _sentTo.Remove(userId);
+            bool hadNew = _newFriendIds.Remove(userId);
+            var known = LoadKnownFriends();
+            if (known.Remove(userId)) SaveKnownFriends(known);
+            NotifyChanged();
+            if (hadNew) OnNewFriendsChanged?.Invoke();
         }
 
         public async Task SyncNewFriendsAsync()
@@ -190,11 +224,19 @@ namespace PanicKitchen.Menu.Data
             else _sentTo.Remove(userId);
         }
 
-        public async Task<bool> SendAsync(string targetUserId)
+        public async Task<FriendSendResult> SendAsync(string targetUserId)
         {
-            bool success = await FriendClient.SendFriendRequestAsync(targetUserId);
-            if (success && !string.IsNullOrEmpty(targetUserId)) _sentTo.Add(targetUserId);
-            return success;
+            var result = await FriendClient.SendFriendRequestAsync(targetUserId);
+            if (string.IsNullOrEmpty(targetUserId)) return result;
+            if (result == FriendSendResult.Sent) _sentTo.Add(targetUserId);
+            else if (result == FriendSendResult.BecameFriends)
+            {
+                // Người kia đã gửi trước => server tự chấp nhận: thành bạn ngay, không phải "bạn mới" cần báo.
+                _sentTo.Remove(targetUserId);
+                RememberKnownFriend(targetUserId);
+                NotifyChanged();
+            }
+            return result;
         }
 
         public async Task<bool> CancelAsync(string targetUserId)

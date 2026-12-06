@@ -30,8 +30,13 @@ namespace PanicKitchen.Menu.Data
     }
 
     [Serializable] public class PlayerSearchResultListDto { public List<PlayerSearchResultDto> Players; }
-    [Serializable] public class FriendActionResponseDto { public string Message; }
+    [Serializable] public class FriendActionResponseDto { public string Message; public bool Accepted; }
+
+    public enum FriendSendResult { Failed, Sent, BecameFriends }
     [Serializable] public class SendFriendRequestDto { public string TargetUserId; }
+
+    /// <summary>Payload realtime cho Rejected/Cancelled/Removed: UserId = người kia, RequestId (nếu có).</summary>
+    [Serializable] public class FriendEventDto { public string UserId; public string RequestId; }
 
     [Serializable]
     public class FriendRequestDto
@@ -61,8 +66,21 @@ namespace PanicKitchen.Menu.Data
             await GetListAsync(SearchUrl($"{FriendUrl}/search", query, excludeFriends), raw =>
                 JsonUtility.FromJson<PlayerSearchResultListDto>($"{{\"Players\":{raw}}}")?.Players ?? new List<PlayerSearchResultDto>());
 
-        public static async Task<bool> SendFriendRequestAsync(string targetUserId) =>
-            await SendActionAsync(() => JsonRequest($"{FriendUrl}/request", "POST", JsonUtility.ToJson(new SendFriendRequestDto { TargetUserId = targetUserId })), "SendFriendRequest");
+        public static async Task<FriendSendResult> SendFriendRequestAsync(string targetUserId)
+        {
+            try
+            {
+                var raw = await ApiHttpClient.SendAsync(() =>
+                    JsonRequest($"{FriendUrl}/request", "POST", JsonUtility.ToJson(new SendFriendRequestDto { TargetUserId = targetUserId })));
+                var response = string.IsNullOrEmpty(raw) ? null : JsonUtility.FromJson<FriendActionResponseDto>(raw);
+                return response != null && response.Accepted ? FriendSendResult.BecameFriends : FriendSendResult.Sent;
+            }
+            catch (Exception ex)
+            {
+                Debug.LogError($"[FriendClient] SendFriendRequest failed: {ex.Message}");
+                return FriendSendResult.Failed;
+            }
+        }
 
         public static async Task<bool> CancelFriendRequestAsync(string targetUserId) =>
             await SendActionAsync(() => UnityWebRequest.Delete($"{FriendUrl}/request/{targetUserId}"), "CancelFriendRequest");

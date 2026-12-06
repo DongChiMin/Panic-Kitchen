@@ -209,13 +209,19 @@ namespace PanicKitchen.Menu.Runtime
             else
             {
                 Debug.Log($"[ProfileController] Sending friend request to user {targetUserId}...");
-                bool success = await FriendRequestData.Instance.SendAsync(targetUserId);
+                var result = await FriendRequestData.Instance.SendAsync(targetUserId);
                 if (_currentProfile == null) return;
-                if (success)
+                if (result == FriendSendResult.Sent)
                 {
                     _currentProfile.Relationship = FriendRelationshipNames.RequestSent;
                     if (view != null) view.SetOthers(false, true);
                     DongChiMin.Shared.ToastData.Success("Friend request sent");
+                }
+                else if (result == FriendSendResult.BecameFriends)
+                {
+                    _currentProfile.Relationship = FriendRelationshipNames.Friend;
+                    if (view != null) view.SetOthers(true);
+                    DongChiMin.Shared.ToastData.Success("You are now friends!");
                 }
                 else DongChiMin.Shared.ToastData.Error("Could not send friend request");
             }
