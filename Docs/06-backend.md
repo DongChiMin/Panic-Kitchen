@@ -25,7 +25,7 @@
 | `LobbyController` | Tạo/tham gia lobby, mời bạn (SignalR); `POST {code}/end-game` mở lại lobby (`Playing`→`Pending`) khi Return to Room |
 | `LeaderboardController` | BXH top player |
 | `ProfileController` | Hồ sơ, avatar (Cloudinary) |
-| `GameController` | `POST /api/game/result` ghi kết quả ván, `GET /api/game/progress` đọc tiến độ người chơi |
+| `GameController` | `POST /api/game/result` ghi kết quả ván (server tự tính sao, mở khóa theo `level-catalog.json`; chống ghi trùng bằng `ResultId`; level lạ trả 422), `GET /api/game/progress` đọc tiến độ người chơi. Đổi level/mốc sao/thứ tự: chạy menu Unity `Panic Kitchen/Export Level Catalog` rồi build lại container API |
 | `PresenceHub` (SignalR) | Online status, friend notification, lobby invite realtime |
 
 ## Phía Unity gọi backend

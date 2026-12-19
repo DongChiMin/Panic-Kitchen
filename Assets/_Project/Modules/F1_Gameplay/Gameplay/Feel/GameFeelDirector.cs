@@ -82,11 +82,45 @@ namespace PanicKitchen.Gameplay.Feel
             _sources = new AudioSource[AudioPoolSize];
             for (int i = 0; i < AudioPoolSize; i++)
             {
-                var source = gameObject.AddComponent<AudioSource>();
+                // Mỗi source một GameObject con để đặt được vị trí riêng (âm 3D của trạm)
+                var child = new GameObject("FeelSource" + i);
+                child.transform.SetParent(transform, false);
+                var source = child.AddComponent<AudioSource>();
                 source.playOnAwake = false;
                 source.spatialBlend = 0f;
+                source.rolloffMode = AudioRolloffMode.Linear;
+                source.minDistance = _config != null ? _config.spatialMinDistance : 12f;
+                source.maxDistance = _config != null ? _config.spatialMaxDistance : 45f;
+                if (_config != null) source.outputAudioMixerGroup = _config.sfxGroup;
                 _sources[i] = source;
             }
+
+            StartAmbience();
+        }
+
+        private AudioSource _ambienceSource;
+
+        private void StartAmbience()
+        {
+            if (_config == null || _config.ambienceClips == null || _config.ambienceClips.Length == 0) return;
+
+            var child = new GameObject("Ambience");
+            child.transform.SetParent(transform, false);
+            _ambienceSource = child.AddComponent<AudioSource>();
+            _ambienceSource.playOnAwake = false;
+            _ambienceSource.loop = true;
+            _ambienceSource.spatialBlend = 0f;
+            _ambienceSource.outputAudioMixerGroup = _config.ambienceGroup;
+            _ambienceSource.clip = _config.ambienceClips[Random.Range(0, _config.ambienceClips.Length)];
+            RefreshAmbienceVolume();
+            _ambienceSource.Play();
+        }
+
+        private void RefreshAmbienceVolume()
+        {
+            if (_ambienceSource == null) return;
+            float master = GameFeelEvents.SfxVolumeProvider != null ? GameFeelEvents.SfxVolumeProvider() : 1f;
+            _ambienceSource.volume = Mathf.Clamp01(_config.ambienceVolume * master);
         }
 
         private void OnEnable()
@@ -110,6 +144,7 @@ namespace PanicKitchen.Gameplay.Feel
             if (_config == null) return;
 
             TrySubscribeOrders();
+            RefreshAmbienceVolume();
             UpdateLoops();
             UpdateWalkers();
         }
@@ -172,18 +207,21 @@ namespace PanicKitchen.Gameplay.Feel
             if (cue.clips != null && cue.clips.Length > 0)
             {
                 int index = cue.clipBySourceId ? Mathf.Abs(sourceId) % cue.clips.Length : Random.Range(0, cue.clips.Length);
-                PlayClip(cue.clips[index], cue.volume, cue.pitchRange);
+                PlayClip(cue.clips[index], cue.volume, cue.pitchRange, cue.spatial ? position : (Vector3?)null);
             }
 
             if (cue.vfxPrefab != null) SpawnVfx(cue.vfxPrefab, position + cue.vfxOffset, cue.vfxLifetime);
         }
 
-        private void PlayClip(AudioClip clip, float volume, Vector2 pitchRange)
+        private void PlayClip(AudioClip clip, float volume, Vector2 pitchRange, Vector3? worldPosition = null)
         {
             if (clip == null) return;
 
             AudioSource source = _sources[_nextSource];
             _nextSource = (_nextSource + 1) % _sources.Length;
+
+            source.spatialBlend = worldPosition.HasValue ? 1f : 0f;
+            if (worldPosition.HasValue) source.transform.position = worldPosition.Value;
 
             float master = GameFeelEvents.SfxVolumeProvider != null ? GameFeelEvents.SfxVolumeProvider() : 1f;
             source.pitch = Random.Range(pitchRange.x, pitchRange.y);

@@ -2,6 +2,8 @@ using PanicKitchen.Item;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.UI;
+using TMPro;
+using DongChiMin.Shared;
 
 namespace PanicKitchen.Network.Gameplay
 {
@@ -21,6 +23,10 @@ namespace PanicKitchen.Network.Gameplay
 
         [Header("Waiting (client only)")]
         [SerializeField] private GameObject _waitingText;
+        [Tooltip("Label hiển thị trạng thái host (đổi theo hành động host chọn). Để trống thì lấy TMP_Text trên _waitingText.")]
+        [SerializeField] private TMP_Text _waitingLabel;
+        [Tooltip("Nút client tự rời phòng. Chỉ hiện với client.")]
+        [SerializeField] private Button _btnLeave;
 
         [Header("Data")]
         [SerializeField] private GamePauseEvent _gameResumeEvent;
@@ -34,6 +40,13 @@ namespace PanicKitchen.Network.Gameplay
         /// <summary>Để menu tạm dừng gọi chung luồng "về lobby" với nút Return to Lobby của màn tổng kết.</summary>
         public static LevelSummaryButtonController Instance { get; private set; }
 
+        private enum HostAction : byte { ReturnToRoom, Retry, NextLevel }
+
+        private string _defaultWaitingMessage;
+
+        /// <summary>Ván vừa xong đạt ít nhất 1 sao và còn level kế (chỉ host dùng).</summary>
+        private bool _canGoNext;
+
         /// <summary>Host đưa cả phòng về lobby (client chuyển scene theo). Client gọi sẽ bị bỏ qua.</summary>
         public void ReturnToLobby() => HandleReturnToRoom();
 
@@ -42,6 +55,7 @@ namespace PanicKitchen.Network.Gameplay
             if (!IsServer || !IsSpawned) return false;
             var status = NetworkManager.SceneManager.LoadScene(_mainMenuScene, UnityEngine.SceneManagement.LoadSceneMode.Single);
             if (status != SceneEventProgressStatus.Started) return false;
+            NotifyHostActionClientRpc(HostAction.ReturnToRoom);
             _gameResumeEvent?.Raise();
             return true;
         }
@@ -55,6 +69,16 @@ namespace PanicKitchen.Network.Gameplay
 
             if (_buttonsRoot != null) _buttonsRoot.SetActive(isHost);
             if (_waitingText != null) _waitingText.SetActive(!isHost);
+            if (_btnLeave != null) _btnLeave.gameObject.SetActive(!isHost);
+
+            if (_waitingLabel == null && _waitingText != null) _waitingLabel = _waitingText.GetComponentInChildren<TMP_Text>(true);
+            if (_waitingLabel != null)
+            {
+                if (_defaultWaitingMessage == null) _defaultWaitingMessage = _waitingLabel.text;
+                else _waitingLabel.text = _defaultWaitingMessage;
+            }
+
+            if (!isHost) _btnLeave?.onClick.AddListener(HandleLeaveClicked);
 
             if (isHost)
             {
@@ -62,9 +86,9 @@ namespace PanicKitchen.Network.Gameplay
                 _btnRetry?.onClick.AddListener(HandleRetry);
                 _btnNextLevel?.onClick.AddListener(HandleNextLevel);
 
-                // Không còn level kế thì ẩn nút Next Level.
-                if (_btnNextLevel != null && FindNextLevel() == null)
-                    _btnNextLevel.gameObject.SetActive(false);
+                // Next Level chỉ hiện khi có kết quả đạt ít nhất 1 sao.
+                SetCanGoNext(false);
+                LevelSummaryController.OnSummaryReceived += HandleSummaryReceived;
             }
         }
 
@@ -72,12 +96,44 @@ namespace PanicKitchen.Network.Gameplay
         {
             base.OnNetworkDespawn();
             if (Instance == this) Instance = null;
+            LevelSummaryController.OnSummaryReceived -= HandleSummaryReceived;
             if (_btnReturnToRoom != null) _btnReturnToRoom.onClick.RemoveListener(HandleReturnToRoom);
             if (_btnRetry != null) _btnRetry.onClick.RemoveListener(HandleRetry);
             if (_btnNextLevel != null) _btnNextLevel.onClick.RemoveListener(HandleNextLevel);
+            if (_btnLeave != null) _btnLeave.onClick.RemoveListener(HandleLeaveClicked);
+        }
+
+        // ===== Client-only =====
+
+        private void HandleLeaveClicked() =>
+            ConfirmData.Ask("LEAVE GAME", "Are you sure you want to leave this game?", GameSessionExit.Leave, "LEAVE");
+
+        [ClientRpc]
+        private void NotifyHostActionClientRpc(HostAction action)
+        {
+            if (IsServer || _waitingLabel == null) return;
+
+            _waitingLabel.text = action switch
+            {
+                HostAction.ReturnToRoom => "Host is returning to the room...",
+                HostAction.Retry => "Host chose Retry. Restarting level...",
+                HostAction.NextLevel => "Host chose Next Level. Loading...",
+                _ => _defaultWaitingMessage
+            };
+            // Host đã quyết định xong, scene sắp đổi: bỏ nút Leave để khỏi rời nhầm giữa lúc load.
+            if (_btnLeave != null) _btnLeave.gameObject.SetActive(false);
         }
 
         // ===== Host-only handlers =====
+
+        private void HandleSummaryReceived(LevelSummaryResult result) =>
+            SetCanGoNext(result.StarCount >= 1 && FindNextLevel() != null);
+
+        private void SetCanGoNext(bool canGoNext)
+        {
+            _canGoNext = canGoNext;
+            if (_btnNextLevel != null) _btnNextLevel.gameObject.SetActive(canGoNext);
+        }
 
         private void HandleReturnToRoom()
         {
@@ -89,6 +145,7 @@ namespace PanicKitchen.Network.Gameplay
         {
             if (!IsServer) return;
 
+            NotifyHostActionClientRpc(HostAction.Retry);
             _gameResumeEvent.Raise();
             // GameplayLevelSelection vẫn giữ level hiện tại (static) nên chỉ cần load lại scene.
             NetworkManager.SceneManager.LoadScene(_gameplayScene, UnityEngine.SceneManagement.LoadSceneMode.Single);
@@ -96,7 +153,7 @@ namespace PanicKitchen.Network.Gameplay
 
         private void HandleNextLevel()
         {
-            if (!IsServer) return;
+            if (!IsServer || !_canGoNext) return;
 
             LevelSO next = FindNextLevel();
             if (next == null) return;
@@ -107,6 +164,7 @@ namespace PanicKitchen.Network.Gameplay
             // Client phải Prepare đúng level mới trước khi scene event tới
             // (cùng connection nên ClientRpc luôn được xử lý trước scene load).
             PrepareLevelClientRpc(mapId);
+            NotifyHostActionClientRpc(HostAction.NextLevel);
 
             _gameResumeEvent.Raise();
             NetworkManager.SceneManager.LoadScene(_gameplayScene, UnityEngine.SceneManagement.LoadSceneMode.Single);

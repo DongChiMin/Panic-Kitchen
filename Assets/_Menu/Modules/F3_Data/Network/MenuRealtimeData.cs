@@ -190,6 +190,7 @@ namespace PanicKitchen.Menu.Data
         private void HandleFriendRequest(FriendRequestDto request)
         {
             if (string.IsNullOrEmpty(UserSession.AccessToken)) return;
+            PanicKitchen.Feel.UiSfxEvents.Play(PanicKitchen.Feel.UiSfx.FriendNotify);
             OnFriendRequestReceived?.Invoke(request);
             FriendRequestData.Instance?.AddRealtime(request);
         }
@@ -206,6 +207,7 @@ namespace PanicKitchen.Menu.Data
         private void HandleLobbyInvite(LobbyInviteDto invite)
         {
             if (string.IsNullOrEmpty(UserSession.AccessToken)) return;
+            PanicKitchen.Feel.UiSfxEvents.Play(PanicKitchen.Feel.UiSfx.FriendNotify);
             OnLobbyInviteReceived?.Invoke(invite);
             LobbyInviteData.Instance?.AddRealtime(invite, inviteTimeLife);
         }

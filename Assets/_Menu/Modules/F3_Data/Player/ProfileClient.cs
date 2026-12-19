@@ -49,6 +49,8 @@ namespace PanicKitchen.Menu.Data
         public static async Task<ProfileResponseDto> GetProfileAsync(string userId = null)
         {
             string url = string.IsNullOrEmpty(userId) ? ApiConfig.Profile.Base : $"{ApiConfig.Profile.Base}/{userId}";
+            // Gửi nốt kết quả còn chờ trước khi đọc hồ sơ của mình, để sao và MaxStage đã tính cả chúng.
+            if (string.IsNullOrEmpty(userId)) await PendingGameResults.FlushAsync();
             try
             {
                 var profile = await ApiHttpClient.SendJsonAsync<ProfileResponseDto>(() => UnityWebRequest.Get(url));

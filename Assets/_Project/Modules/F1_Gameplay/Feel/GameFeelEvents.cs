@@ -18,7 +18,15 @@ namespace PanicKitchen.Feel
         /// <summary>Còn ≤ 20s (bắn một lần) — môi trường chuyển sang ánh vàng.</summary>
         LevelEnding,
         /// <summary>Hết giờ — NPC trang trí ăn mừng.</summary>
-        TimeUp
+        TimeUp,
+        /// <summary>Vứt đồ vào thùng rác (phát ở mọi máy).</summary>
+        TrashItem,
+        /// <summary>Người chơi xuất hiện trong màn.</summary>
+        PlayerSpawn,
+        /// <summary>Người chơi bắt đầu lướt (mọi máy nghe).</summary>
+        Dash,
+        /// <summary>Tổng kết: đạt ≥ 1 sao.</summary>
+        LevelPassed
     }
 
     /// <summary>

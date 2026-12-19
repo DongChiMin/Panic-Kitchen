@@ -52,6 +52,7 @@ namespace PanicKitchen.Menu.Core
         public event Action<float> SfxVolumeChanged;
 
         private bool initialized;
+        private float _musicGain = 1f; // hệ số riêng của bài đang phát (MusicEntry.volume)
 
         public void Initialize()
         {
@@ -182,7 +183,7 @@ namespace PanicKitchen.Menu.Core
             if (musicSource == null)
                 return;
 
-            musicSource.volume = Current.musicVolume * Current.MasterGain;
+            musicSource.volume = Current.musicVolume * Current.MasterGain * _musicGain;
         }
 
         private void ApplySfxVolume()
@@ -191,10 +192,14 @@ namespace PanicKitchen.Menu.Core
                 return;
             sfxSource.volume = Current.sfxVolume * Current.MasterGain;
         }
-        public void PlayMusic(AudioClip clip, bool loop = true)
+        public void PlayMusic(AudioClip clip, bool loop = true, float gain = 1f)
         {
             if (musicSource == null || clip == null)
                 return;
+            EnsureInitialized();
+            _musicGain = Mathf.Clamp01(gain);
+            ApplyMusicVolume();
+            musicSource.pitch = 1f;
             musicSource.clip = clip;
             musicSource.loop = loop;
             musicSource.Play();
@@ -246,6 +251,34 @@ namespace PanicKitchen.Menu.Core
 
             // SFX gameplay (PanicKitchen.Feel) dùng chung thanh âm lượng SFX của người chơi
             PanicKitchen.Feel.GameFeelEvents.SfxVolumeProvider = () => Current != null ? Current.sfxVolume * Current.MasterGain : 1f;
+
+            // Gán mixer group (Music / SFX) cho 2 source có sẵn từ Resources/UiSfxLibrary
+            var library = Resources.Load<UiSfxLibrary>("UiSfxLibrary");
+            if (library != null)
+            {
+                if (musicSource != null) musicSource.outputAudioMixerGroup = library.musicGroup;
+                if (sfxSource != null) sfxSource.outputAudioMixerGroup = library.sfxGroup;
+            }
+        }
+
+        private void OnEnable()
+        {
+            PanicKitchen.Feel.GameFeelEvents.Raised += HandleFeelEvent;
+        }
+
+        private void OnDisable()
+        {
+            PanicKitchen.Feel.GameFeelEvents.Raised -= HandleFeelEvent;
+        }
+
+        // Nhạc gấp: cuối giờ vẫn nhạc nền nhưng tăng pitch nhẹ (nhạc nhanh hơn một chút)
+        private const float UrgentMusicPitch = 1.12f;
+
+        private void HandleFeelEvent(PanicKitchen.Feel.FeelEvent feelEvent, Vector3 position, int sourceId)
+        {
+            if (musicSource == null) return;
+            if (feelEvent == PanicKitchen.Feel.FeelEvent.LevelEnding) musicSource.pitch = UrgentMusicPitch;
+            else if (feelEvent == PanicKitchen.Feel.FeelEvent.TimeUp) musicSource.pitch = 1f;
         }
 
         private void OnDestroy()

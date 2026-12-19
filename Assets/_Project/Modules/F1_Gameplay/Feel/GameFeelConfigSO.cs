@@ -24,6 +24,8 @@ namespace PanicKitchen.Feel
         public bool clipBySourceId;
         [Range(0f, 1f)] public float volume = 1f;
         public Vector2 pitchRange = new Vector2(0.96f, 1.04f);
+        [Tooltip("true = âm 3D theo vị trí trạm; false = 2D (UI, nhịp màn chơi).")]
+        public bool spatial;
 
         [Header("VFX")]
         public GameObject vfxPrefab;
@@ -44,5 +46,17 @@ namespace PanicKitchen.Feel
         public float runPuffInterval = 0.3f;
         [Tooltip("Tốc độ (đơn vị/giây) tối thiểu để tính là đang chạy.")]
         public float minRunSpeed = 0.8f;
+
+        [Header("Âm 3D (trạm bếp)")]
+        public float spatialMinDistance = 12f;
+        public float spatialMaxDistance = 45f;
+
+        [Header("Âm cảnh (lặp suốt màn Gameplay)")]
+        public AudioClip[] ambienceClips;
+        [Range(0f, 1f)] public float ambienceVolume = 0.12f;
+
+        [Header("Mixer group (tuỳ chọn)")]
+        public UnityEngine.Audio.AudioMixerGroup sfxGroup;
+        public UnityEngine.Audio.AudioMixerGroup ambienceGroup;
     }
 }

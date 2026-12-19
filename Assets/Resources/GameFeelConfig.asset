@@ -24,6 +24,7 @@ MonoBehaviour:
     clipBySourceId: 0
     volume: 0.9
     pitchRange: {x: 0.96, y: 1.04}
+    spatial: 1
     vfxPrefab: {fileID: 1709254077376921, guid: ef41c843dee151c499849a17398333ee, type: 3}
     vfxOffset: {x: 0, y: 1, z: 0}
     vfxLifetime: 1.2
@@ -35,9 +36,13 @@ MonoBehaviour:
     maxLoopSeconds: 20
     clips:
     - {fileID: 8300000, guid: 6697f826394f2264a86ab9838cfa4000, type: 3}
+    - {fileID: 8300000, guid: 42f7996ab483f2a48954afe2daf1cc64, type: 3}
+    - {fileID: 8300000, guid: 64ace37e4d499db4b9b9f14c16db340e, type: 3}
+    - {fileID: 8300000, guid: 51f93d8db2a5a2945b7892ae6287a90d, type: 3}
     clipBySourceId: 0
     volume: 0.7
     pitchRange: {x: 0.96, y: 1.04}
+    spatial: 1
     vfxPrefab: {fileID: 0}
     vfxOffset: {x: 0, y: 1, z: 0}
     vfxLifetime: 2
@@ -52,6 +57,7 @@ MonoBehaviour:
     clipBySourceId: 0
     volume: 0.8
     pitchRange: {x: 0.96, y: 1.04}
+    spatial: 1
     vfxPrefab: {fileID: 0}
     vfxOffset: {x: 0, y: 1, z: 0}
     vfxLifetime: 2
@@ -66,6 +72,7 @@ MonoBehaviour:
     clipBySourceId: 0
     volume: 0.7
     pitchRange: {x: 0.96, y: 1.04}
+    spatial: 1
     vfxPrefab: {fileID: 0}
     vfxOffset: {x: 0, y: 1, z: 0}
     vfxLifetime: 2
@@ -80,6 +87,7 @@ MonoBehaviour:
     clipBySourceId: 0
     volume: 0.5
     pitchRange: {x: 0.96, y: 1.04}
+    spatial: 1
     vfxPrefab: {fileID: 0}
     vfxOffset: {x: 0, y: 1, z: 0}
     vfxLifetime: 2
@@ -89,14 +97,31 @@ MonoBehaviour:
     stopTrigger: 0
     repeatInterval: 0.5
     maxLoopSeconds: 20
-    clips:
-    - {fileID: 8300000, guid: cec2376906d81744b9c8371be7f9f98f, type: 3}
+    clips: []
     clipBySourceId: 0
     volume: 0.8
     pitchRange: {x: 0.96, y: 1.04}
+    spatial: 0
     vfxPrefab: {fileID: 113882901735123218, guid: abcf255f0d0da1a4289a208787c34896, type: 3}
     vfxOffset: {x: 0, y: 1, z: 0}
     vfxLifetime: 1.2
+  - name: CookBurnt
+    trigger: 22
+    repeatUntilStop: 0
+    stopTrigger: 0
+    repeatInterval: 0.5
+    maxLoopSeconds: 20
+    clips:
+    - {fileID: 8300000, guid: 235c62cb2e025a34695d3aa3fd90d6b0, type: 3}
+    - {fileID: 8300000, guid: e2ff3793fb4b2aa45be5d73da428d73a, type: 3}
+    - {fileID: 8300000, guid: b8f211903335a4145b646b9ddad3f901, type: 3}
+    clipBySourceId: 0
+    volume: 0.8
+    pitchRange: {x: 0.96, y: 1.04}
+    spatial: 1
+    vfxPrefab: {fileID: 4983852642985695313, guid: 34f10f4a23f89984bae80e2255136de6, type: 3}
+    vfxOffset: {x: 0, y: 1, z: 0}
+    vfxLifetime: 4.5
   - name: FireOn
     trigger: 8
     repeatUntilStop: 0
@@ -104,10 +129,56 @@ MonoBehaviour:
     repeatInterval: 0.5
     maxLoopSeconds: 20
     clips:
-    - {fileID: 8300000, guid: 5b9cd84bb66e6804d8294dba28c52325, type: 3}
+    - {fileID: 8300000, guid: f09472910344d444abc17ede54952307, type: 3}
     clipBySourceId: 0
     volume: 0.6
     pitchRange: {x: 0.96, y: 1.04}
+    spatial: 1
+    vfxPrefab: {fileID: 0}
+    vfxOffset: {x: 0, y: 1, z: 0}
+    vfxLifetime: 2
+  - name: FireLoop
+    trigger: 8
+    repeatUntilStop: 1
+    stopTrigger: 9
+    repeatInterval: 10
+    maxLoopSeconds: 20
+    clips:
+    - {fileID: 8300000, guid: 2e617ec1e6bfc844287c97c71ddd8d97, type: 3}
+    clipBySourceId: 0
+    volume: 0.5
+    pitchRange: {x: 0.96, y: 1.04}
+    spatial: 1
+    vfxPrefab: {fileID: 0}
+    vfxOffset: {x: 0, y: 1, z: 0}
+    vfxLifetime: 2
+  - name: FireOff
+    trigger: 9
+    repeatUntilStop: 0
+    stopTrigger: 0
+    repeatInterval: 0.5
+    maxLoopSeconds: 20
+    clips:
+    - {fileID: 8300000, guid: c2552d5f5a329164186c45a2d024291a, type: 3}
+    clipBySourceId: 0
+    volume: 0.6
+    pitchRange: {x: 0.96, y: 1.04}
+    spatial: 1
+    vfxPrefab: {fileID: 0}
+    vfxOffset: {x: 0, y: 1, z: 0}
+    vfxLifetime: 2
+  - name: TrashItem
+    trigger: 25
+    repeatUntilStop: 0
+    stopTrigger: 0
+    repeatInterval: 0.5
+    maxLoopSeconds: 20
+    clips:
+    - {fileID: 8300000, guid: 170028b5cddc4304ba50458fccf91774, type: 3}
+    clipBySourceId: 0
+    volume: 0.8
+    pitchRange: {x: 0.96, y: 1.04}
+    spatial: 1
     vfxPrefab: {fileID: 0}
     vfxOffset: {x: 0, y: 1, z: 0}
     vfxLifetime: 2
@@ -118,11 +189,15 @@ MonoBehaviour:
     repeatInterval: 0.5
     maxLoopSeconds: 20
     clips:
-    - {fileID: 8300000, guid: efc3c4bf1efceac40a48ce7c61335c20, type: 3}
-    - {fileID: 8300000, guid: 8eae10a315bf7974cac497e6a1f64f10, type: 3}
+    - {fileID: 8300000, guid: c572753aedde43445a9138d5c6a8ef03, type: 3}
+    - {fileID: 8300000, guid: 0f5d8a97be1a3c74ab7e2baf3b2cb142, type: 3}
+    - {fileID: 8300000, guid: 7ee603912d6691841ae4b9044fbe7191, type: 3}
+    - {fileID: 8300000, guid: a897a27b3586df147a342d9a5b1113aa, type: 3}
+    - {fileID: 8300000, guid: 11c63e3440d92974cbed658c5c1fa132, type: 3}
     clipBySourceId: 0
     volume: 0.6
     pitchRange: {x: 0.96, y: 1.04}
+    spatial: 1
     vfxPrefab: {fileID: 0}
     vfxOffset: {x: 0, y: 1, z: 0}
     vfxLifetime: 2
@@ -133,11 +208,129 @@ MonoBehaviour:
     repeatInterval: 0.5
     maxLoopSeconds: 20
     clips:
-    - {fileID: 8300000, guid: bfc66f8d828e5ca40b8df48664d15b1e, type: 3}
-    - {fileID: 8300000, guid: c95cf0a3b9e5b2c42b820fddf5b880be, type: 3}
+    - {fileID: 8300000, guid: 908b6271e08ff194bada0a286a9fd299, type: 3}
+    - {fileID: 8300000, guid: 34fad72211c763a44a880ac2bc6e8930, type: 3}
+    - {fileID: 8300000, guid: 1a8e124d711447a43bb66f0822519224, type: 3}
+    - {fileID: 8300000, guid: 7ca741f9ac9cb784a800a3a8c2705a83, type: 3}
+    - {fileID: 8300000, guid: f2bc52b2128b3b14f80bef0687bbbfd2, type: 3}
     clipBySourceId: 0
     volume: 0.6
     pitchRange: {x: 0.96, y: 1.04}
+    spatial: 1
+    vfxPrefab: {fileID: 0}
+    vfxOffset: {x: 0, y: 1, z: 0}
+    vfxLifetime: 2
+  - name: PlayerSpawn
+    trigger: 26
+    repeatUntilStop: 0
+    stopTrigger: 0
+    repeatInterval: 0.5
+    maxLoopSeconds: 20
+    clips:
+    - {fileID: 8300000, guid: 36585a487af933b4db7174eec1c19e28, type: 3}
+    - {fileID: 8300000, guid: 7dc610bedaa4be64abc3dad9fd94e938, type: 3}
+    - {fileID: 8300000, guid: b8da538991678364bb06dfe4cd5eac02, type: 3}
+    clipBySourceId: 0
+    volume: 0.7
+    pitchRange: {x: 0.96, y: 1.04}
+    spatial: 1
+    vfxPrefab: {fileID: 0}
+    vfxOffset: {x: 0, y: 1, z: 0}
+    vfxLifetime: 2
+  - name: Dash
+    trigger: 27
+    repeatUntilStop: 0
+    stopTrigger: 0
+    repeatInterval: 0.5
+    maxLoopSeconds: 20
+    clips:
+    - {fileID: 8300000, guid: f41af1b850411ea498bb06ed5ff478ce, type: 3}
+    - {fileID: 8300000, guid: febbe752ea93c39428e10c8660f3ff70, type: 3}
+    - {fileID: 8300000, guid: fd65fa6a6c0bd214dbfd60f41ca2539e, type: 3}
+    - {fileID: 8300000, guid: 7ac78880471c3194d973390ce61bff61, type: 3}
+    - {fileID: 8300000, guid: 27ec41dddade75c46a59319be560a49a, type: 3}
+    - {fileID: 8300000, guid: 63392d7f3fe97b04d8cafe8b082bd4c3, type: 3}
+    - {fileID: 8300000, guid: df14742b6c598cc44b41ee37c520ad48, type: 3}
+    - {fileID: 8300000, guid: 3dbceca4218346f46b87f10edb5a01c6, type: 3}
+    - {fileID: 8300000, guid: 7008b7089a57ad643aad4a28f8ea1f23, type: 3}
+    clipBySourceId: 0
+    volume: 0.7
+    pitchRange: {x: 0.96, y: 1.04}
+    spatial: 1
+    vfxPrefab: {fileID: 0}
+    vfxOffset: {x: 0, y: 1, z: 0}
+    vfxLifetime: 2
+  - name: OrderDelivered
+    trigger: 17
+    repeatUntilStop: 0
+    stopTrigger: 0
+    repeatInterval: 0.5
+    maxLoopSeconds: 20
+    clips: []
+    clipBySourceId: 0
+    volume: 0.9
+    pitchRange: {x: 0.96, y: 1.04}
+    spatial: 0
+    vfxPrefab: {fileID: 1709254077376921, guid: 19921e99252a46a4297e70597a72129e, type: 3}
+    vfxOffset: {x: 0, y: 1, z: 0}
+    vfxLifetime: 2
+  - name: OrderWrong
+    trigger: 18
+    repeatUntilStop: 0
+    stopTrigger: 0
+    repeatInterval: 0.5
+    maxLoopSeconds: 20
+    clips:
+    - {fileID: 8300000, guid: c74c2e2c8e75afc4c872bfd706c22568, type: 3}
+    clipBySourceId: 0
+    volume: 0.9
+    pitchRange: {x: 0.96, y: 1.04}
+    spatial: 0
+    vfxPrefab: {fileID: 1709254077376921, guid: 089d332d2b93adf47bb23154b22f1de2, type: 3}
+    vfxOffset: {x: 0, y: 1, z: 0}
+    vfxLifetime: 1.5
+  - name: OrderExpired
+    trigger: 19
+    repeatUntilStop: 0
+    stopTrigger: 0
+    repeatInterval: 0.5
+    maxLoopSeconds: 20
+    clips:
+    - {fileID: 8300000, guid: c74c2e2c8e75afc4c872bfd706c22568, type: 3}
+    clipBySourceId: 0
+    volume: 0.8
+    pitchRange: {x: 0.96, y: 1.04}
+    spatial: 0
+    vfxPrefab: {fileID: 0}
+    vfxOffset: {x: 0, y: 1, z: 0}
+    vfxLifetime: 2
+  - name: CountdownTick
+    trigger: 13
+    repeatUntilStop: 0
+    stopTrigger: 0
+    repeatInterval: 0.5
+    maxLoopSeconds: 20
+    clips:
+    - {fileID: 8300000, guid: 6b3f8664e9a348f4b93d5dc60929b751, type: 3}
+    clipBySourceId: 0
+    volume: 0.9
+    pitchRange: {x: 0.96, y: 1.04}
+    spatial: 0
+    vfxPrefab: {fileID: 0}
+    vfxOffset: {x: 0, y: 1, z: 0}
+    vfxLifetime: 2
+  - name: LevelGo
+    trigger: 14
+    repeatUntilStop: 0
+    stopTrigger: 0
+    repeatInterval: 0.5
+    maxLoopSeconds: 20
+    clips:
+    - {fileID: 8300000, guid: 6b3f8664e9a348f4b93d5dc60929b751, type: 3}
+    clipBySourceId: 0
+    volume: 1
+    pitchRange: {x: 1.45, y: 1.55}
+    spatial: 0
     vfxPrefab: {fileID: 0}
     vfxOffset: {x: 0, y: 1, z: 0}
     vfxLifetime: 2
@@ -152,34 +345,37 @@ MonoBehaviour:
     clipBySourceId: 0
     volume: 0.7
     pitchRange: {x: 0.96, y: 1.04}
+    spatial: 0
     vfxPrefab: {fileID: 0}
     vfxOffset: {x: 0, y: 1, z: 0}
     vfxLifetime: 2
-  - name: CountdownTick
-    trigger: 13
+  - name: LevelEnding
+    trigger: 23
     repeatUntilStop: 0
     stopTrigger: 0
     repeatInterval: 0.5
     maxLoopSeconds: 20
     clips:
-    - {fileID: 8300000, guid: a47802b11da93c54aba2b181d84df3f5, type: 3}
+    - {fileID: 8300000, guid: 73454679a5409434f849827d70d2e362, type: 3}
     clipBySourceId: 0
     volume: 0.8
     pitchRange: {x: 0.96, y: 1.04}
+    spatial: 0
     vfxPrefab: {fileID: 0}
     vfxOffset: {x: 0, y: 1, z: 0}
     vfxLifetime: 2
-  - name: LevelGo
-    trigger: 14
+  - name: TimeUp
+    trigger: 24
     repeatUntilStop: 0
     stopTrigger: 0
     repeatInterval: 0.5
     maxLoopSeconds: 20
     clips:
-    - {fileID: 8300000, guid: 25832d06bb37c494ca96143cd18dacef, type: 3}
+    - {fileID: 8300000, guid: fa592d5898a0b214680c3b9ff85e8720, type: 3}
     clipBySourceId: 0
     volume: 0.9
     pitchRange: {x: 0.96, y: 1.04}
+    spatial: 0
     vfxPrefab: {fileID: 0}
     vfxOffset: {x: 0, y: 1, z: 0}
     vfxLifetime: 2
@@ -196,93 +392,26 @@ MonoBehaviour:
     clipBySourceId: 1
     volume: 0.9
     pitchRange: {x: 0.96, y: 1.04}
+    spatial: 0
     vfxPrefab: {fileID: 0}
     vfxOffset: {x: 0, y: 1, z: 0}
     vfxLifetime: 2
-  - name: OrderSpawned
-    trigger: 16
+  - name: LevelPassed
+    trigger: 28
     repeatUntilStop: 0
     stopTrigger: 0
     repeatInterval: 0.5
     maxLoopSeconds: 20
     clips:
-    - {fileID: 8300000, guid: 7e12ed7efd1f84f46a5ca53ead08ed5b, type: 3}
-    clipBySourceId: 0
-    volume: 0.7
-    pitchRange: {x: 0.96, y: 1.04}
-    vfxPrefab: {fileID: 0}
-    vfxOffset: {x: 0, y: 1, z: 0}
-    vfxLifetime: 2
-  - name: OrderDelivered
-    trigger: 17
-    repeatUntilStop: 0
-    stopTrigger: 0
-    repeatInterval: 0.5
-    maxLoopSeconds: 20
-    clips:
-    - {fileID: 8300000, guid: e3bf7f40948f6834d8916f24adae918b, type: 3}
+    - {fileID: 8300000, guid: 7850516f1950f1f48861cf8dcfb8fa16, type: 3}
+    - {fileID: 8300000, guid: 45a6bc351b578b447b6dcf0bf402cc01, type: 3}
     clipBySourceId: 0
     volume: 0.9
     pitchRange: {x: 0.96, y: 1.04}
-    vfxPrefab: {fileID: 1709254077376921, guid: 19921e99252a46a4297e70597a72129e, type: 3}
-    vfxOffset: {x: 0, y: 1, z: 0}
-    vfxLifetime: 2
-  - name: OrderWrong
-    trigger: 18
-    repeatUntilStop: 0
-    stopTrigger: 0
-    repeatInterval: 0.5
-    maxLoopSeconds: 20
-    clips:
-    - {fileID: 8300000, guid: cd59127c7f9ca03469c4e0d74b2cbda3, type: 3}
-    clipBySourceId: 0
-    volume: 0.9
-    pitchRange: {x: 0.96, y: 1.04}
-    vfxPrefab: {fileID: 1709254077376921, guid: 089d332d2b93adf47bb23154b22f1de2, type: 3}
-    vfxOffset: {x: 0, y: 1, z: 0}
-    vfxLifetime: 1.5
-  - name: OrderExpired
-    trigger: 19
-    repeatUntilStop: 0
-    stopTrigger: 0
-    repeatInterval: 0.5
-    maxLoopSeconds: 20
-    clips:
-    - {fileID: 8300000, guid: 6e2173627edf49d4c8055691ffdd956d, type: 3}
-    clipBySourceId: 0
-    volume: 0.8
-    pitchRange: {x: 0.96, y: 1.04}
+    spatial: 0
     vfxPrefab: {fileID: 0}
     vfxOffset: {x: 0, y: 1, z: 0}
     vfxLifetime: 2
-  - name: CookWarning
-    trigger: 20
-    repeatUntilStop: 1
-    stopTrigger: 21
-    repeatInterval: 0.7
-    maxLoopSeconds: 20
-    clips:
-    - {fileID: 8300000, guid: cd59127c7f9ca03469c4e0d74b2cbda3, type: 3}
-    clipBySourceId: 0
-    volume: 0.55
-    pitchRange: {x: 0.96, y: 1.04}
-    vfxPrefab: {fileID: 0}
-    vfxOffset: {x: 0, y: 1, z: 0}
-    vfxLifetime: 2
-  - name: CookBurnt
-    trigger: 22
-    repeatUntilStop: 0
-    stopTrigger: 0
-    repeatInterval: 0.5
-    maxLoopSeconds: 20
-    clips:
-    - {fileID: 8300000, guid: 98c2a5b020907944ebb7817245108bd8, type: 3}
-    clipBySourceId: 0
-    volume: 0.8
-    pitchRange: {x: 0.96, y: 1.04}
-    vfxPrefab: {fileID: 4983852642985695313, guid: 34f10f4a23f89984bae80e2255136de6, type: 3}
-    vfxOffset: {x: 0, y: 1, z: 0}
-    vfxLifetime: 4.5
   footsteps:
   - {fileID: 8300000, guid: 2929b61f8bf00724e8293dfa2ffe380a, type: 3}
   - {fileID: 8300000, guid: 849cdbff4f4105d4691822ae41b7e2ec, type: 3}
@@ -295,3 +424,10 @@ MonoBehaviour:
   runPuffPrefab: {fileID: 1709254077376921, guid: 6003a441c3c59d74eb28f663f55560cc, type: 3}
   runPuffInterval: 0.3
   minRunSpeed: 0.8
+  spatialMinDistance: 12
+  spatialMaxDistance: 45
+  ambienceClips:
+  - {fileID: 8300000, guid: 749564a6a74bdd14b9beb1b2335d0c0b, type: 3}
+  ambienceVolume: 0.12
+  sfxGroup: {fileID: -7311467533062027412, guid: 1bb38d1e7b3d8fa469e61d876c9fa7ae, type: 2}
+  ambienceGroup: {fileID: 5068996422094460921, guid: 1bb38d1e7b3d8fa469e61d876c9fa7ae, type: 2}

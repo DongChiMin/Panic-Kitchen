@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Panic Kitchen — Chọn âm thanh cho từng điểm phát</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --bg:#fbf6ee; --card:#fff; --ink:#3b2a1a; --mute:#8a7560; --line:#e8dccb; --accent:#d9622b; --cur:#2c7a9b; --ext:#9b59b6; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:14px/1.45 system-ui,"Segoe UI",sans-serif; }
+  header { position:sticky; top:0; z-index:9; background:var(--bg); border-bottom:1px solid var(--line); padding:10px 24px; display:flex; flex-wrap:wrap; gap:8px 18px; align-items:center; }
+  header h1 { font-size:17px; margin:0; }
+  .spacer { flex:1; }
+  button { font:inherit; border:1px solid var(--line); background:var(--card); color:var(--ink); padding:4px 10px; border-radius:8px; cursor:pointer; }
+  button:hover { border-color:var(--accent); }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+  main { max-width:1000px; margin:0 auto; padding:16px 24px 80px; }
+  .note { color:var(--mute); margin:0 0 12px; }
+  h2.grp { margin:26px 0 8px; font-size:17px; }
+  .pt { background:var(--card); border:1px solid var(--line); border-radius:12px; margin-bottom:12px; overflow:hidden; }
+  .pt.done { border-color:#b9d7a8; }
+  .pt-h { padding:10px 14px; background:#f6ecdc; display:flex; flex-wrap:wrap; gap:6px 12px; align-items:center; }
+  .pt-h .nm { font-weight:700; font-size:15px; }
+  .pt-h .meta { color:var(--mute); font-size:12px; }
+  .badge { font-size:11px; font-weight:700; padding:1px 7px; border-radius:999px; color:#fff; }
+  .badge.loop { background:#2c7a9b; } .badge.opt { background:#999; } .badge.cur { background:var(--cur); } .badge.ext { background:var(--ext); }
+  .modes { margin-left:auto; display:flex; border:1px solid var(--line); border-radius:8px; overflow:hidden; background:#fff; }
+  .modes label { padding:3px 10px; cursor:pointer; border-right:1px solid var(--line); font-size:13px; }
+  .modes label:last-child { border-right:0; }
+  .modes input { display:none; }
+  .modes label.on { background:var(--accent); color:#fff; }
+  .modes label.dis { opacity:.4; cursor:not-allowed; }
+  .sub { padding:6px 14px 0; font-size:12px; color:var(--mute); }
+  .rows { padding:6px 8px 8px; }
+  .row { display:grid; grid-template-columns:22px 30px minmax(180px,1.2fr) 2fr; gap:8px; padding:3px 6px; align-items:center; border-radius:6px; }
+  .row:hover { background:#fffaf1; }
+  .row.sel { background:#fdeede; }
+  .row input[type=checkbox] { width:16px; height:16px; accent-color:var(--accent); }
+  .play { width:28px; height:24px; padding:0; line-height:1; }
+  .play.on { background:var(--accent); color:#fff; }
+  .fn { font-family:Consolas,monospace; font-size:12.5px; word-break:break-all; }
+  .rn { color:var(--mute); font-size:12.5px; }
+  .more { margin:2px 8px 8px; font-size:12px; }
+  .nt { width:calc(100% - 16px); margin:0 8px 8px; border:1px dashed var(--line); border-radius:6px; padding:4px 8px; font:inherit; font-size:12.5px; }
+  .decisions { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:6px 0; }
+  .q { padding:8px 14px; border-top:1px solid var(--line); } .q:first-child { border-top:0; }
+  .q b { display:block; margin-bottom:3px; } .q label { margin-right:16px; cursor:pointer; }
+  textarea { width:100%; border:1px solid var(--line); border-radius:8px; padding:8px; font:inherit; }
+  #out { font-family:Consolas,monospace; font-size:12.5px; min-height:260px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🔊 Chọn âm thanh cho từng điểm phát</h1>
+  <span>Đã quyết định: <b id="prog">0</b></span>
+  <span class="spacer"></span>
+  <button id="allCur">Tất cả = giữ hiện tại</button>
+  <button id="expandAll">Mở rộng hết danh sách</button>
+  <button class="primary" id="export">Xuất danh sách</button>
+</header>
+<main>
+  <p class="note">Mỗi điểm phát có 3 chế độ: <b>Không âm thanh</b> · <b>Giữ hiện tại</b> (âm đang cấu hình trong <code>GameFeelConfigBuilder</code> — "chưa có" nghĩa là hiện im lặng) · <b>Chọn từ đề xuất</b>.
+  Tick nhiều file ở một điểm thì game sẽ <b>random 1 trong các file đã tick</b> mỗi lần phát. Bấm ▶ để nghe thử (mở file này bằng trình duyệt trực tiếp từ thư mục <code>Docs/</code>).
+  <span class="badge cur">hiện tại</span> đang dùng · <span class="badge ext">ngoài OC2</span> nằm ngoài project, cần copy vào Assets · còn lại là Overcooked 2 đã có sẵn trong <code>Assets/Overcooked2_SelectedAssets</code>.</p>
+  <div id="root"></div>
+
+  <h2 class="grp">Quyết định chung</h2>
+  <div class="decisions" id="decisions"></div>
+
+  <h2 class="grp">Ghi chú thêm</h2>
+  <textarea id="notes" rows="3" placeholder="Âm nào cần làm riêng, chỉnh volume, cắt ngắn..."></textarea>
+
+  <div id="outSec" style="display:none">
+    <h2 class="grp">Kết quả (Markdown) <button id="copy" style="margin-left:8px">Copy</button></h2>
+    <textarea id="out" readonly></textarea>
+  </div>
+</main>
+
+<script>
+/* ===== Đường dẫn ===== */
+const AUDIO_ROOT = '../Assets/Overcooked2_SelectedAssets/00_Shared/Audio/';
+const PROJ_ROOT  = 'Assets/Overcooked2_SelectedAssets/00_Shared/Audio/';
+const EXT_BJ = 'C:/Users/Admin/Downloads/Output/BlockJam3D/Asset_BlockJam3D/Assets/AudioClip/';
+const EXT_BJU = 'C:/Users/Admin/Downloads/Output/BlockJam3D/Asset_BlockJam3D/Assets/Audio/Sounds/BLJ_UI/';
+const EXT_PS = 'C:/Users/Admin/Downloads/Output/PocketSortUnityProject/ExportedProject/Assets/AudioClip/';
+const PREFIX = {
+  'L:':'audio/overcooked_legacy/effects/',
+  'S:':'audio/overcooked_legacy/effects/levelspecific/startscreen/',
+  'W:':'audio/overcooked_legacy/effects/worldmap/',
+  'V:':'audio/overcooked_legacy/vo/cursing/',
+  'O:':'audio/overcooked2/effects/',
+  'R:':'audio/overcooked2/effects/roundresults/',
+  'Y:':'audio/overcooked2/effects/sushi/',
+  'M:':'audio/overcooked2/music/',
+  'P:':'AudioClip/',
+  'B:':EXT_BJ, 'Q:':EXT_PS, 'U:':EXT_BJU,
+};
+function resolve(code) {            // code = 'S:UI_Select.ogg'
+  const k = code.slice(0,2), rel = PREFIX[k] + code.slice(2);
+  const ext = (k === 'B:' || k === 'Q:' || k === 'U:');
+  // Qua server cục bộ (http) thì dùng route /proj và /ext; mở thẳng file:// thì dùng đường dẫn tương đối / file:///
+  const viaServer = location.protocol === 'http:';
+  const extRoute = { 'B:':'/ext/bj/', 'U:':'/ext/bju/', 'Q:':'/ext/ps/' }[k];
+  const url = viaServer
+    ? (ext ? extRoute + encodeURI(code.slice(2)) : '/proj/' + encodeURI(rel))
+    : (ext ? 'file:///' + encodeURI(rel) : encodeURI(AUDIO_ROOT + rel));
+  return { code, ext, url,
+    path: ext ? rel : PROJ_ROOT + rel,
+    name: code.slice(2).split('/').pop() };
+}
+/* seq('L:Washing','.ogg',1,4,1,'ghi chú') → L:Washing1.ogg ... */
+function seq(pre, ext, a, b, pad, note, skip) {
+  const out = [];
+  for (let i = a; i <= b; i++) {
+    if (skip && skip.includes(i)) continue;
+    out.push([pre + String(i).padStart(pad || 1, '0') + ext, out.length === 0 ? (note || '') : '']);
+  }
+  return out;
+}
+const c = (code, note) => [code, note || ''];
+
+/* ===== Điểm phát =====
+   cur  = clip hiện tại (code) — [] nghĩa là hiện chưa có âm
+   cands= danh sách đề xuất [code, ghi chú] (clip hiện tại tự được thêm lên đầu)
+   opt  = true nếu điểm này chỉ cần khi gameplay có tính năng tương ứng */
+const GROUPS = [
+{ title:'1. Menu & UI', pts:[
+ { id:'ui_click', name:'Bấm nút', where:'Mọi Button trong menu/lobby/popup', cur:[], cands:[
+   c('S:UI_Select.ogg','Chọn rõ ràng, 35k — click chính'), c('S:UI_Highlight.ogg','Cực ngắn (6k), click nhẹ'),
+   c('S:StartScreenSelect.ogg','Chọn ở màn start, ngắn'), c('S:UI_RouletteClick.wav','Tách tách nhỏ'),
+   ...seq('S:UIPop_','.wav',1,5,2,'Pop vui, hợp random nhiều biến thể'),
+   c('S:UI_Button_Drop.wav','Nút "rơi" xuống'),
+   ...seq('B:BLJ_UI_Button_Default_','.ogg',1,5,2,'Click mềm kiểu mobile (ngoài OC2)') ]},
+ { id:'ui_back', name:'Quay lại / đóng', where:'Nút Back, Close, Cancel', cur:[], cands:[
+   c('S:StartScreenBack.ogg','Âm back gốc của OC'), c('S:UI_Screen_Out.ogg','Whoosh nhẹ ra'),
+   ...seq('B:BLJ_UI_Button_Exit_','.ogg',1,5,2,'Click thoát (ngoài OC2)') ]},
+ { id:'ui_hover', name:'Rê chuột / di chuyển lựa chọn', where:'Hover nút, di chuyển focus', cur:[], opt:true, cands:[
+   c('S:UI_Highlight.ogg','Highlight gốc, rất ngắn'), ...seq('S:StartScreenMove','.ogg',1,4,1,'Di chuyển lựa chọn'), c('W:WorldMapRampButton.ogg') ]},
+ { id:'ui_panel_open', name:'Mở panel / popup', where:'Panel trượt vào, popup xuất hiện', cur:[], cands:[
+   c('S:UI_Screen_In.ogg','Màn hình vào, ngắn'), c('S:UI_Transition_In.ogg'), c('S:UI_SetScreen.ogg','Đặt màn hình, đầy hơn'),
+   ...seq('U:BLJ_UI_Swoosh/BLJ_UI_Swoosh_','.ogg',1,5,2,'Swoosh (ngoài OC2)'), ...seq('U:BLJ_UI_Overlay_Default/BLJ_UI_Overlay_Default_','.ogg',1,4,2,'Overlay mở (ngoài OC2)') ]},
+ { id:'ui_panel_close', name:'Đóng panel / popup', where:'Panel trượt ra', cur:[], cands:[
+   c('S:UI_Screen_Out.ogg'), c('S:StartScreenBack.ogg'), ...seq('U:BLJ_UI_Swoosh/BLJ_UI_Swoosh_','.ogg',1,5,2,'Swoosh (ngoài OC2)') ]},
+ { id:'ui_toast_ok', name:'Toast thành công', where:'ToastData.Success', cur:[], cands:[
+   c('S:UI_RouletteConfirm.ogg','Xác nhận vui'), c('S:UnlockChefDitty.ogg','Jingle mở khóa, dài hơn'), c('L:WashedPlate.ogg','Ting sạch'), c('U:BLJ_UI_NewEventPopup.ogg','Popup mới (ngoài OC2)') ]},
+ { id:'ui_toast_err', name:'Toast lỗi / bị từ chối', where:'ToastData.Error, kết nối thất bại', cur:[], cands:[
+   c('S:UI_Reject.ogg','Từ chối gốc, ngắn'), c('L:Raspberry.ogg','Thổi kèn chê'), c('L:RaspberryDouble.ogg'), c('Q:Mistake.ogg','Mistake (ngoài OC2)') ]},
+ { id:'ui_confirm_open', name:'Hộp thoại xác nhận hiện ra', where:'ConfirmData.Ask', cur:[], cands:[
+   c('O:Tutorial_Pop_In.ogg','Pop in'), c('S:UI_Text.wav'), c('S:UI_Screen_In.ogg'), ...seq('U:BLJ_UI_Overlay_Default/BLJ_UI_Overlay_Default_','.ogg',1,4,2,'(ngoài OC2)') ]},
+ { id:'ui_confirm_yes', name:'Bấm xác nhận quan trọng', where:'Nút LEAVE / RETURN / START', cur:[], cands:[
+   c('S:UI_PressStart.ogg','Nhấn Start gốc'), c('S:UI_RouletteConfirm.ogg'), c('S:UI_ChefSelected.ogg') ]},
+ { id:'ui_login', name:'Đăng nhập thành công', where:'Auth → vào menu', cur:[], opt:true, cands:[
+   c('S:UI_PressStart.ogg'), c('S:UnlockChefDitty.ogg'), c('S:UIEmoteHi.ogg','Chào') ]},
+]},
+{ title:'2. Lobby & xã hội', pts:[
+ { id:'lb_join', name:'Người chơi vào phòng', where:'Lobby presence', cur:[], cands:[
+   c('S:UI_ChefSelected.ogg','Chef chọn — vui, random'), ...seq('S:UI_ChefSelected_','.ogg',2,4,2), c('S:UIEmoteHi.ogg','Chào'), ...seq('O:PlayerSpawn_','.ogg',1,3,2,'Hiện ra') ]},
+ { id:'lb_leave', name:'Người chơi rời phòng', where:'Lobby presence', cur:[], cands:[
+   c('O:TeleportOut.ogg','Biến mất'), c('S:UIEmoteDisappointed.ogg'), c('S:UI_Screen_Out.ogg') ]},
+ { id:'lb_ready_on', name:'Bật sẵn sàng', where:'Nút Ready', cur:[], cands:[
+   c('O:Switch_On.ogg','Công tắc bật'), c('S:UIEmoteOk.ogg'), c('S:UI_RouletteConfirm.ogg'), c('S:UI_Select.ogg') ]},
+ { id:'lb_ready_off', name:'Bỏ sẵn sàng', where:'Nút Ready (tắt)', cur:[], cands:[
+   c('O:Switch_Off.ogg','Công tắc tắt'), c('S:UI_Reject.ogg'), c('S:StartScreenBack.ogg') ]},
+ { id:'lb_invite', name:'Nhận lời mời / tin nhắn bạn bè', where:'Notification (nghe được cả ở menu)', cur:[], cands:[
+   c('L:ServiceBell.ogg','Chuông — hợp chủ đề bếp'), c('O:Tutorial_Pop_In.ogg'), c('S:UIPop_03.wav'), c('U:BLJ_UI_NewEventPopup.ogg','(ngoài OC2)') ]},
+ { id:'lb_friend_ok', name:'Kết bạn thành công', where:'Friend accepted', cur:[], opt:true, cands:[
+   c('S:UIEmoteGreatJob.ogg'), c('L:woohoo.ogg'), c('S:UIEmoteCelebrate.ogg') ]},
+ { id:'lb_start', name:'Host bấm Start / chuyển vào trận', where:'Trước khi load Gameplay', cur:[], cands:[
+   c('S:UI_Transition_In.ogg'), c('O:TeleportIn.ogg'), c('S:Food_Truck_Shutter.ogg','Cửa cuốn xe bán đồ ăn'), c('S:UI_PressStart.ogg') ]},
+]},
+{ title:'3. Người chơi', pts:[
+ { id:'pl_step', name:'Bước chân', where:'GameFeelConfig.footsteps (mỗi 0.34s khi chạy)', cur:['L:steps/Step_01.ogg','L:steps/Step_02.ogg','L:steps/Step_03.ogg','L:steps/Step_04.ogg','L:steps/Step_05.ogg','L:steps/Step_06.ogg'],
+   cands:[ ...seq('L:steps/Step_','.ogg',1,40,2,'39 bước chân ngắn ~5k, random', [11]) ]},
+ { id:'pl_pickup', name:'Nhặt đồ', where:'FeelEvent.PickUp', cur:['L:addingredient/AddIngredient_01.ogg','L:addingredient/AddIngredient_02.ogg'], cands:[
+   ...seq('L:item_pickup/Item_PickUp_','.wav',1,5,2,'Bộ nhặt đồ chuyên dụng của OC'), ...seq('L:addingredient/AddIngredient_','.ogg',1,6,2,'Thêm nguyên liệu'), c('L:Catch1.ogg','Bắt lấy'), c('L:Catch2.ogg') ]},
+ { id:'pl_putdown', name:'Đặt đồ xuống', where:'FeelEvent.PutDown', cur:['L:addingredient/AddIngredient_04.ogg','L:addingredient/AddIngredient_05.ogg'], cands:[
+   ...seq('L:item_putdown/Item_PutDown_','.wav',1,5,2,'Bộ đặt đồ chuyên dụng của OC'), ...seq('L:addingredient/AddIngredient_','.ogg',1,6,2) ]},
+ { id:'pl_throw', name:'Ném đồ', where:'Chỉ khi gameplay có ném', cur:[], opt:true, cands:[
+   ...seq('L:Throw','.ogg',1,4,1,'Whoosh ném, ngắn') ]},
+ { id:'pl_dash', name:'Lướt / chạy nhanh', where:'Chỉ khi gameplay có dash', cur:[], opt:true, cands:[
+   ...seq('L:Dash','.ogg',1,9,1,'9 biến thể dash'), ...seq('O:Player_Dive_','.ogg',1,2,2,'Lao mình') ]},
+ { id:'pl_spawn', name:'Xuất hiện / hồi sinh', where:'Player spawn', cur:[], opt:true, cands:[
+   ...seq('O:PlayerSpawn_','.ogg',1,3,2), c('O:TeleportIn.ogg') ]},
+ { id:'pl_fall', name:'Ngã / trượt', where:'Chỉ khi có trượt / ngã', cur:[], opt:true, cands:[
+   ...seq('O:PlayerFall_','.ogg',1,3,2), ...seq('O:PlayerSlip_','.wav',1,3,2) ]},
+]},
+{ title:'4. Trạm bếp', pts:[
+ { id:'st_crate', name:'Lấy nguyên liệu từ thùng', where:'IngredientCrate', cur:[], cands:[
+   ...seq('L:addingredient/AddIngredient_','.ogg',1,6,2), ...seq('L:item_pickup/Item_PickUp_','.wav',1,5,2) ]},
+ { id:'st_chop', name:'Chặt (mỗi nhát)', where:'FeelEvent.ChopStart (lặp mỗi 0.42s đến ChopStop)', type:'loop', cur:['L:KnifeChop.ogg'], cands:[
+   c('L:KnifeChop.ogg','Chặt gốc, 8k'), c('Y:City_Chef_Chop_01.ogg','Chặt dày hơn'), c('Y:City_Chef_Chop_02.ogg') ]},
+ { id:'st_chop_done', name:'Chặt xong', where:'ChopStop khi hoàn thành (chưa có cue)', cur:[], cands:[
+   ...seq('S:UIPop_','.wav',1,5,2,'Pop nhỏ'), c('O:Tutorial_Pop_In.ogg'), c('L:WashedPlate.ogg') ]},
+ { id:'st_wash', name:'Rửa đĩa (đang rửa)', where:'FeelEvent.WashStart (lặp 1.3s đến WashStop)', type:'loop', cur:['L:Washing1.ogg'], cands:[
+   ...seq('L:Washing','.ogg',1,4,1,'4 biến thể xối nước'), c('L:WashingUp.ogg','Dài 224k — dùng cho loop thật sự'), ...seq('O:Item_Splash_','.ogg',1,5,2,'Bắn nước') ]},
+ { id:'st_wash_done', name:'Rửa xong 1 đĩa', where:'FeelEvent.PlateWashed', cur:['L:WashedPlate.ogg'], cands:[
+   c('L:WashedPlate.ogg','Ting sạch'), c('O:Switch_On.ogg'), c('S:UIPop_02.wav') ]},
+ { id:'st_cook_start', name:'Bắt đầu nấu', where:'FeelEvent.CookStart', cur:['L:PanSizzleStart.ogg'], cands:[
+   c('L:PanSizzleStart.ogg'), c('L:FryingPanSizzleStart.ogg'), c('O:OvenStart.ogg'), c('O:OvenDoorClose.wav') ]},
+ { id:'st_cook_loop', name:'Đang nấu (xèo xèo)', where:'FeelEvent.CookStart → CookStop (lặp 3s)', type:'loop', cur:['L:PanSizzle.ogg'], cands:[
+   c('L:PanSizzle.ogg'), c('L:FryingPanSizzle.ogg'), c('L:Sizzling.ogg','319k, dài'), c('O:DeepFatFryLoop.ogg','Chiên ngập dầu'), c('O:SteamerLoop.ogg','Hấp hơi'), c('O:OvenLoop.ogg','Lò nướng') ]},
+ { id:'st_cook_done', name:'Nấu chín', where:'FeelEvent.CookDone', cur:['O:Tutorial_Pop_In.ogg'], cands:[
+   c('O:Tutorial_Pop_In.ogg'), c('L:ServiceBell.ogg','Ding chuông'), c('L:SuccessfulDelivery2.ogg','25k, ngắn'), c('O:Switch_On.ogg'), c('O:OvenDoorOpen.wav') ]},
+ { id:'st_cook_warn', name:'Sắp cháy (cảnh báo)', where:'FeelEvent.CookWarning (lặp 0.7s)', type:'loop', cur:['L:CookingWarning.ogg'], cands:[
+   c('L:CookingWarning.ogg','Gốc, 7k'), c('L:LevelTimerBeep.ogg'), c('S:TimerShake_01.ogg'), c('S:TimerShake_02.ogg'), c('L:ImCooked.ogg','Chữ "I\'m cooked"') ]},
+ { id:'st_burnt', name:'Cháy hẳn', where:'FeelEvent.CookBurnt', cur:['L:FryingPanSizzleStop.ogg'], cands:[
+   c('L:FryingPanSizzleStop.ogg'), c('L:PanSizzleStop.ogg'), c('L:ImCooked.ogg'), ...seq('L:FireIgnition','.ogg',1,3,1), c('L:FireLoopStart.ogg') ]},
+ { id:'st_fire_on', name:'Bốc cháy', where:'FeelEvent.FireOn', cur:['L:FireIgnition.ogg'], cands:[
+   c('L:FireIgnition.ogg'), ...seq('L:FireIgnition','.ogg',1,3,1), c('L:FireLoopStart.ogg'), c('P:FlamethowerLoop.ogg','Đã có trong project') ]},
+ { id:'st_fire_loop', name:'Lửa cháy (nền)', where:'Pot / bếp đang cháy', type:'loop', cur:[], cands:[
+   c('L:FireLoop.ogg','619k, loop dài'), c('P:FlamethowerLoop.ogg','Đã có trong project') ]},
+ { id:'st_fire_off', name:'Dập lửa', where:'FeelEvent.FireOff / bình chữa cháy', cur:[], cands:[
+   c('L:FireLoopStop.ogg'), c('L:FireExtinguisherStart.ogg'), c('L:FireExtinguisherLoop.ogg','Loop xịt'), c('L:FireExtinguisherEnd.ogg') ]},
+ { id:'st_trash', name:'Vứt vào thùng rác', where:'TrashCan', cur:[], cands:[
+   c('O:TrashCan.ogg','Thùng rác gốc'), ...seq('O:Splat_','.wav',1,2,2,'Bẹp'), ...seq('O:Item_Splash_','.ogg',1,5,2) ]},
+ { id:'st_plate', name:'Đĩa xuất hiện / trả đĩa', where:'PlateStation', cur:[], cands:[
+   ...seq('L:item_putdown/Item_PutDown_','.wav',1,5,2), c('L:WashedPlate.ogg') ]},
+]},
+{ title:'5. Đơn hàng & giao món', pts:[
+ { id:'od_new', name:'Có đơn mới', where:'FeelEvent.OrderSpawned', cur:['L:ServiceBell.ogg'], cands:[
+   c('L:ServiceBell.ogg'), c('O:Tutorial_Pop_In.ogg'), ...seq('S:UIPop_','.wav',1,5,2), c('S:UI_Text.wav','Tiếng gõ chữ/in vé') ]},
+ { id:'od_ok', name:'Giao đúng món', where:'FeelEvent.OrderDelivered', cur:['L:addingredient/AddIngredient_03.ogg'], cands:[
+   c('L:SuccessfulDelivery.ogg','Giao thành công — chính'), c('L:SuccessfulDelivery2.ogg'), c('L:SuccessfulDelivery3.ogg'), c('L:ServiceBell.ogg'), c('L:woohoo.ogg'), c('L:addingredient/AddIngredient_03.ogg') ]},
+ { id:'od_wrong', name:'Giao sai món', where:'FeelEvent.OrderWrong', cur:['L:CookingWarning.ogg'], cands:[
+   c('S:UI_Reject.ogg'), c('L:Raspberry.ogg'), c('L:RaspberryDouble.ogg'), c('L:CookingWarning.ogg'),
+   c('V:VO_Fail_08.ogg','Chef chửi (VO)'), c('V:VO_Fail_09.ogg'), c('V:VO_Fail_12.ogg'), c('V:VO_Fail_13.ogg') ]},
+ { id:'od_expire', name:'Đơn hết hạn', where:'FeelEvent.OrderExpired', cur:['S:TimerShake_01.ogg'], cands:[
+   c('S:TimerShake_01.ogg'), c('S:TimerShake_02.ogg'), c('L:RecipeTimeout.ogg','Âm hết hạn công thức — hợp nhất'), ...seq('Y:AngryHorn0','.ogg',1,8,1,'Còi xe giận dữ, vui') ]},
+]},
+{ title:'6. Nhịp màn chơi', pts:[
+ { id:'fl_count', name:'Đếm ngược 3-2-1', where:'FeelEvent.CountdownTick', cur:['L:LevelReady_01.ogg'], cands:[
+   c('L:LevelReady.ogg'), ...seq('L:LevelReady_','.ogg',1,5,2,'5 biến thể "Ready"') ]},
+ { id:'fl_go', name:'GO!', where:'FeelEvent.LevelGo', cur:['L:LevelGo.ogg'], cands:[ c('L:LevelGo.ogg'), c('S:UI_PressStart.ogg') ]},
+ { id:'fl_tick', name:'Tick đồng hồ cuối giờ', where:'FeelEvent.TimerTick', cur:['L:LevelTimerBeep.ogg'], cands:[
+   c('L:LevelTimerBeep.ogg'), c('S:TimerShake_01.ogg'), c('S:TimerShake_02.ogg'), c('O:10SecondsLeft.ogg','Cảnh báo 10s (dài)') ]},
+ { id:'fl_ending', name:'Còn 20–30 giây', where:'FeelEvent.LevelEnding (chưa có cue)', cur:[], cands:[
+   c('O:30SecondsLeft.ogg','30 giây gốc'), c('S:30SecondsGone.ogg'), c('O:10SecondsLeft.ogg') ]},
+ { id:'fl_timeup', name:'Hết giờ', where:'FeelEvent.TimeUp (chưa có cue)', cur:[], cands:[
+   c('L:TimesUpSting.ogg','Còi hết giờ gốc'), ...seq('Y:AngryHorn0','.ogg',1,3,1) ]},
+ { id:'fl_star', name:'Nhận sao', where:'FeelEvent.StarEarned (theo số sao)', cur:['R:RoundResults_Star_01.ogg','R:RoundResults_Star_02.ogg','R:RoundResults_Star_03.ogg'], cands:[
+   ...seq('R:RoundResults_Star_','.ogg',1,3,2,'Sao 1→3 tăng dần'), c('R:RoundResults_FinalScore.ogg') ]},
+ { id:'fl_score', name:'Điểm chạy ở tổng kết', where:'LevelSummary', cur:[], cands:[
+   c('R:RoundResults_DescriptionScore.ogg'), ...seq('R:RoundResults_Description_','.wav',1,3,2,'Từng dòng điểm') ]},
+ { id:'fl_win', name:'Qua màn (nhạc ngắn)', where:'LevelSummary — đạt ≥1 sao', cur:[], cands:[
+   c('L:LevelVictorySound.ogg','Chiến thắng gốc, 186k'), c('M:Cutscene_Dynamic_Success.ogg','Nhạc dài (4MB)'), c('L:woohoo.ogg') ]},
+ { id:'fl_fail', name:'Không đạt sao', where:'LevelSummary — 0 sao', cur:[], cands:[
+   c('M:Cutscene_Dynamic_Fail.ogg','Nhạc thất bại (1.2MB)'), c('L:Raspberry.ogg'), c('V:VO_Fail_08.ogg') ]},
+ { id:'fl_pause', name:'Tạm dừng / tiếp tục', where:'SettingPanel open/close', cur:[], cands:[
+   c('S:UI_Screen_In.ogg'), c('S:UI_Screen_Out.ogg'), c('S:UI_SetScreen.ogg') ]},
+ { id:'fl_next', name:'Retry / Next Level', where:'LevelSummaryButtonController', cur:[], cands:[
+   c('S:UI_Transition_In.ogg'), c('O:TeleportIn.ogg'), c('S:UI_PressStart.ogg') ]},
+]},
+{ title:'7. Nhạc nền (AudioManager.PlayMusic — hiện chưa có nhạc)', pts:[
+ { id:'mu_menu', name:'Nhạc menu', where:'MainMenu_Scene', type:'loop', cur:[], cands:[
+   c('M:Frontend.ogg','Menu chính OC2, 3.7MB'), c('M:MapScreen.ogg'), c('M:Credits.ogg') ]},
+ { id:'mu_lobby', name:'Nhạc lobby', where:'Lobby', type:'loop', cur:[], cands:[
+   c('M:Lobby.ogg','Nhẹ, 796k'), c('M:Frontend.ogg') ]},
+ { id:'mu_game', name:'Nhạc trong màn chơi', where:'WorldSO.music theo thế giới', type:'loop', cur:[], cands:[
+   c('M:CityLiving.ogg','City — gợi ý Burger'), c('M:TheNeonCity.ogg','Neon — gợi ý Pizza'), c('M:DownTheRiver.ogg','Sông — gợi ý Sushi'), c('M:Spellbound.ogg','Phù thủy — gợi ý Dessert'),
+   c('M:Up&Away.ogg','Khinh khí cầu'), c('M:TheMine.ogg','Hầm mỏ'), c('M:OuterSpace.ogg','Vũ trụ'), c('M:TheOnionRoom.ogg'), c('M:TheWalkingBread.ogg') ]},
+ { id:'mu_urgent', name:'Nhạc gấp (cuối giờ)', where:'Thay / layer khi còn ≤30s', type:'loop', opt:true, cands:[
+   c('M:Dynamic_Stage_01_Phase_02.ogg','Nhịp tăng'), c('M:Dynamic_Stage_01_Phase_03.ogg'), c('M:Dynamic_Stage_02_Phase_02.ogg'), c('M:Dynamic_Stage_03_Phase_03.ogg') ]},
+ { id:'mu_summary', name:'Nhạc màn tổng kết', where:'LevelSummary', type:'loop', cur:[], cands:[
+   c('M:RoundResults.ogg','Kết quả vòng chơi gốc'), c('M:Cutscene_Dynamic_Success.ogg') ]},
+]},
+{ title:'8. Âm cảnh', pts:[
+ { id:'am_kitchen', name:'Nền nhà hàng / bếp', where:'Gameplay, rất nhỏ', type:'loop', cur:[], cands:[
+   c('L:RestaurantAmbience.ogg','Nhà hàng, 601k'), c('L:CityAmbience.ogg','Thành phố, 1MB'), c('L:CityAmbience2.ogg'), c('Y:Sushi_Crowd_Ambience.ogg','Đám đông'), c('S:FE_Ambience.ogg','Nền front-end 1.4MB') ]},
+ { id:'am_traffic', name:'Xe cộ ngoài đường', where:'Map ngoại cảnh', type:'loop', opt:true, cands:[
+   ...seq('S:FE_Traffic_Passby_','.ogg',1,3,2), ...seq('Y:Sushi_Traffic_Passby_','.ogg',1,4,2), c('Y:Sushi_Traffic_Idle.ogg') ]},
+]},
+{ title:'9. Hazard (nếu có)', pts:[
+ { id:'hz_hit', name:'Bị đập / va chạm vật cản', where:'Hazards', cur:[], opt:true, cands:[
+   ...seq('L:rathit/rathit','.wav',1,6,2,'Va đập'), ...seq('O:Splat_','.wav',1,2,2) ]},
+]},
+];
+
+const DECISIONS = [
+ { id:'spatial', q:'Âm thanh trạm bếp', opts:['3D theo vị trí (xa nhỏ, gần to)','2D (cùng độ lớn mọi nơi)','Lai: 3D cho trạm, 2D cho UI/nhạc'] },
+ { id:'net', q:'Ai nghe âm hành động của người khác?', opts:['Mọi người nghe (đồng bộ qua network)','Chỉ người thực hiện nghe','Lai: loop đồng bộ, one-shot chỉ local'] },
+ { id:'mixer', q:'Phân nhóm Mixer', opts:['Music / SFX (như hiện tại)','Music / SFX / UI','Music / SFX / UI / Ambience'] },
+ { id:'vo', q:'Có dùng giọng chef (VO) khi giao sai / thất bại?', opts:['Có','Không'] },
+];
+
+/* ===== Trạng thái ===== */
+const KEY = 'pk-audio-picker-v2';
+let S; try { S = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
+S = S || { mode:{}, pick:{}, note:{}, dec:{}, notes:'' };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
+const ALL = GROUPS.flatMap(g => g.pts);
+const expanded = {};
+
+/* ===== Nghe thử ===== */
+const player = new Audio(); let playingBtn = null;
+player.addEventListener('ended', () => { if (playingBtn) playingBtn.classList.remove('on'); playingBtn = null; });
+function preview(btn, url) {
+  if (playingBtn) playingBtn.classList.remove('on');
+  if (playingBtn === btn) { player.pause(); playingBtn = null; return; }
+  player.src = url; player.currentTime = 0;
+  player.play().then(() => { btn.classList.add('on'); playingBtn = btn; }).catch(() => { btn.textContent = '✕'; btn.title = 'Không phát được (mở file bằng trình duyệt trực tiếp từ Docs/)'; });
+}
+
+/* ===== Render ===== */
+const LIMIT = 8;
+function modeOf(p) { return S.mode[p.id] || (p.cur && p.cur.length ? 'cur' : 'none'); }
+function render() {
+  const root = $('#root'); root.innerHTML = '';
+  GROUPS.forEach(g => {
+    const h = document.createElement('h2'); h.className = 'grp'; h.textContent = g.title; root.appendChild(h);
+    g.pts.forEach(p => root.appendChild(renderPoint(p)));
+  });
+  const dec = $('#decisions'); dec.innerHTML = '';
+  DECISIONS.forEach(d => {
+    const q = document.createElement('div'); q.className = 'q';
+    q.innerHTML = `<b>${d.q}</b>` + d.opts.map(o => `<label><input type="radio" name="${d.id}" value="${esc(o)}" ${S.dec[d.id]===o?'checked':''}> ${esc(o)}</label>`).join('');
+    q.addEventListener('change', e => { S.dec[d.id] = e.target.value; save(); });
+    dec.appendChild(q);
+  });
+  $('#notes').value = S.notes || '';
+  progress();
+}
+function renderPoint(p) {
+  const mode = modeOf(p), cur = p.cur || [], hasCur = cur.length > 0;
+  const el = document.createElement('div'); el.className = 'pt' + (S.mode[p.id] ? ' done' : ''); el.dataset.id = p.id;
+  // gộp danh sách: hiện tại trước, rồi đề xuất (không trùng)
+  const seen = new Set(), rows = [];
+  cur.forEach(code => { if (!seen.has(code)) { seen.add(code); rows.push({ code, note:'', isCur:true }); } });
+  p.cands.forEach(([code, note]) => { if (!seen.has(code)) { seen.add(code); rows.push({ code, note, isCur:false }); } else if (note) { const r = rows.find(x => x.code === code); if (r && !r.note) r.note = note; } });
+  const picked = new Set(S.pick[p.id] || []);
+  const limit = expanded[p.id] ? rows.length : Math.max(LIMIT, 0);
+  const visible = rows.filter((r, i) => i < limit || picked.has(r.code));
+  el.innerHTML = `
+    <div class="pt-h">
+      <span class="nm">${esc(p.name)}</span>
+      ${p.type === 'loop' ? '<span class="badge loop">LOOP / lặp</span>' : ''}${p.opt ? '<span class="badge opt">nếu có tính năng</span>' : ''}
+      <span class="meta">${esc(p.where)}</span>
+      <span class="modes">
+        <label data-m="none" class="${mode==='none'?'on':''}"><input type="radio" name="m_${p.id}">Không âm thanh</label>
+        <label data-m="cur" class="${mode==='cur'?'on':''} ${hasCur?'':'dis'}" title="${hasCur?'':'Hiện chưa có âm thanh ở điểm này'}"><input type="radio" name="m_${p.id}">Giữ hiện tại${hasCur?'':' (chưa có)'}</label>
+        <label data-m="pick" class="${mode==='pick'?'on':''}"><input type="radio" name="m_${p.id}">Chọn đề xuất${picked.size?` (${picked.size})`:''}</label>
+      </span>
+    </div>
+    <div class="rows"></div>
+    ${rows.length > visible.length ? `<button class="more" data-more="${p.id}">Xem thêm ${rows.length - visible.length} file…</button>` : (expanded[p.id] && rows.length > LIMIT ? `<button class="more" data-less="${p.id}">Thu gọn</button>` : '')}
+    <input class="nt" placeholder="Ghi chú cho điểm này (vd: cắt ngắn, giảm volume, pitch cao hơn...)" value="${esc(S.note[p.id] || '')}">`;
+  const box = el.querySelector('.rows');
+  visible.forEach(r => {
+    const f = resolve(r.code);
+    const row = document.createElement('div'); row.className = 'row' + (picked.has(r.code) ? ' sel' : '');
+    row.innerHTML = `<input type="checkbox" ${picked.has(r.code)?'checked':''}>
+      <button class="play" title="Nghe thử">▶</button>
+      <span class="fn">${esc(f.name)} ${r.isCur?'<span class="badge cur">hiện tại</span>':''}${f.ext?' <span class="badge ext">ngoài OC2</span>':''}</span>
+      <span class="rn">${esc(r.note)}</span>`;
+    row.querySelector('.play').addEventListener('click', e => { e.stopPropagation(); preview(e.currentTarget, f.url); });
+    row.querySelector('input').addEventListener('change', e => {
+      const list = new Set(S.pick[p.id] || []);
+      e.target.checked ? list.add(r.code) : list.delete(r.code);
+      S.pick[p.id] = [...list];
+      if (list.size) S.mode[p.id] = 'pick';
+      save(); refresh(p);
+    });
+    box.appendChild(row);
+  });
+  el.querySelectorAll('.modes label').forEach(l => l.addEventListener('click', e => {
+    e.preventDefault(); if (l.classList.contains('dis')) return;
+    S.mode[p.id] = l.dataset.m; save(); refresh(p);
+  }));
+  const more = el.querySelector('[data-more]'); if (more) more.onclick = () => { expanded[p.id] = true; refresh(p); };
+  const less = el.querySelector('[data-less]'); if (less) less.onclick = () => { expanded[p.id] = false; refresh(p); };
+  el.querySelector('.nt').addEventListener('input', e => { S.note[p.id] = e.target.value; save(); });
+  return el;
+}
+function refresh(p) {
+  const old = document.querySelector(`.pt[data-id="${p.id}"]`);
+  old.replaceWith(renderPoint(p)); progress();
+}
+function progress() { $('#prog').textContent = `${ALL.filter(p => S.mode[p.id]).length} / ${ALL.length}`; }
+
+/* ===== Nút chung ===== */
+$('#allCur').onclick = () => { ALL.forEach(p => { if (!S.mode[p.id] && p.cur && p.cur.length) S.mode[p.id] = 'cur'; }); save(); render(); };
+$('#expandAll').onclick = () => { ALL.forEach(p => expanded[p.id] = true); render(); };
+$('#notes').addEventListener('input', e => { S.notes = e.target.value; save(); });
+$('#export').onclick = () => {
+  const L = ['# Chọn âm thanh Panic Kitchen', '', 'Nhiều file ở một điểm = random 1 file mỗi lần phát. Đường dẫn OC2 tính từ `Assets/`; file "ngoài OC2" cần copy vào project.', ''];
+  GROUPS.forEach(g => {
+    L.push(`## ${g.title}`);
+    g.pts.forEach(p => {
+      const m = modeOf(p), decided = !!S.mode[p.id];
+      let line = `- **${p.name}** (${p.where})${p.type==='loop'?' [loop]':''}: `;
+      if (m === 'none') line += 'KHÔNG ÂM THANH';
+      else if (m === 'cur') line += 'giữ hiện tại' + (p.cur.length ? ` — ${p.cur.map(c => resolve(c).name).join(', ')}` : '');
+      else line += 'random trong:';
+      if (!decided) line += '  _(chưa quyết — mặc định ' + (m === 'cur' ? 'giữ hiện tại' : 'không âm thanh') + ')_';
+      L.push(line);
+      if (m === 'pick') (S.pick[p.id] || []).forEach(code => { const f = resolve(code); L.push(`  - \`${f.path}\`${f.ext ? ' _(ngoài OC2, cần copy)_' : ''}`); });
+      if (S.note[p.id]) L.push(`  - Ghi chú: ${S.note[p.id]}`);
+    });
+    L.push('');
+  });
+  L.push('## Quyết định chung');
+  DECISIONS.forEach(d => L.push(`- ${d.q}: ${S.dec[d.id] || '(chưa chọn)'}`));
+  if ((S.notes || '').trim()) L.push('', '## Ghi chú', S.notes.trim());
+  $('#out').value = L.join('\n'); $('#outSec').style.display = ''; $('#outSec').scrollIntoView({ behavior:'smooth' });
+};
+$('#copy').onclick = () => { $('#out').select(); document.execCommand('copy'); $('#copy').textContent = 'Đã copy ✓'; setTimeout(() => $('#copy').textContent = 'Copy', 1500); };
+render();
+</script>
+</body>
+</html>

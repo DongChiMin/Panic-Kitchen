@@ -68,6 +68,8 @@ namespace PanicKitchen.Network.Gameplay
                 inputHandler.OnThrowPressed += HandleThrowInput;
             }
 
+            PanicKitchen.Feel.GameFeelEvents.Raise(PanicKitchen.Feel.FeelEvent.PlayerSpawn, transform.position, GetInstanceID());
+
             _isDashing.OnValueChanged += OnDashingChanged;
             _isCarrying.OnValueChanged += OnCarryStateChange;
             _movementSpeed.OnValueChanged += OnMovementSpeedChanged;
@@ -634,6 +636,7 @@ namespace PanicKitchen.Network.Gameplay
         private void OnDashingChanged(bool previousValue, bool newValue)
         {
             _playerSkin.SetDashing(newValue);
+            if (newValue) PanicKitchen.Feel.GameFeelEvents.Raise(PanicKitchen.Feel.FeelEvent.Dash, transform.position, GetInstanceID());
         }
 
         private void OnMovementSpeedChanged(float previousValue, float newValue)

@@ -6,6 +6,9 @@ public class UserProgress
     public Guid UserId { get; set; }
     public User User { get; set; } = null!;
 
+    /// <summary>ID lượt chơi do client sinh, chống ghi trùng khi gửi lại.</summary>
+    public Guid? ClientResultId { get; set; }
+
     public string StageId { get; set; } = string.Empty;
     public Stage Stage { get; set; } = null!;
 

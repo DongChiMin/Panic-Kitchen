@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Panic Kitchen — Chọn âm thanh (đợt 3)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --bg:#fbf6ee; --card:#fff; --ink:#3b2a1a; --mute:#8a7560; --line:#e8dccb; --accent:#d9622b; --cur:#2c7a9b; --ext:#9b59b6; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:14px/1.45 system-ui,"Segoe UI",sans-serif; }
+  header { position:sticky; top:0; z-index:9; background:var(--bg); border-bottom:1px solid var(--line); padding:10px 24px; display:flex; flex-wrap:wrap; gap:8px 18px; align-items:center; }
+  header h1 { font-size:17px; margin:0; }
+  .spacer { flex:1; }
+  button { font:inherit; border:1px solid var(--line); background:var(--card); color:var(--ink); padding:4px 10px; border-radius:8px; cursor:pointer; }
+  button:hover { border-color:var(--accent); }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+  main { max-width:1000px; margin:0 auto; padding:16px 24px 80px; }
+  .note { color:var(--mute); margin:0 0 12px; }
+  h2.grp { margin:26px 0 8px; font-size:17px; }
+  .pt { background:var(--card); border:1px solid var(--line); border-radius:12px; margin-bottom:12px; overflow:hidden; }
+  .pt.done { border-color:#b9d7a8; }
+  .pt-h { padding:10px 14px; background:#f6ecdc; display:flex; flex-wrap:wrap; gap:6px 12px; align-items:center; }
+  .pt-h .nm { font-weight:700; font-size:15px; }
+  .pt-h .meta { color:var(--mute); font-size:12px; }
+  .badge { font-size:11px; font-weight:700; padding:1px 7px; border-radius:999px; color:#fff; }
+  .badge.loop { background:#2c7a9b; } .badge.opt { background:#999; } .badge.cur { background:var(--cur); } .badge.ext { background:var(--ext); }
+  .modes { margin-left:auto; display:flex; border:1px solid var(--line); border-radius:8px; overflow:hidden; background:#fff; }
+  .modes label { padding:3px 10px; cursor:pointer; border-right:1px solid var(--line); font-size:13px; }
+  .modes label:last-child { border-right:0; }
+  .modes input { display:none; }
+  .modes label.on { background:var(--accent); color:#fff; }
+  .modes label.dis { opacity:.4; cursor:not-allowed; }
+  .sub { padding:6px 14px 0; font-size:12px; color:var(--mute); }
+  .rows { padding:6px 8px 8px; }
+  .row { display:grid; grid-template-columns:22px 30px minmax(180px,1.2fr) 2fr; gap:8px; padding:3px 6px; align-items:center; border-radius:6px; }
+  .row:hover { background:#fffaf1; }
+  .row.sel { background:#fdeede; }
+  .row input[type=checkbox] { width:16px; height:16px; accent-color:var(--accent); }
+  .play { width:28px; height:24px; padding:0; line-height:1; }
+  .play.on { background:var(--accent); color:#fff; }
+  .fn { font-family:Consolas,monospace; font-size:12.5px; word-break:break-all; }
+  .rn { color:var(--mute); font-size:12.5px; }
+  .more { margin:2px 8px 8px; font-size:12px; }
+  .nt { width:calc(100% - 16px); margin:0 8px 8px; border:1px dashed var(--line); border-radius:6px; padding:4px 8px; font:inherit; font-size:12.5px; }
+  .decisions { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:6px 0; }
+  .q { padding:8px 14px; border-top:1px solid var(--line); } .q:first-child { border-top:0; }
+  .q b { display:block; margin-bottom:3px; } .q label { margin-right:16px; cursor:pointer; }
+  textarea { width:100%; border:1px solid var(--line); border-radius:8px; padding:8px; font:inherit; }
+  #out { font-family:Consolas,monospace; font-size:12.5px; min-height:260px; }
+  .modes label[data-m=cur] { display:none; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🔊 Chọn âm thanh — đợt 3 (mục còn trống + nhạc nền)</h1>
+  <span>Đã quyết định: <b id="prog">0</b></span>
+  <span class="spacer"></span>
+  
+  <button id="expandAll">Mở rộng hết danh sách</button>
+  <button class="primary" id="export">Xuất danh sách</button>
+</header>
+<main>
+  <p class="note">Đợt 2 đã ghép vào game. Trang này chỉ gồm các điểm bạn vẫn ghi <b>chưa thấy âm thanh phù hợp</b> (đăng nhập, sẵn sàng, cảnh báo cháy, đĩa, đơn mới, giao đúng, điểm tổng kết, không đạt sao, tạm dừng) và <b>nhạc nền</b> (menu, màn chơi, lobby — liệt kê <b>toàn bộ</b> nhạc có trong các kho). Tick nhiều file = random 1 file. Bấm ▶ để nghe thử — chạy <code>node Docs/audio-server.js</code> rồi mở <code>http://127.0.0.1:8765/audio-picker-3.html</code>.</p>
+  <div id="root"></div>
+
+  
+  <div id="decisions" style="display:none"></div>
+
+  <h2 class="grp">Ghi chú thêm</h2>
+  <textarea id="notes" rows="3" placeholder="Âm nào cần làm riêng, chỉnh volume, cắt ngắn..."></textarea>
+
+  <div id="outSec" style="display:none">
+    <h2 class="grp">Kết quả (Markdown) <button id="copy" style="margin-left:8px">Copy</button></h2>
+    <textarea id="out" readonly></textarea>
+  </div>
+</main>
+
+<script>
+const ROOTS = {"P":{"dir":"H:/Unity/PTIT/Panic-Kitchen/Assets/Overcooked2_SelectedAssets/00_Shared/Audio/","label":"project OC2"},"TM":{"dir":"C:/Users/Admin/Downloads/Output/TripleMatch3D/Assets/Resources/audio/","label":"TripleMatch3D"},"MF":{"dir":"C:/Users/Admin/Downloads/Output/MatchFactory/Assets/Assets/Resources/audio/","label":"MatchFactory"},"TT":{"dir":"C:/Users/Admin/Downloads/Output/TapTile/Assets/gameres/core/audio/","label":"TapTile"},"CB":{"dir":"C:/Users/Admin/Downloads/Output/ColorBlast/Asset_ColorBlast/Assets/AudioClip/","label":"ColorBlast"},"BM":{"dir":"C:/Users/Admin/Downloads/Output/BillMustBePaid/BillMustBePaid/Assets/AudioClip/","label":"BillMustBePaid"},"MS":{"dir":"C:/Users/Admin/Downloads/Output/MoneySort/ExportedProject/Assets_MoneySort/AudioClip/","label":"MoneySort"},"SJ":{"dir":"C:/Users/Admin/Downloads/Output/ShipJam_yoo_export/ExportedProject/Assets/Game/Audio/","label":"ShipJam"},"OC":{"dir":"C:/Users/Admin/Downloads/Output/Overcooked2/OvercookedAsset/Assets/","label":"Overcooked2 DLC (ngoài project)"}};
+const ID = { P:'p', TM:'tm', MF:'mf', TT:'tt', CB:'cb', BM:'bm', MS:'ms', SJ:'sj', OC:'oc' };
+const enc = rel => rel.split('/').map(encodeURIComponent).join('/');
+function resolve(code) {            // code = 'TM|soundeffects/PopupAppear.ogg'
+  const i = code.indexOf('|'), k = code.slice(0, i), rel = code.slice(i + 1), root = ROOTS[k];
+  const viaServer = location.protocol === 'http:';
+  const url = viaServer ? '/x/' + ID[k] + '/' + enc(rel) : 'file:///' + enc(root.dir + rel);
+  const ext = k !== 'P';
+  return { code, ext, url, path: ext ? root.dir + rel : 'Assets/Overcooked2_SelectedAssets/00_Shared/Audio/' + rel, name: rel.split('/').pop() };
+}
+const GROUPS = [{"title":"1. Menu & Lobby","pts":[{"id":"ui_login","name":"Đăng nhập thành công","where":"Auth → vào menu","hint":"Đợt 2 bạn ghi \"chưa thấy âm thanh phù hợp\" — thêm lựa chọn khác:","cands":[["TM|soundeffects/NewGameVersion.ogg","[TripleMatch3D] Phiên bản mới / chào · 62k"],["TM|soundeffects/seasonpass/SeasonPassIn.ogg","[TripleMatch3D] Vào season · 45k"],["TM|soundeffects/WildCardIn.ogg","[TripleMatch3D] Thẻ vào · 92k"],["TM|soundeffects/VipRewardIn.ogg","[TripleMatch3D] Thưởng VIP vào · 412k"],["TM|soundeffects/SequenceRecieveHearts.ogg","[TripleMatch3D] Nhận tim · 21k"],["MF|sfx/main_reward_coins.ogg","[MatchFactory] Thưởng xu · 59k"],["MF|sfx/mine_dash_join.ogg","[MatchFactory] Tham gia · 28k"],["MF|sfx/tutorial_step_1.ogg","[MatchFactory] Bước 1 · 13k"],["BM|LoanAccept_004876.ogg","[BillMustBePaid] Chấp nhận · 171k"],["MS|Money Sort - Daily Reward Claim Sound.ogg","[MoneySort] Nhận thưởng ngày · 69k"],["CB|SFX_Claim.wav","[ColorBlast] Nhận · 54k"],["CB|SFX_Magic_New.wav","[ColorBlast] Phép thuật mới · 74k"],["TT|head/tile_sfx_ui_head_gain_open.wav","[TapTile] Nhận avatar · 96k"]]},{"id":"lb_ready_on","name":"Bật sẵn sàng","where":"Nút Ready","hint":"Đợt 2 bạn ghi \"chưa thấy âm thanh phù hợp\" — thêm lựa chọn khác:","cands":[["MF|sfx/ui_click.ogg","[MatchFactory] Click · 4k"],["MF|sfx/ui_click_sweep.ogg","[MatchFactory] Click quét · 6k"],["MF|sfx/pack_journey_pack_click.ogg","[MatchFactory] Bấm gói · 13k"],["MF|sfx/lock_unlock_slide.ogg","[MatchFactory] Mở khoá trượt · 8k"],["TM|soundeffects/starsale/StarTieredButtonUnlock.ogg","[TripleMatch3D] Nút mở khoá · 6k"],["TM|soundeffects/MixSaleButtonActive.ogg","[TripleMatch3D] Nút kích hoạt · 5k"],["TM|soundeffects/superboosterdisco/SuperBoosterIn1.ogg","[TripleMatch3D] Super vào · 35k"],["TM|soundeffects/Attach3.ogg","[TripleMatch3D] Gắn 3 · 4k"],["CB|SFX_UnlockLockObject.ogg","[ColorBlast] Mở khoá · 108k"],["CB|SFX_Tool_Tip.wav","[ColorBlast] Tooltip · 44k"],["CB|SFX_Item_Fly_In.wav","[ColorBlast] Bay vào · 23k"],["BM|Generic User Interface - Complex Magical UI Button Click - ON or UP - 02    _004724_.ogg","[BillMustBePaid] Click ON ma thuật 02 · 162k"],["BM|Generic User Interface - Complex Magical UI Button Click - ON or UP - 06    _004728_.ogg","[BillMustBePaid] Click ON ma thuật 06 · 120k"],["SJ|GeneralReward#2500.ogg","[ShipJam] Thưởng ngắn · 6k"]]},{"id":"lb_ready_off","name":"Bỏ sẵn sàng","where":"Nút Ready (tắt)","hint":"Đợt 2 bạn ghi \"chưa thấy âm thanh phù hợp\" — thêm lựa chọn khác:","cands":[["TM|soundeffects/MixSaleButtonUnactive.ogg","[TripleMatch3D] Nút tắt · 6k"],["TM|soundeffects/starsale/StarTieredButtonLock.ogg","[TripleMatch3D] Nút khoá · 8k"],["TM|soundeffects/ItemPacksLockedmode.ogg","[TripleMatch3D] Chế độ khoá · 11k"],["TM|soundeffects/PearlChallengeLockTilt.ogg","[TripleMatch3D] Khoá nghiêng · 9k"],["MF|sfx/lock_appear.ogg","[MatchFactory] Khoá hiện · 11k"],["MF|sfx/lock_appear_slide.ogg","[MatchFactory] Khoá trượt · 8k"],["MF|sfx/pack_journey_lock_click.ogg","[MatchFactory] Bấm khoá · 8k"],["CB|SFX_Box_Screw_Move.wav","[ColorBlast] Vặn hộp · 12k"],["CB|SFX_ClickObject_2.ogg","[ColorBlast] Click vật 2 · 6k"]]}]},{"title":"2. Trạm bếp","pts":[{"id":"st_cook_warn","name":"Sắp cháy (cảnh báo)","where":"FeelEvent.CookWarning (lặp 0.7s)","type":"loop","hint":"Đợt 2 bạn ghi \"chưa thấy âm thanh phù hợp\" — thêm lựa chọn khác:","cands":[["BM|BurnDamage1.ogg","[BillMustBePaid] Cháy xèo 1 · 14k"],["BM|BurnDamage2.ogg","[BillMustBePaid] Cháy xèo 2 · 38k"],["BM|BurnDamage3.ogg","[BillMustBePaid] Cháy xèo 3 · 11k"],["CB|SFX_Steam_Heat_Up.ogg","[ColorBlast] Hơi nóng tăng · 14k"],["MF|sfx/missioncenter/makine1_state3_steam_1-.ogg","[MatchFactory] Hơi nước · 10k"],["TM|soundeffects/JuiceBarGoldMissionExpire.ogg","[TripleMatch3D] Sắp hết hạn · 26k"],["MF|sfx/missioncenter/progress_bar_tik_2-.ogg","[MatchFactory] Tích thanh · 10k"],["MF|sfx/missioncenter/lamba_1+.ogg","[MatchFactory] Đèn báo · 14k"],["BM|DebuffDrop.ogg","[BillMustBePaid] Debuff · 9k"],["TM|soundeffects/MixSaleEmpty.ogg","[TripleMatch3D] Cạn · 14k"]]},{"id":"st_plate","name":"Đĩa xuất hiện / trả đĩa","where":"PlateStation","hint":"Đợt 2 bạn ghi \"chưa thấy âm thanh phù hợp\" — thêm lựa chọn khác:","cands":[["TM|soundeffects/CardFlip1.ogg","[TripleMatch3D] Lật 1 · 8k"],["TM|soundeffects/CardFlip2.ogg","[TripleMatch3D] Lật 2 · 9k"],["TM|soundeffects/Grab1.ogg","[TripleMatch3D] Nắm 1 · 4k"],["TM|soundeffects/Grab2.ogg","[TripleMatch3D] Nắm 2 · 3k"],["TM|soundeffects/Impact3.ogg","[TripleMatch3D] Chạm 3 · 4k"],["TM|soundeffects/Impact5.ogg","[TripleMatch3D] Chạm 5 · 4k"],["MF|sfx/merge/item_yerdegistirme.ogg","[MatchFactory] Đổi vị trí · 5k"],["MF|sfx/homepage_crate_land_01.ogg","[MatchFactory] Thùng đáp xuống · 11k"],["CB|SFX_Item_Jump_End.wav","[ColorBlast] Vật nhảy xong · 106k"],["CB|SFX_Item_Jump_End_1.wav","[ColorBlast] Vật nhảy xong 1 · 70k"],["BM|CoinDropWood.ogg","[BillMustBePaid] Rơi trên gỗ · 19k"],["BM|DroppedOntoPile.ogg","[BillMustBePaid] Rơi lên chồng · 29k"],["BM|CoinDrop1.ogg","[BillMustBePaid] Rơi 1 · 6k"]]}]},{"title":"3. Đơn hàng","pts":[{"id":"od_new","name":"Có đơn mới","where":"FeelEvent.OrderSpawned","hint":"Đợt 2 bạn ghi \"chưa thấy âm thanh phù hợp\" — thêm lựa chọn khác:","cands":[["TM|soundeffects/seasonpass/SeasonPassTicket.ogg","[TripleMatch3D] Vé — hợp \"phiếu order\" · 159k"],["TM|soundeffects/SaleNodeIn.ogg","[TripleMatch3D] Nút vào · 12k"],["TM|soundeffects/JuiceBarMissionCardIn.ogg","[TripleMatch3D] Thẻ nhiệm vụ vào · 6k"],["TM|soundeffects/TeamChestMissionIn.ogg","[TripleMatch3D] Nhiệm vụ đội vào · 17k"],["TM|soundeffects/stamprush/StampRushIn.ogg","[TripleMatch3D] Đóng dấu · 23k"],["TM|soundeffects/SpecialFrameIn.ogg","[TripleMatch3D] Khung đặc biệt · 17k"],["MF|sfx/tutorial_step_2.ogg","[MatchFactory] Bước 2 · 13k"],["MF|sfx/ui_inbox_hearth_pop.ogg","[MatchFactory] Pop hộp thư · 10k"],["MF|sfx/missioncenter/kapi_1+.ogg","[MatchFactory] Cửa · 33k"],["MF|sfx/daily_bonus_card_fly.ogg","[MatchFactory] Thẻ bay · 7k"],["TT|styletopicphoto/tile_sfx_baseplate_polaroid_post.wav","[TapTile] Đăng ảnh · 125k"]]},{"id":"od_ok","name":"Giao đúng món","where":"FeelEvent.OrderDelivered","hint":"Đợt 2 bạn ghi \"chưa thấy âm thanh phù hợp\" — thêm lựa chọn khác:","cands":[["TM|soundeffects/LevelCleared.ogg","[TripleMatch3D] Xong màn · 26k"],["TM|soundeffects/SequenceRecieveCoins.ogg","[TripleMatch3D] Nhận xu · 23k"],["TM|soundeffects/CoinBarFeedback.ogg","[TripleMatch3D] Thanh xu · 20k"],["TM|soundeffects/GoalItemFeedback1.ogg","[TripleMatch3D] Phản hồi 1 · 15k"],["TM|soundeffects/GoalItemFeedback2.ogg","[TripleMatch3D] Phản hồi 2 · 13k"],["TM|soundeffects/GoalItemFeedback3.ogg","[TripleMatch3D] Phản hồi 3 · 13k"],["MF|sfx/main_reward_coins.ogg","[MatchFactory] Thưởng xu · 59k"],["MF|sfx/treasurecave/coin_2+.ogg","[MatchFactory] Xu · 25k"],["MF|sfx/ui_goal_collect_01.ogg","[MatchFactory] Thu mục tiêu 1 · 11k"],["MF|sfx/ui_goal_collect_02.ogg","[MatchFactory] Thu mục tiêu 2 · 11k"],["MF|sfx/star_collect_01.ogg","[MatchFactory] Thu sao · 13k"],["CB|SFX_Pop_Reward.wav","[ColorBlast] Pop thưởng · 43k"],["CB|SFX_Claim.wav","[ColorBlast] Nhận · 54k"],["BM|CoinBurst-SpecialCoin_mixdown.ogg","[BillMustBePaid] Xu bung · 82k"],["BM|Coins3.ogg","[BillMustBePaid] Xu 3 · 9k"]]}]},{"title":"4. Nhịp màn chơi","pts":[{"id":"fl_score","name":"Điểm chạy ở tổng kết","where":"LevelSummary","type":"loop","hint":"Đợt 2 bạn ghi \"chưa thấy âm thanh phù hợp\" — thêm lựa chọn khác:","cands":[["TT|collectbar/tile_sfx_collectbar_shoujilan_jita_01.wav","[TapTile] Thanh thu — nốt guitar 1 · 86k"],["TT|collectbar/tile_sfx_collectbar_shoujilan_jita_02.wav","[TapTile] nốt 2 · 86k"],["TT|collectbar/tile_sfx_collectbar_shoujilan_jita_03.wav","[TapTile] nốt 3 · 86k"],["MS|Money Sort - Transfer(1_2).ogg","[MoneySort] Chuyển 1-2 · 6k"],["MS|Money Sort - Transfer (3_4).ogg","[MoneySort] Chuyển 3-4 · 7k"],["MS|Money Sort - Transfer (5_6).ogg","[MoneySort] Chuyển 5-6 · 8k"],["TM|soundeffects/StarRaiseX2.ogg","[TripleMatch3D] Sao tăng x2 · 23k"],["TM|soundeffects/StarRaiseX3.ogg","[TripleMatch3D] Sao tăng x3 · 23k"],["TM|soundeffects/SequenceCoinToBarVersion1.ogg","[TripleMatch3D] Xu vào thanh · 7k"],["TM|soundeffects/levelpass/LevelPassBarFill.ogg","[TripleMatch3D] Thanh đầy · 9k"],["MF|sfx/missioncenter/progress_bar_dolma_1+.ogg","[MatchFactory] Thanh đầy dần · 5k"],["CB|SFX_Fill_Progress.wav","[ColorBlast] Đổ tiến độ (5k) · 6k"],["BM|TypewriterTick2.ogg","[BillMustBePaid] Gõ chữ 2 · 6k"],["BM|TypewriterTick3.ogg","[BillMustBePaid] Gõ chữ 3 · 6k"]]},{"id":"fl_fail","name":"Không đạt sao","where":"LevelSummary — 0 sao","hint":"Đợt 2 bạn ghi \"chưa thấy âm thanh phù hợp\" — thêm lựa chọn khác: (thêm tiếng vui/hài hơn là buồn)","cands":[["P|audio/overcooked_legacy/effects/Raspberry.ogg","[project OC2] OC2 — thổi kèn chê (project) · 20k"],["P|audio/overcooked_legacy/effects/RaspberryDouble.ogg","[project OC2] OC2 — kèn chê đôi (project) · 35k"],["P|audio/overcooked2/music/Cutscene_Dynamic_Fail.ogg","[project OC2] OC2 — nhạc thất bại (project) · 1.2MB"],["CB|SFX_Chicken.ogg","[ColorBlast] Gà kêu — hài · 27k"],["CB|Dead_Fixed.ogg","[ColorBlast] Chết · 21k"],["CB|Out_of_slot.ogg","[ColorBlast] Hết chỗ · 26k"],["CB|SFX_Body_Fall.wav","[ColorBlast] Ngã · 72k"],["CB|sfxBrokenRobot.wav","[ColorBlast] Robot hỏng · 342k"],["TM|soundeffects/TeamsLeagueDowngrade.ogg","[TripleMatch3D] Tụt hạng · 22k"],["TM|soundeffects/JuiceBarGoldMissionExpire.ogg","[TripleMatch3D] Hết hạn · 26k"],["MF|sfx/merge/kutu_wrongmove.ogg","[MatchFactory] Đi sai · 6k"],["BM|DebuffDrop.ogg","[BillMustBePaid] Debuff · 9k"],["BM|LowBoom.ogg","[BillMustBePaid] Boom trầm · 35k"]]},{"id":"fl_pause","name":"Tạm dừng / tiếp tục","where":"SettingPanel open/close","hint":"Đợt 2 bạn ghi \"chưa thấy âm thanh phù hợp\" — thêm lựa chọn khác:","cands":[["TM|soundeffects/AlbumPageFlip1.ogg","[TripleMatch3D] Lật trang 1 · 9k"],["TM|soundeffects/AlbumPageFlip2.ogg","[TripleMatch3D] Lật trang 2 · 11k"],["TM|soundeffects/JuiceBarInTransition.ogg","[TripleMatch3D] Chuyển vào · 7k"],["TM|soundeffects/JuiceBarOutTransition.ogg","[TripleMatch3D] Chuyển ra · 15k"],["TM|soundeffects/seasonpass/SeasonProgressTrackerIn.ogg","[TripleMatch3D] Thanh tiến độ vào · 9k"],["TM|soundeffects/seasonpass/SeasonProgressTrackerOut.ogg","[TripleMatch3D] Thanh tiến độ ra · 9k"],["TM|soundeffects/SaleNodeOut.ogg","[TripleMatch3D] Nút ra · 9k"],["TM|soundeffects/CardsOut.ogg","[TripleMatch3D] Thẻ ra · 26k"],["BM|EyeTransition_Close_004866.wav","[BillMustBePaid] Chuyển mắt — đóng · 95k"],["BM|EyeTransition_Open_Reversed_004866.wav","[BillMustBePaid] Chuyển mắt — mở · 95k"],["BM|CreditsStartWhoosh.ogg","[BillMustBePaid] Whoosh dài · 169k"],["CB|SFX_Rotate_Swoosh.ogg","[ColorBlast] Swoosh xoay · 16k"],["CB|SFX_Movement_Swoosh_Slow.wav","[ColorBlast] Swoosh chậm · 41k"],["MF|sfx/progress_scroll.ogg","[MatchFactory] Cuộn · 79k"]]}]},{"title":"5. Nhạc nền","pts":[{"id":"mu_menu","name":"Nhạc menu","where":"MainMenu_Scene","type":"loop","hint":"Đang dùng tạm PinataMusic.ogg (TripleMatch3D). Bạn yêu cầu thêm option — đây là TOÀN BỘ nhạc có trong các kho:","cands":[["CB|MUSIC_In_Game_BG.ogg","[ColorBlast] Gợi ý nhịp nhanh · 2.3MB"],["TT|combo/tile_bgm_combo_combo_rhythm_01.ogg","[TapTile] Nhịp combo · 760k"],["TT|bgm/tile_bgm_main_game.ogg","[TapTile] Game chính · 255k"],["MF|music/gameplay_1.ogg","[MatchFactory] Gameplay · 1.3MB"],["MF|music/itemhunt/boost_LOOP_2+.ogg","[MatchFactory] Boost — dồn dập · 155k"],["MF|music/rescue_gameplay_1.ogg","[MatchFactory] Rescue · 177k"],["TM|music/GameplayLoop.ogg","[TripleMatch3D] Gameplay loop · 1.0MB"],["P|audio/overcooked2/music/Dynamic_Stage_01_Phase_03.ogg","[project OC2] OC2 — nhịp tăng · 5.4MB"],["P|audio/overcooked2/music/Dynamic_Stage_03_Phase_03.ogg","[project OC2] OC2 — nhịp tăng · 4.5MB"],["P|audio/overcooked2/music/CityLiving.ogg","[project OC2] OC2 · 4.0MB"],["P|audio/overcooked2/music/TheNeonCity.ogg","[project OC2] OC2 · 5.5MB"],["TM|music/AnimalWeekLoop.ogg","[TripleMatch3D] 166k"],["TM|music/CardsShuffleGenericLoop.ogg","[TripleMatch3D] 1.6MB"],["TM|music/ChristmasLoop.ogg","[TripleMatch3D] 3.0MB"],["TM|music/DecorationLoop.ogg","[TripleMatch3D] 229k"],["TM|music/Iceland_music.ogg","[TripleMatch3D] 1.6MB"],["TM|music/PinataMusic.ogg","[TripleMatch3D] 398k"],["TM|music/ViennaMusic.ogg","[TripleMatch3D] 1.7MB"],["TM|music/dallas_music.ogg","[TripleMatch3D] 1.5MB"],["TM|music/rome_music.ogg","[TripleMatch3D] 3.4MB"],["MF|music/itemhunt/boost_aktivasyon_2+.ogg","[MatchFactory] 158k"],["MF|music/itemhunt/boost_bitis_2+.ogg","[MatchFactory] 29k"],["MF|music/itemhunt/normal_2+.ogg","[MatchFactory] 132k"],["MF|music/mainscreen_1.ogg","[MatchFactory] 1.3MB"],["MF|music/star_race_idle.ogg","[MatchFactory] 244k"],["TT|bgm/tile_bgm_2.ogg","[TapTile] 982k"],["TT|bgm/tile_bgm_3.ogg","[TapTile] 794k"],["TT|combo/tile_bgm_combo_combo_mood_01.ogg","[TapTile] 834k"],["TT|firstvictory/tile_bgm_firstvictory_friststage_success.ogg","[TapTile] 39k"],["TT|styletopic/tile_bgm_styletopic_stage_bird_1.ogg","[TapTile] 369k"],["TT|styletopic/tile_bgm_styletopic_stage_sea_1.ogg","[TapTile] 459k"],["TT|styletopic/tile_bgm_styletopic_theme_beach.ogg","[TapTile] 538k"],["TT|styletopic/tile_bgm_styletopic_theme_music.ogg","[TapTile] 396k"],["CB|MUSIC_Main_BG.ogg","[ColorBlast] 542k"],["CB|MUSIC_Mode_Building.ogg","[ColorBlast] 2.0MB"],["BM|Esperanza_Outro.ogg","[BillMustBePaid] 4.7MB"],["BM|Hope.ogg","[BillMustBePaid] 3.6MB"],["BM|Late Night Lights.ogg","[BillMustBePaid] 3.6MB"],["SJ|bgm_game#1001.ogg","[ShipJam] 86k"],["SJ|bgm_home#1002.ogg","[ShipJam] 156k"],["OC|downloadablecontent/dlc02/dlc_assets/audio/dlc_02/music/DLC_02_Generic.ogg","[Overcooked2 DLC (ngoài project)] 6.1MB"],["OC|downloadablecontent/dlc02/dlc_assets/audio/dlc_02/music/DLC_02_Generic_Alt.ogg","[Overcooked2 DLC (ngoài project)] 5.9MB"],["OC|downloadablecontent/dlc02/dlc_assets/audio/dlc_02/music/DLC_02_HiddenTrack.ogg","[Overcooked2 DLC (ngoài project)] 4.6MB"],["OC|downloadablecontent/dlc02/dlc_assets/audio/dlc_02/music/DLC_02_RoundResults.ogg","[Overcooked2 DLC (ngoài project)] 2.4MB"],["OC|downloadablecontent/dlc02/dlc_assets/audio/dlc_02/music/DLC_02_ThroneRoom.ogg","[Overcooked2 DLC (ngoài project)] 5.3MB"],["OC|downloadablecontent/dlc02/dlc_assets/audio/dlc_02/music/DLC_02_WorldMap.ogg","[Overcooked2 DLC (ngoài project)] 5.2MB"],["OC|downloadablecontent/dlc02/dlc_assets/audio/dlc_02/music/Frontend_DLC_02_Music.ogg","[Overcooked2 DLC (ngoài project)] 3.2MB"],["P|audio/overcooked2/music/Credits.ogg","[project OC2] 1.7MB"],["P|audio/overcooked2/music/Cutscene_Dynamic_Fail.ogg","[project OC2] 1.2MB"],["P|audio/overcooked2/music/Cutscene_Dynamic_Intro.ogg","[project OC2] 1.8MB"],["P|audio/overcooked2/music/Cutscene_Dynamic_Success.ogg","[project OC2] 4.1MB"],["P|audio/overcooked2/music/Cutscene_Tutorial_Intro_Music.ogg","[project OC2] 7.1MB"],["P|audio/overcooked2/music/Cutscene_Tutorial_Outro_Music.ogg","[project OC2] 615k"],["P|audio/overcooked2/music/DownTheRiver.ogg","[project OC2] 4.3MB"],["P|audio/overcooked2/music/Dynamic_Level_04_Boss_Music_Pt1.ogg","[project OC2] 6.4MB"],["P|audio/overcooked2/music/Dynamic_Level_04_Boss_Music_Pt2.ogg","[project OC2] 3.7MB"],["P|audio/overcooked2/music/Dynamic_Stage_01_Phase_01.ogg","[project OC2] 1.8MB"],["P|audio/overcooked2/music/Dynamic_Stage_01_Phase_02.ogg","[project OC2] 1.7MB"],["P|audio/overcooked2/music/Dynamic_Stage_02_Phase_01.ogg","[project OC2] 3.5MB"],["P|audio/overcooked2/music/Dynamic_Stage_02_Phase_02.ogg","[project OC2] 4.3MB"],["P|audio/overcooked2/music/Dynamic_Stage_03_Phase_01.ogg","[project OC2] 2.3MB"],["P|audio/overcooked2/music/Dynamic_Stage_03_Phase_02.ogg","[project OC2] 3.1MB"],["P|audio/overcooked2/music/Dynamic_Stage_04_Intro.ogg","[project OC2] 2.7MB"],["P|audio/overcooked2/music/Frontend.ogg","[project OC2] 3.7MB"],["P|audio/overcooked2/music/Lobby.ogg","[project OC2] 796k"],["P|audio/overcooked2/music/MapScreen.ogg","[project OC2] 4.0MB"],["P|audio/overcooked2/music/OuterSpace.ogg","[project OC2] 5.0MB"],["P|audio/overcooked2/music/RoundResults.ogg","[project OC2] 1.3MB"],["P|audio/overcooked2/music/Spellbound.ogg","[project OC2] 5.0MB"],["P|audio/overcooked2/music/TheMine.ogg","[project OC2] 4.2MB"],["P|audio/overcooked2/music/TheOnionRoom.ogg","[project OC2] 4.1MB"],["P|audio/overcooked2/music/TheWalkingBread.ogg","[project OC2] 3.2MB"],["P|audio/overcooked2/music/Up&Away.ogg","[project OC2] 4.7MB"]]},{"id":"mu_game","name":"Nhạc trong màn chơi","where":"WorldSO.music theo thế giới","type":"loop","hint":"Cần nhịp nhanh, vui nhộn — các bài gợi ý nằm đầu danh sách; phía dưới là toàn bộ nhạc còn lại:","cands":[["CB|MUSIC_In_Game_BG.ogg","[ColorBlast] Gợi ý nhịp nhanh · 2.3MB"],["TT|combo/tile_bgm_combo_combo_rhythm_01.ogg","[TapTile] Nhịp combo · 760k"],["TT|bgm/tile_bgm_main_game.ogg","[TapTile] Game chính · 255k"],["MF|music/gameplay_1.ogg","[MatchFactory] Gameplay · 1.3MB"],["MF|music/itemhunt/boost_LOOP_2+.ogg","[MatchFactory] Boost — dồn dập · 155k"],["MF|music/rescue_gameplay_1.ogg","[MatchFactory] Rescue · 177k"],["TM|music/GameplayLoop.ogg","[TripleMatch3D] Gameplay loop · 1.0MB"],["P|audio/overcooked2/music/Dynamic_Stage_01_Phase_03.ogg","[project OC2] OC2 — nhịp tăng · 5.4MB"],["P|audio/overcooked2/music/Dynamic_Stage_03_Phase_03.ogg","[project OC2] OC2 — nhịp tăng · 4.5MB"],["P|audio/overcooked2/music/CityLiving.ogg","[project OC2] OC2 · 4.0MB"],["P|audio/overcooked2/music/TheNeonCity.ogg","[project OC2] OC2 · 5.5MB"],["TM|music/AnimalWeekLoop.ogg","[TripleMatch3D] 166k"],["TM|music/CardsShuffleGenericLoop.ogg","[TripleMatch3D] 1.6MB"],["TM|music/ChristmasLoop.ogg","[TripleMatch3D] 3.0MB"],["TM|music/DecorationLoop.ogg","[TripleMatch3D] 229k"],["TM|music/Iceland_music.ogg","[TripleMatch3D] 1.6MB"],["TM|music/PinataMusic.ogg","[TripleMatch3D] 398k"],["TM|music/ViennaMusic.ogg","[TripleMatch3D] 1.7MB"],["TM|music/dallas_music.ogg","[TripleMatch3D] 1.5MB"],["TM|music/rome_music.ogg","[TripleMatch3D] 3.4MB"],["MF|music/itemhunt/boost_aktivasyon_2+.ogg","[MatchFactory] 158k"],["MF|music/itemhunt/boost_bitis_2+.ogg","[MatchFactory] 29k"],["MF|music/itemhunt/normal_2+.ogg","[MatchFactory] 132k"],["MF|music/mainscreen_1.ogg","[MatchFactory] 1.3MB"],["MF|music/star_race_idle.ogg","[MatchFactory] 244k"],["TT|bgm/tile_bgm_2.ogg","[TapTile] 982k"],["TT|bgm/tile_bgm_3.ogg","[TapTile] 794k"],["TT|combo/tile_bgm_combo_combo_mood_01.ogg","[TapTile] 834k"],["TT|firstvictory/tile_bgm_firstvictory_friststage_success.ogg","[TapTile] 39k"],["TT|styletopic/tile_bgm_styletopic_stage_bird_1.ogg","[TapTile] 369k"],["TT|styletopic/tile_bgm_styletopic_stage_sea_1.ogg","[TapTile] 459k"],["TT|styletopic/tile_bgm_styletopic_theme_beach.ogg","[TapTile] 538k"],["TT|styletopic/tile_bgm_styletopic_theme_music.ogg","[TapTile] 396k"],["CB|MUSIC_Main_BG.ogg","[ColorBlast] 542k"],["CB|MUSIC_Mode_Building.ogg","[ColorBlast] 2.0MB"],["BM|Esperanza_Outro.ogg","[BillMustBePaid] 4.7MB"],["BM|Hope.ogg","[BillMustBePaid] 3.6MB"],["BM|Late Night Lights.ogg","[BillMustBePaid] 3.6MB"],["SJ|bgm_game#1001.ogg","[ShipJam] 86k"],["SJ|bgm_home#1002.ogg","[ShipJam] 156k"],["OC|downloadablecontent/dlc02/dlc_assets/audio/dlc_02/music/DLC_02_Generic.ogg","[Overcooked2 DLC (ngoài project)] 6.1MB"],["OC|downloadablecontent/dlc02/dlc_assets/audio/dlc_02/music/DLC_02_Generic_Alt.ogg","[Overcooked2 DLC (ngoài project)] 5.9MB"],["OC|downloadablecontent/dlc02/dlc_assets/audio/dlc_02/music/DLC_02_HiddenTrack.ogg","[Overcooked2 DLC (ngoài project)] 4.6MB"],["OC|downloadablecontent/dlc02/dlc_assets/audio/dlc_02/music/DLC_02_RoundResults.ogg","[Overcooked2 DLC (ngoài project)] 2.4MB"],["OC|downloadablecontent/dlc02/dlc_assets/audio/dlc_02/music/DLC_02_ThroneRoom.ogg","[Overcooked2 DLC (ngoài project)] 5.3MB"],["OC|downloadablecontent/dlc02/dlc_assets/audio/dlc_02/music/DLC_02_WorldMap.ogg","[Overcooked2 DLC (ngoài project)] 5.2MB"],["OC|downloadablecontent/dlc02/dlc_assets/audio/dlc_02/music/Frontend_DLC_02_Music.ogg","[Overcooked2 DLC (ngoài project)] 3.2MB"],["P|audio/overcooked2/music/Credits.ogg","[project OC2] 1.7MB"],["P|audio/overcooked2/music/Cutscene_Dynamic_Fail.ogg","[project OC2] 1.2MB"],["P|audio/overcooked2/music/Cutscene_Dynamic_Intro.ogg","[project OC2] 1.8MB"],["P|audio/overcooked2/music/Cutscene_Dynamic_Success.ogg","[project OC2] 4.1MB"],["P|audio/overcooked2/music/Cutscene_Tutorial_Intro_Music.ogg","[project OC2] 7.1MB"],["P|audio/overcooked2/music/Cutscene_Tutorial_Outro_Music.ogg","[project OC2] 615k"],["P|audio/overcooked2/music/DownTheRiver.ogg","[project OC2] 4.3MB"],["P|audio/overcooked2/music/Dynamic_Level_04_Boss_Music_Pt1.ogg","[project OC2] 6.4MB"],["P|audio/overcooked2/music/Dynamic_Level_04_Boss_Music_Pt2.ogg","[project OC2] 3.7MB"],["P|audio/overcooked2/music/Dynamic_Stage_01_Phase_01.ogg","[project OC2] 1.8MB"],["P|audio/overcooked2/music/Dynamic_Stage_01_Phase_02.ogg","[project OC2] 1.7MB"],["P|audio/overcooked2/music/Dynamic_Stage_02_Phase_01.ogg","[project OC2] 3.5MB"],["P|audio/overcooked2/music/Dynamic_Stage_02_Phase_02.ogg","[project OC2] 4.3MB"],["P|audio/overcooked2/music/Dynamic_Stage_03_Phase_01.ogg","[project OC2] 2.3MB"],["P|audio/overcooked2/music/Dynamic_Stage_03_Phase_02.ogg","[project OC2] 3.1MB"],["P|audio/overcooked2/music/Dynamic_Stage_04_Intro.ogg","[project OC2] 2.7MB"],["P|audio/overcooked2/music/Frontend.ogg","[project OC2] 3.7MB"],["P|audio/overcooked2/music/Lobby.ogg","[project OC2] 796k"],["P|audio/overcooked2/music/MapScreen.ogg","[project OC2] 4.0MB"],["P|audio/overcooked2/music/OuterSpace.ogg","[project OC2] 5.0MB"],["P|audio/overcooked2/music/RoundResults.ogg","[project OC2] 1.3MB"],["P|audio/overcooked2/music/Spellbound.ogg","[project OC2] 5.0MB"],["P|audio/overcooked2/music/TheMine.ogg","[project OC2] 4.2MB"],["P|audio/overcooked2/music/TheOnionRoom.ogg","[project OC2] 4.1MB"],["P|audio/overcooked2/music/TheWalkingBread.ogg","[project OC2] 3.2MB"],["P|audio/overcooked2/music/Up&Away.ogg","[project OC2] 4.7MB"]]},{"id":"mu_lobby","name":"Nhạc lobby (xem lại)","where":"Lobby","type":"loop","hint":"Đang dùng tạm DecorationLoop.ogg — chọn lại nếu muốn đổi","cands":[["CB|MUSIC_In_Game_BG.ogg","[ColorBlast] Gợi ý nhịp nhanh · 2.3MB"],["TT|combo/tile_bgm_combo_combo_rhythm_01.ogg","[TapTile] Nhịp combo · 760k"],["TT|bgm/tile_bgm_main_game.ogg","[TapTile] Game chính · 255k"],["MF|music/gameplay_1.ogg","[MatchFactory] Gameplay · 1.3MB"],["MF|music/itemhunt/boost_LOOP_2+.ogg","[MatchFactory] Boost — dồn dập · 155k"],["MF|music/rescue_gameplay_1.ogg","[MatchFactory] Rescue · 177k"],["TM|music/GameplayLoop.ogg","[TripleMatch3D] Gameplay loop · 1.0MB"],["P|audio/overcooked2/music/Dynamic_Stage_01_Phase_03.ogg","[project OC2] OC2 — nhịp tăng · 5.4MB"],["P|audio/overcooked2/music/Dynamic_Stage_03_Phase_03.ogg","[project OC2] OC2 — nhịp tăng · 4.5MB"],["P|audio/overcooked2/music/CityLiving.ogg","[project OC2] OC2 · 4.0MB"],["P|audio/overcooked2/music/TheNeonCity.ogg","[project OC2] OC2 · 5.5MB"],["TM|music/AnimalWeekLoop.ogg","[TripleMatch3D] 166k"],["TM|music/CardsShuffleGenericLoop.ogg","[TripleMatch3D] 1.6MB"],["TM|music/ChristmasLoop.ogg","[TripleMatch3D] 3.0MB"],["TM|music/DecorationLoop.ogg","[TripleMatch3D] 229k"],["TM|music/Iceland_music.ogg","[TripleMatch3D] 1.6MB"],["TM|music/PinataMusic.ogg","[TripleMatch3D] 398k"],["TM|music/ViennaMusic.ogg","[TripleMatch3D] 1.7MB"],["TM|music/dallas_music.ogg","[TripleMatch3D] 1.5MB"],["TM|music/rome_music.ogg","[TripleMatch3D] 3.4MB"],["MF|music/itemhunt/boost_aktivasyon_2+.ogg","[MatchFactory] 158k"],["MF|music/itemhunt/boost_bitis_2+.ogg","[MatchFactory] 29k"],["MF|music/itemhunt/normal_2+.ogg","[MatchFactory] 132k"],["MF|music/mainscreen_1.ogg","[MatchFactory] 1.3MB"],["MF|music/star_race_idle.ogg","[MatchFactory] 244k"],["TT|bgm/tile_bgm_2.ogg","[TapTile] 982k"],["TT|bgm/tile_bgm_3.ogg","[TapTile] 794k"],["TT|combo/tile_bgm_combo_combo_mood_01.ogg","[TapTile] 834k"],["TT|firstvictory/tile_bgm_firstvictory_friststage_success.ogg","[TapTile] 39k"],["TT|styletopic/tile_bgm_styletopic_stage_bird_1.ogg","[TapTile] 369k"],["TT|styletopic/tile_bgm_styletopic_stage_sea_1.ogg","[TapTile] 459k"],["TT|styletopic/tile_bgm_styletopic_theme_beach.ogg","[TapTile] 538k"],["TT|styletopic/tile_bgm_styletopic_theme_music.ogg","[TapTile] 396k"],["CB|MUSIC_Main_BG.ogg","[ColorBlast] 542k"],["CB|MUSIC_Mode_Building.ogg","[ColorBlast] 2.0MB"],["BM|Esperanza_Outro.ogg","[BillMustBePaid] 4.7MB"],["BM|Hope.ogg","[BillMustBePaid] 3.6MB"],["BM|Late Night Lights.ogg","[BillMustBePaid] 3.6MB"],["SJ|bgm_game#1001.ogg","[ShipJam] 86k"],["SJ|bgm_home#1002.ogg","[ShipJam] 156k"],["OC|downloadablecontent/dlc02/dlc_assets/audio/dlc_02/music/DLC_02_Generic.ogg","[Overcooked2 DLC (ngoài project)] 6.1MB"],["OC|downloadablecontent/dlc02/dlc_assets/audio/dlc_02/music/DLC_02_Generic_Alt.ogg","[Overcooked2 DLC (ngoài project)] 5.9MB"],["OC|downloadablecontent/dlc02/dlc_assets/audio/dlc_02/music/DLC_02_HiddenTrack.ogg","[Overcooked2 DLC (ngoài project)] 4.6MB"],["OC|downloadablecontent/dlc02/dlc_assets/audio/dlc_02/music/DLC_02_RoundResults.ogg","[Overcooked2 DLC (ngoài project)] 2.4MB"],["OC|downloadablecontent/dlc02/dlc_assets/audio/dlc_02/music/DLC_02_ThroneRoom.ogg","[Overcooked2 DLC (ngoài project)] 5.3MB"],["OC|downloadablecontent/dlc02/dlc_assets/audio/dlc_02/music/DLC_02_WorldMap.ogg","[Overcooked2 DLC (ngoài project)] 5.2MB"],["OC|downloadablecontent/dlc02/dlc_assets/audio/dlc_02/music/Frontend_DLC_02_Music.ogg","[Overcooked2 DLC (ngoài project)] 3.2MB"],["P|audio/overcooked2/music/Credits.ogg","[project OC2] 1.7MB"],["P|audio/overcooked2/music/Cutscene_Dynamic_Fail.ogg","[project OC2] 1.2MB"],["P|audio/overcooked2/music/Cutscene_Dynamic_Intro.ogg","[project OC2] 1.8MB"],["P|audio/overcooked2/music/Cutscene_Dynamic_Success.ogg","[project OC2] 4.1MB"],["P|audio/overcooked2/music/Cutscene_Tutorial_Intro_Music.ogg","[project OC2] 7.1MB"],["P|audio/overcooked2/music/Cutscene_Tutorial_Outro_Music.ogg","[project OC2] 615k"],["P|audio/overcooked2/music/DownTheRiver.ogg","[project OC2] 4.3MB"],["P|audio/overcooked2/music/Dynamic_Level_04_Boss_Music_Pt1.ogg","[project OC2] 6.4MB"],["P|audio/overcooked2/music/Dynamic_Level_04_Boss_Music_Pt2.ogg","[project OC2] 3.7MB"],["P|audio/overcooked2/music/Dynamic_Stage_01_Phase_01.ogg","[project OC2] 1.8MB"],["P|audio/overcooked2/music/Dynamic_Stage_01_Phase_02.ogg","[project OC2] 1.7MB"],["P|audio/overcooked2/music/Dynamic_Stage_02_Phase_01.ogg","[project OC2] 3.5MB"],["P|audio/overcooked2/music/Dynamic_Stage_02_Phase_02.ogg","[project OC2] 4.3MB"],["P|audio/overcooked2/music/Dynamic_Stage_03_Phase_01.ogg","[project OC2] 2.3MB"],["P|audio/overcooked2/music/Dynamic_Stage_03_Phase_02.ogg","[project OC2] 3.1MB"],["P|audio/overcooked2/music/Dynamic_Stage_04_Intro.ogg","[project OC2] 2.7MB"],["P|audio/overcooked2/music/Frontend.ogg","[project OC2] 3.7MB"],["P|audio/overcooked2/music/Lobby.ogg","[project OC2] 796k"],["P|audio/overcooked2/music/MapScreen.ogg","[project OC2] 4.0MB"],["P|audio/overcooked2/music/OuterSpace.ogg","[project OC2] 5.0MB"],["P|audio/overcooked2/music/RoundResults.ogg","[project OC2] 1.3MB"],["P|audio/overcooked2/music/Spellbound.ogg","[project OC2] 5.0MB"],["P|audio/overcooked2/music/TheMine.ogg","[project OC2] 4.2MB"],["P|audio/overcooked2/music/TheOnionRoom.ogg","[project OC2] 4.1MB"],["P|audio/overcooked2/music/TheWalkingBread.ogg","[project OC2] 3.2MB"],["P|audio/overcooked2/music/Up&Away.ogg","[project OC2] 4.7MB"]]}]}].map(g => ({ title: g.title, pts: g.pts.map(p => ({ ...p, cur: [], cands: p.cands })) }));
+const DECISIONS = [];
+/* ===== Trạng thái ===== */
+const KEY = 'pk-audio-picker-3';
+let S; try { S = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
+S = S || { mode:{}, pick:{}, note:{}, dec:{}, notes:'' };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
+const ALL = GROUPS.flatMap(g => g.pts);
+const expanded = {};
+
+/* ===== Nghe thử ===== */
+const player = new Audio(); let playingBtn = null;
+player.addEventListener('ended', () => { if (playingBtn) playingBtn.classList.remove('on'); playingBtn = null; });
+function preview(btn, url) {
+  if (playingBtn) playingBtn.classList.remove('on');
+  if (playingBtn === btn) { player.pause(); playingBtn = null; return; }
+  player.src = url; player.currentTime = 0;
+  player.play().then(() => { btn.classList.add('on'); playingBtn = btn; }).catch(() => { btn.textContent = '✕'; btn.title = 'Không phát được (mở file bằng trình duyệt trực tiếp từ Docs/)'; });
+}
+
+/* ===== Render ===== */
+const LIMIT = 8;
+function modeOf(p) { return S.mode[p.id] || (p.cur && p.cur.length ? 'cur' : 'none'); }
+function render() {
+  const root = $('#root'); root.innerHTML = '';
+  GROUPS.forEach(g => {
+    const h = document.createElement('h2'); h.className = 'grp'; h.textContent = g.title; root.appendChild(h);
+    g.pts.forEach(p => root.appendChild(renderPoint(p)));
+  });
+  const dec = $('#decisions'); dec.innerHTML = '';
+  DECISIONS.forEach(d => {
+    const q = document.createElement('div'); q.className = 'q';
+    q.innerHTML = `<b>${d.q}</b>` + d.opts.map(o => `<label><input type="radio" name="${d.id}" value="${esc(o)}" ${S.dec[d.id]===o?'checked':''}> ${esc(o)}</label>`).join('');
+    q.addEventListener('change', e => { S.dec[d.id] = e.target.value; save(); });
+    dec.appendChild(q);
+  });
+  $('#notes').value = S.notes || '';
+  progress();
+}
+function renderPoint(p) {
+  const mode = modeOf(p), cur = p.cur || [], hasCur = cur.length > 0;
+  const el = document.createElement('div'); el.className = 'pt' + (S.mode[p.id] ? ' done' : ''); el.dataset.id = p.id;
+  // gộp danh sách: hiện tại trước, rồi đề xuất (không trùng)
+  const seen = new Set(), rows = [];
+  cur.forEach(code => { if (!seen.has(code)) { seen.add(code); rows.push({ code, note:'', isCur:true }); } });
+  p.cands.forEach(([code, note]) => { if (!seen.has(code)) { seen.add(code); rows.push({ code, note, isCur:false }); } else if (note) { const r = rows.find(x => x.code === code); if (r && !r.note) r.note = note; } });
+  const picked = new Set(S.pick[p.id] || []);
+  const limit = expanded[p.id] ? rows.length : Math.max(LIMIT, 0);
+  const visible = rows.filter((r, i) => i < limit || picked.has(r.code));
+  el.innerHTML = `
+    <div class="pt-h">
+      <span class="nm">${esc(p.name)}</span>
+      ${p.type === 'loop' ? '<span class="badge loop">LOOP / lặp</span>' : ''}${p.opt ? '<span class="badge opt">nếu có tính năng</span>' : ''}
+      <span class="meta">${esc(p.where)}</span>${p.hint ? `<span class="meta" style="flex-basis:100%;color:#b5651d">↳ ${esc(p.hint)}</span>` : ''}
+      <span class="modes">
+        <label data-m="none" class="${mode==='none'?'on':''}"><input type="radio" name="m_${p.id}">Không âm thanh</label>
+        <label data-m="cur" class="${mode==='cur'?'on':''} ${hasCur?'':'dis'}" title="${hasCur?'':'Hiện chưa có âm thanh ở điểm này'}"><input type="radio" name="m_${p.id}">Giữ như đợt 1${hasCur?'':''}</label>
+        <label data-m="pick" class="${mode==='pick'?'on':''}"><input type="radio" name="m_${p.id}">Chọn đề xuất${picked.size?` (${picked.size})`:''}</label>
+      </span>
+    </div>
+    <div class="rows"></div>
+    ${rows.length > visible.length ? `<button class="more" data-more="${p.id}">Xem thêm ${rows.length - visible.length} file…</button>` : (expanded[p.id] && rows.length > LIMIT ? `<button class="more" data-less="${p.id}">Thu gọn</button>` : '')}
+    <input class="nt" placeholder="Ghi chú cho điểm này (vd: cắt ngắn, giảm volume, pitch cao hơn...)" value="${esc(S.note[p.id] || '')}">`;
+  const box = el.querySelector('.rows');
+  visible.forEach(r => {
+    const f = resolve(r.code);
+    const row = document.createElement('div'); row.className = 'row' + (picked.has(r.code) ? ' sel' : '');
+    row.innerHTML = `<input type="checkbox" ${picked.has(r.code)?'checked':''}>
+      <button class="play" title="Nghe thử">▶</button>
+      <span class="fn">${esc(f.name)} ${r.isCur?'<span class="badge cur">hiện tại</span>':''}${f.ext?' <span class="badge ext">ngoài OC2</span>':''}</span>
+      <span class="rn">${esc(r.note)}</span>`;
+    row.querySelector('.play').addEventListener('click', e => { e.stopPropagation(); preview(e.currentTarget, f.url); });
+    row.querySelector('input').addEventListener('change', e => {
+      const list = new Set(S.pick[p.id] || []);
+      e.target.checked ? list.add(r.code) : list.delete(r.code);
+      S.pick[p.id] = [...list];
+      if (list.size) S.mode[p.id] = 'pick';
+      save(); refresh(p);
+    });
+    box.appendChild(row);
+  });
+  el.querySelectorAll('.modes label').forEach(l => l.addEventListener('click', e => {
+    e.preventDefault(); if (l.classList.contains('dis')) return;
+    S.mode[p.id] = l.dataset.m; save(); refresh(p);
+  }));
+  const more = el.querySelector('[data-more]'); if (more) more.onclick = () => { expanded[p.id] = true; refresh(p); };
+  const less = el.querySelector('[data-less]'); if (less) less.onclick = () => { expanded[p.id] = false; refresh(p); };
+  el.querySelector('.nt').addEventListener('input', e => { S.note[p.id] = e.target.value; save(); });
+  return el;
+}
+function refresh(p) {
+  const old = document.querySelector(`.pt[data-id="${p.id}"]`);
+  old.replaceWith(renderPoint(p)); progress();
+}
+function progress() { $('#prog').textContent = `${ALL.filter(p => S.mode[p.id]).length} / ${ALL.length}`; }
+
+/* ===== Nút chung ===== */
+$('#expandAll').onclick = () => { ALL.forEach(p => expanded[p.id] = true); render(); };
+$('#notes').addEventListener('input', e => { S.notes = e.target.value; save(); });
+$('#export').onclick = () => {
+  const L = ['# Chọn âm thanh Panic Kitchen', '', 'Nhiều file ở một điểm = random 1 file mỗi lần phát. Đường dẫn OC2 tính từ `Assets/`; file "ngoài OC2" cần copy vào project.', ''];
+  GROUPS.forEach(g => {
+    L.push(`## ${g.title}`);
+    g.pts.forEach(p => {
+      const m = modeOf(p), decided = !!S.mode[p.id];
+      let line = `- **${p.name}** (${p.where})${p.type==='loop'?' [loop]':''}: `;
+      if (m === 'none') line += 'KHÔNG ÂM THANH';
+      else if (m === 'cur') line += 'giữ hiện tại' + (p.cur.length ? ` — ${p.cur.map(c => resolve(c).name).join(', ')}` : '');
+      else line += 'random trong:';
+      if (!decided) line += '  _(chưa quyết — mặc định ' + (m === 'cur' ? 'giữ hiện tại' : 'không âm thanh') + ')_';
+      L.push(line);
+      if (m === 'pick') (S.pick[p.id] || []).forEach(code => { const f = resolve(code); L.push(`  - \`${f.path}\`${f.ext ? ' _(ngoài OC2, cần copy)_' : ''}`); });
+      if (S.note[p.id]) L.push(`  - Ghi chú: ${S.note[p.id]}`);
+    });
+    L.push('');
+  });
+  L.push('## Quyết định chung');
+  DECISIONS.forEach(d => L.push(`- ${d.q}: ${S.dec[d.id] || '(chưa chọn)'}`));
+  if ((S.notes || '').trim()) L.push('', '## Ghi chú', S.notes.trim());
+  $('#out').value = L.join('\n'); $('#outSec').style.display = ''; $('#outSec').scrollIntoView({ behavior:'smooth' });
+};
+$('#copy').onclick = () => { $('#out').select(); document.execCommand('copy'); $('#copy').textContent = 'Đã copy ✓'; setTimeout(() => $('#copy').textContent = 'Copy', 1500); };
+render();
+</script>
+</body>
+</html>

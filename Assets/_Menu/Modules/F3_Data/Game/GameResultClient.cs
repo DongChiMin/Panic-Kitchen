@@ -10,20 +10,17 @@ namespace PanicKitchen.Menu.Data
     public class GameResultRequestDto
     {
         public string UserId;
+        public string ResultId;
         public string StageId;
         public int Score;
-        public int StarCollected;
-        public int PlayTime;
-        public int StageOrder;
-        public int Star1Req;
-        public int Star2Req;
-        public int Star3Req;
+        public int PlayerCount;
     }
 
     [Serializable]
     public class GameResultResponseDto
     {
         public string message;
+        public int starCollected;
         public int totalPlayed;
         public int totalStars;
         public int maxStage;
@@ -31,29 +28,21 @@ namespace PanicKitchen.Menu.Data
 
     public static class GameResultClient
     {
-        // POST /api/game/result — trả null nếu lỗi (đã log).
+        // POST /api/game/result — lỗi thì ném ra để PendingGameResults quyết định giữ hay bỏ.
         public static async Task<GameResultResponseDto> SubmitAsync(GameResultRequestDto request)
         {
             string json = JsonUtility.ToJson(request);
-            try
+            string raw = await ApiHttpClient.SendAsync(() =>
             {
-                string raw = await ApiHttpClient.SendAsync(() =>
+                var req = new UnityWebRequest(ApiConfig.Game.Result, "POST")
                 {
-                    var req = new UnityWebRequest(ApiConfig.Game.Result, "POST")
-                    {
-                        uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(json)),
-                        downloadHandler = new DownloadHandlerBuffer()
-                    };
-                    req.SetRequestHeader("Content-Type", "application/json");
-                    return req;
-                });
-                return JsonUtility.FromJson<GameResultResponseDto>(raw);
-            }
-            catch (Exception ex)
-            {
-                Debug.LogError($"[GameResultClient] Submit failed: {ex.Message}");
-                return null;
-            }
+                    uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(json)),
+                    downloadHandler = new DownloadHandlerBuffer()
+                };
+                req.SetRequestHeader("Content-Type", "application/json");
+                return req;
+            });
+            return JsonUtility.FromJson<GameResultResponseDto>(raw);
         }
     }
 }

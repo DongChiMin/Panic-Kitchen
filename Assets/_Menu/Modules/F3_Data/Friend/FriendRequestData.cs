@@ -32,7 +32,11 @@ namespace PanicKitchen.Menu.Data
         {
             if (string.IsNullOrEmpty(userId)) return;
             _sentTo.Remove(userId);
-            if (_newFriendIds.Add(userId)) OnNewFriendsChanged?.Invoke();
+            if (_newFriendIds.Add(userId))
+            {
+                PanicKitchen.Feel.UiSfxEvents.Play(PanicKitchen.Feel.UiSfx.FriendAccepted);
+                OnNewFriendsChanged?.Invoke();
+            }
             // Làm mới các danh sách đang mở (tab Add Friend bỏ "Pending", Friend List thêm bạn mới).
             NotifyChanged();
         }
@@ -198,6 +202,7 @@ namespace PanicKitchen.Menu.Data
             bool success = await FriendClient.AcceptFriendRequestAsync(requestId);
             if (success)
             {
+                PanicKitchen.Feel.UiSfxEvents.Play(PanicKitchen.Feel.UiSfx.FriendAccepted);
                 RememberKnownFriend(_requests.Find(item => item.RequestId == requestId)?.UserId);
                 UpdateRequestStatus(requestId, "Accepted");
             }

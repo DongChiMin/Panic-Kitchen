@@ -91,3 +91,11 @@ Assets/
 cd _Server && docker compose up -d     # API: http://localhost:5000, PostgreSQL ở port riêng (xem docker-compose.yml)
 # Chạy trực tiếp không docker: xem README trong _Server/
 ```
+
+## Audio (SFX / UI / ambience)
+
+- **Gameplay SFX**: `GameFeelEvents.Raise(FeelEvent…)` → `GameFeelDirector` phát theo `Resources/GameFeelConfig.asset` (dựng bằng `PanicKitchen/Game Feel/Build Config`, bảng cue trong `GameFeelConfigBuilder`). `FeelCue.spatial` = 3D theo trạm; âm cảnh `ambienceClips` lặp suốt màn. Event mới: `TrashItem` (ClientRpc từ `TrashCanNetworkAdapter`), `PlayerSpawn`, `Dash`, `LevelPassed`.
+- **UI SFX**: `UiSfxEvents.Play(UiSfx)` (assembly Feel) → `UiSfxPlayer` (_Menu/F4_Core/Audio, tự dựng lúc chạy, đọc `Resources/UiSfxLibrary.asset`). Toast Success/Error tự có âm; `UiButtonSound` tự gắn vào mọi Button (chọn Click/Back/ConfirmImportant theo tên + chữ nút; scene Gameplay chỉ nút Leave/Return/Start có tiếng).
+- **Mixer**: `Assets/_Shared/Audio/PanicKitchenMain.mixer` (Music / SFX / UI / Ambience). Dựng lại tất cả: menu `PanicKitchen/Audio/Build All`.
+- Clip ngoài OC2 nằm ở `Assets/_Shared/Audio/UI/`. Một số `.wav` Overcooked (item_pickup/putdown, UI_Button_Drop, UIPop_03) đã vá header RIFF (size = 0) để Unity import được.
+- Chưa có: nhạc nền (menu/lobby/màn chơi/tổng kết — chờ chọn thêm), `WorldSO.music` chưa được ai phát; nhạc gấp mới chỉ tăng pitch `AudioManager.musicSource` khi `LevelEnding`.

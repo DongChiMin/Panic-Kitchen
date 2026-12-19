@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Panic Kitchen — Chọn âm thanh (đợt 2)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --bg:#fbf6ee; --card:#fff; --ink:#3b2a1a; --mute:#8a7560; --line:#e8dccb; --accent:#d9622b; --cur:#2c7a9b; --ext:#9b59b6; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:14px/1.45 system-ui,"Segoe UI",sans-serif; }
+  header { position:sticky; top:0; z-index:9; background:var(--bg); border-bottom:1px solid var(--line); padding:10px 24px; display:flex; flex-wrap:wrap; gap:8px 18px; align-items:center; }
+  header h1 { font-size:17px; margin:0; }
+  .spacer { flex:1; }
+  button { font:inherit; border:1px solid var(--line); background:var(--card); color:var(--ink); padding:4px 10px; border-radius:8px; cursor:pointer; }
+  button:hover { border-color:var(--accent); }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+  main { max-width:1000px; margin:0 auto; padding:16px 24px 80px; }
+  .note { color:var(--mute); margin:0 0 12px; }
+  h2.grp { margin:26px 0 8px; font-size:17px; }
+  .pt { background:var(--card); border:1px solid var(--line); border-radius:12px; margin-bottom:12px; overflow:hidden; }
+  .pt.done { border-color:#b9d7a8; }
+  .pt-h { padding:10px 14px; background:#f6ecdc; display:flex; flex-wrap:wrap; gap:6px 12px; align-items:center; }
+  .pt-h .nm { font-weight:700; font-size:15px; }
+  .pt-h .meta { color:var(--mute); font-size:12px; }
+  .badge { font-size:11px; font-weight:700; padding:1px 7px; border-radius:999px; color:#fff; }
+  .badge.loop { background:#2c7a9b; } .badge.opt { background:#999; } .badge.cur { background:var(--cur); } .badge.ext { background:var(--ext); }
+  .modes { margin-left:auto; display:flex; border:1px solid var(--line); border-radius:8px; overflow:hidden; background:#fff; }
+  .modes label { padding:3px 10px; cursor:pointer; border-right:1px solid var(--line); font-size:13px; }
+  .modes label:last-child { border-right:0; }
+  .modes input { display:none; }
+  .modes label.on { background:var(--accent); color:#fff; }
+  .modes label.dis { opacity:.4; cursor:not-allowed; }
+  .sub { padding:6px 14px 0; font-size:12px; color:var(--mute); }
+  .rows { padding:6px 8px 8px; }
+  .row { display:grid; grid-template-columns:22px 30px minmax(180px,1.2fr) 2fr; gap:8px; padding:3px 6px; align-items:center; border-radius:6px; }
+  .row:hover { background:#fffaf1; }
+  .row.sel { background:#fdeede; }
+  .row input[type=checkbox] { width:16px; height:16px; accent-color:var(--accent); }
+  .play { width:28px; height:24px; padding:0; line-height:1; }
+  .play.on { background:var(--accent); color:#fff; }
+  .fn { font-family:Consolas,monospace; font-size:12.5px; word-break:break-all; }
+  .rn { color:var(--mute); font-size:12.5px; }
+  .more { margin:2px 8px 8px; font-size:12px; }
+  .nt { width:calc(100% - 16px); margin:0 8px 8px; border:1px dashed var(--line); border-radius:6px; padding:4px 8px; font:inherit; font-size:12.5px; }
+  .decisions { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:6px 0; }
+  .q { padding:8px 14px; border-top:1px solid var(--line); } .q:first-child { border-top:0; }
+  .q b { display:block; margin-bottom:3px; } .q label { margin-right:16px; cursor:pointer; }
+  textarea { width:100%; border:1px solid var(--line); border-radius:8px; padding:8px; font:inherit; }
+  #out { font-family:Consolas,monospace; font-size:12.5px; min-height:260px; }
+  .modes label[data-m=cur] { display:none; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🔊 Chọn âm thanh — đợt 2 (các mục còn trống)</h1>
+  <span>Đã quyết định: <b id="prog">0</b></span>
+  <span class="spacer"></span>
+  
+  <button id="expandAll">Mở rộng hết danh sách</button>
+  <button class="primary" id="export">Xuất danh sách</button>
+</header>
+<main>
+  <p class="note">Chỉ gồm các điểm phát <b>chưa chọn</b> hoặc <b>chưa có âm phù hợp</b> ở đợt 1. Kho tìm thêm: TripleMatch3D, MatchFactory, TapTile, ColorBlast, BillMustBePaid, MoneySort, ShipJam và nhạc DLC của Overcooked 2. Tick nhiều file ở một điểm = game <b>random 1 file</b> mỗi lần phát. Bấm ▶ để nghe thử — <b>mở bằng server</b>: <code>node Docs/audio-server.js</code> rồi vào <code>http://127.0.0.1:8765/audio-picker-2.html</code>. Mọi file đều nằm ngoài project (trừ nhãn <span class="badge cur">project OC2</span>) và sẽ được copy vào Assets khi bạn chốt.</p>
+  <div id="root"></div>
+
+  
+  <div id="decisions" style="display:none"></div>
+
+  <h2 class="grp">Ghi chú thêm</h2>
+  <textarea id="notes" rows="3" placeholder="Âm nào cần làm riêng, chỉnh volume, cắt ngắn..."></textarea>
+
+  <div id="outSec" style="display:none">
+    <h2 class="grp">Kết quả (Markdown) <button id="copy" style="margin-left:8px">Copy</button></h2>
+    <textarea id="out" readonly></textarea>
+  </div>
+</main>
+
+<script>
+const ROOTS = {"P":{"dir":"H:/Unity/PTIT/Panic-Kitchen/Assets/Overcooked2_SelectedAssets/00_Shared/Audio/","label":"project OC2"},"TM":{"dir":"C:/Users/Admin/Downloads/Output/TripleMatch3D/Assets/Resources/audio/","label":"TripleMatch3D"},"MF":{"dir":"C:/Users/Admin/Downloads/Output/MatchFactory/Assets/Assets/Resources/audio/","label":"MatchFactory"},"TT":{"dir":"C:/Users/Admin/Downloads/Output/TapTile/Assets/gameres/core/audio/","label":"TapTile"},"CB":{"dir":"C:/Users/Admin/Downloads/Output/ColorBlast/Asset_ColorBlast/Assets/AudioClip/","label":"ColorBlast"},"BM":{"dir":"C:/Users/Admin/Downloads/Output/BillMustBePaid/BillMustBePaid/Assets/AudioClip/","label":"BillMustBePaid"},"MS":{"dir":"C:/Users/Admin/Downloads/Output/MoneySort/ExportedProject/Assets_MoneySort/AudioClip/","label":"MoneySort"},"SJ":{"dir":"C:/Users/Admin/Downloads/Output/ShipJam_yoo_export/ExportedProject/Assets/Game/Audio/","label":"ShipJam"},"OC":{"dir":"C:/Users/Admin/Downloads/Output/Overcooked2/OvercookedAsset/Assets/","label":"Overcooked2 DLC (ngoài project)"}};
+const ID = { P:'p', TM:'tm', MF:'mf', TT:'tt', CB:'cb', BM:'bm', MS:'ms', SJ:'sj', OC:'oc' };
+const enc = rel => rel.split('/').map(encodeURIComponent).join('/');
+function resolve(code) {            // code = 'TM|soundeffects/PopupAppear.ogg'
+  const i = code.indexOf('|'), k = code.slice(0, i), rel = code.slice(i + 1), root = ROOTS[k];
+  const viaServer = location.protocol === 'http:';
+  const url = viaServer ? '/x/' + ID[k] + '/' + enc(rel) : 'file:///' + enc(root.dir + rel);
+  const ext = k !== 'P';
+  return { code, ext, url, path: ext ? root.dir + rel : 'Assets/Overcooked2_SelectedAssets/00_Shared/Audio/' + rel, name: rel.split('/').pop() };
+}
+const GROUPS = [{"title":"1. Menu & UI","pts":[{"id":"ui_panel_open","name":"Mở panel / popup","where":"Panel trượt vào, popup xuất hiện","hint":"Trước: \"chưa thấy âm thanh phù hợp\"","cands":[["TM|soundeffects/PopupAppear.ogg","[TripleMatch3D] Popup hiện — đúng nhất · 5k"],["TM|soundeffects/PreGamePopupInfo.ogg","[TripleMatch3D] Popup thông tin · 23k"],["TM|soundeffects/levelpass/LevelPassWindowIn.ogg","[TripleMatch3D] Cửa sổ trượt vào · 28k"],["CB|open_pop_up.ogg","[ColorBlast] Pop mở popup · 15k"],["CB|SFX_Swoosh_Safe.ogg","[ColorBlast] Swoosh ngắn · 7k"],["CB|SFX_Movement_Swoosh_Fast_2.wav","[ColorBlast] Swoosh nhanh · 18k"],["BM|AiryWhoosh.ogg","[BillMustBePaid] Whoosh nhẹ · 21k"],["BM|AiryWhoosh2.ogg","[BillMustBePaid] Whoosh nhẹ 2 · 21k"],["BM|SoftWhooshKick.ogg","[BillMustBePaid] Whoosh có kick · 11k"],["BM|PhoneOpen-Click Clack 3.ogg","[BillMustBePaid] Click mở · 20k"],["TT|dailytask/tile_sfx_ui_baseplate_task_popup.wav","[TapTile] Popup nhiệm vụ · 9k"]]},{"id":"ui_panel_close","name":"Đóng panel / popup","where":"Panel trượt ra","hint":"Trước: \"chưa thấy âm thanh phù hợp\"","cands":[["TM|soundeffects/PopupDisappear.ogg","[TripleMatch3D] Popup biến mất — đúng nhất · 5k"],["TM|soundeffects/AlbumClose.ogg","[TripleMatch3D] Đóng sổ · 7k"],["TM|soundeffects/ButtonClose.ogg","[TripleMatch3D] Nút đóng · 5k"],["TM|soundeffects/cardsshuffle/generic/CardOut.ogg","[TripleMatch3D] Thẻ ra · 7k"],["BM|PhoneClose-Click Clack 2.ogg","[BillMustBePaid] Click đóng · 28k"],["BM|DeepWhoosh.ogg","[BillMustBePaid] Whoosh trầm · 6k"],["MF|sfx/homepage_gate_close_01.ogg","[MatchFactory] Cổng đóng · 17k"],["CB|SFX_Swoosh_Safe.ogg","[ColorBlast] Swoosh ngắn · 7k"],["BM|ShellSwapWhoosh_2.ogg","[BillMustBePaid] Whoosh chuyển · 30k"]]},{"id":"ui_confirm_open","name":"Hộp thoại xác nhận hiện ra","where":"ConfirmData.Ask","hint":"Trước: \"chưa thấy âm thanh phù hợp\"","cands":[["TM|soundeffects/PreGamePopupInfo.ogg","[TripleMatch3D] Popup thông tin · 23k"],["TM|soundeffects/PopupAppear.ogg","[TripleMatch3D] Popup hiện · 5k"],["CB|open_pop_up.ogg","[ColorBlast] Pop mở · 15k"],["BM|ShellRoundStart-Dramatic Notification Reveal Interface Clank with Tinkles - Heavy Thump    _004697_.ogg","[BillMustBePaid] Hiện thông báo, nặng hơn · 150k"],["BM|Bright Ice Message Whoosh Transition - Cold Metal Notification - 02    _004675_.ogg","[BillMustBePaid] Tin nhắn lạnh, sáng · 171k"],["BM|UnlockRevealThud_004868.ogg","[BillMustBePaid] Thud nhẹ khi hiện · 28k"],["BM|Modern User Interface Notification - Plucked Musical UI Single Ding 02    _004857_.ogg","[BillMustBePaid] Ding nhẹ · 34k"]]},{"id":"ui_login","name":"Đăng nhập thành công","where":"Auth → vào menu","hint":"Trước: mặc định không âm thanh","cands":[["SJ|LoadingComplete#2503.ogg","[ShipJam] Tải xong — ngắn gọn · 6k"],["TM|soundeffects/RewardShortRecieve.ogg","[TripleMatch3D] Nhận thưởng ngắn · 23k"],["TM|soundeffects/DailyBonusCollect.ogg","[TripleMatch3D] Thưởng ngày · 22k"],["BM|Casual Game Reward.ogg","[BillMustBePaid] Thưởng casual · 90k"],["BM|UnlockRevealTune_004706.ogg","[BillMustBePaid] Giai điệu mở khoá · 94k"],["CB|SFX_UI_Complete_Success_Rich.ogg","[ColorBlast] Thành công · 37k"],["MF|sfx/congratulations_open.ogg","[MatchFactory] Chào mừng · 14k"],["MS|ExperienceLevelUpPageOpen.ogg","[MoneySort] Mở trang level up · 121k"]]}]},{"title":"2. Lobby & xã hội","pts":[{"id":"lb_leave","name":"Người chơi rời phòng","where":"Lobby presence","hint":"Trước: ghi chú chỉ có \"PlayerSpawn_01\" (không phải âm rời)","cands":[["MF|sfx/collection/collectioncomplete/badge_gidis.ogg","[MatchFactory] \"gidis\" = đi/rời — cặp với badge_gelis (vào) · 9k"],["MF|sfx/missioncenter/arac2_gidis_0.ogg","[MatchFactory] Xe rời đi · 32k"],["MF|sfx/missioncenter/arac1_gidis_0.ogg","[MatchFactory] Xe rời đi 1 · 32k"],["BM|ShellSwapWhoosh_2.ogg","[BillMustBePaid] Whoosh rời · 30k"],["BM|DeepWhoosh.ogg","[BillMustBePaid] Whoosh trầm · 6k"],["TM|soundeffects/cardsshuffle/generic/CardOut.ogg","[TripleMatch3D] Thẻ ra · 7k"],["CB|SFX_Swoosh_Safe.ogg","[ColorBlast] Swoosh · 7k"]]},{"id":"lb_ready_on","name":"Bật sẵn sàng","where":"Nút Ready","hint":"Trước: \"chưa thấy âm thanh phù hợp\"","cands":[["CB|SFX_UI_Button_Click_Switch.wav","[ColorBlast] Công tắc bật · 12k"],["TM|soundeffects/holidaychallenge/christmas/ButtonUnlock.ogg","[TripleMatch3D] Mở khoá · 56k"],["BM|Generic User Interface - Bright Mechanical UI Button Click - ON or UP - 01    _004713_.ogg","[BillMustBePaid] Click ON — cơ khí sáng · 85k"],["BM|Generic User Interface - Bright Mechanical UI Button Click - ON or UP - 02    _004714_.ogg","[BillMustBePaid] Click ON 2 · 87k"],["BM|Generic User Interface - Bright Mechanical UI Button Click - ON or UP - 03    _004715_.ogg","[BillMustBePaid] Click ON 3 · 86k"],["MF|sfx/lock_unlock.ogg","[MatchFactory] Mở khoá · 9k"],["TM|soundeffects/GoalItemComplete.ogg","[TripleMatch3D] Hoàn thành mục tiêu · 36k"],["MF|sfx/ui_goal_complete.ogg","[MatchFactory] Hoàn thành mục tiêu · 32k"]]},{"id":"lb_ready_off","name":"Bỏ sẵn sàng","where":"Nút Ready (tắt)","hint":"Trước: \"chưa thấy âm thanh phù hợp\"","cands":[["BM|Generic User Interface - Bright Mechanical UI Button Click - OFF or DOWN - 03    _004711_.ogg","[BillMustBePaid] Click OFF — cơ khí sáng · 89k"],["BM|Generic User Interface - Complex Magical UI Button Click - OFF or DOWN - 01    _004717_.ogg","[BillMustBePaid] Click OFF — kiểu ma thuật · 77k"],["TM|soundeffects/holidaychallenge/christmas/ButtonLock.ogg","[TripleMatch3D] Khoá · 30k"],["CB|SFX_Lock_Shake.wav","[ColorBlast] Khoá rung · 47k"],["CB|SFX_UI_Button_Click_Switch.wav","[ColorBlast] Công tắc · 12k"],["BM|PhoneClose-Click Clack 2.ogg","[BillMustBePaid] Click đóng · 28k"]]},{"id":"lb_friend_ok","name":"Kết bạn thành công","where":"Friend accepted","hint":"Trước: \"chưa thấy âm thanh phù hợp\"","cands":[["TM|soundeffects/BadgePartOfATeamIn.ogg","[TripleMatch3D] Huy hiệu \"vào đội\" · 29k"],["TM|soundeffects/BadgeSendHeartsIn.ogg","[TripleMatch3D] Tặng tim · 14k"],["TM|soundeffects/CardGift.ogg","[TripleMatch3D] Tặng quà · 208k"],["TM|soundeffects/ItemPackReaction.ogg","[TripleMatch3D] Phản ứng vui · 12k"],["BM|Modern User Interface Notification - Plucked Musical UI Single Ding 01    _004856_.ogg","[BillMustBePaid] Ding 1 · 34k"],["CB|SFX_Pop_Reward.wav","[ColorBlast] Pop thưởng · 43k"],["CB|SFX_Balloon_Pop_Bling.ogg","[ColorBlast] Bóng nổ + bling · 11k"],["MF|sfx/daily_bonus_sticker.ogg","[MatchFactory] Dán sticker · 8k"]]}]},{"title":"4. Trạm bếp","pts":[{"id":"st_chop_done","name":"Chặt xong","where":"ChopStop khi hoàn thành (chưa có cue)","hint":"Trước: không âm thanh","cands":[["CB|SFX_Match_Pop.wav","[ColorBlast] Pop khớp · 43k"],["CB|match.ogg","[ColorBlast] Khớp ngắn (8k) · 8k"],["CB|found_1.ogg","[ColorBlast] Tìm thấy · 13k"],["MF|sfx/gameplay_item_select_01.ogg","[MatchFactory] Chọn item 1 · 6k"],["MF|sfx/gameplay_item_select_02.ogg","[MatchFactory] Chọn item 2 · 6k"],["MF|sfx/gameplay_item_select_03.ogg","[MatchFactory] Chọn item 3 · 6k"],["TM|soundeffects/Attach1.ogg","[TripleMatch3D] Gắn 1 (3k) · 4k"],["TM|soundeffects/Attach2.ogg","[TripleMatch3D] Gắn 2 · 4k"],["TT|tiletheme/tile_sfx_block_match_simpletile.wav","[TapTile] Khớp ô · 6k"]]},{"id":"st_cook_done","name":"Nấu chín","where":"FeelEvent.CookDone","hint":"Trước: không âm thanh","cands":[["BM|Modern User Interface Notification - Plucked Musical UI Single Ding 01    _004856_.ogg","[BillMustBePaid] Ding gảy 1 · 34k"],["BM|Modern User Interface Notification - Plucked Musical UI Single Ding 02    _004857_.ogg","[BillMustBePaid] Ding gảy 2 · 34k"],["BM|Modern User Interface Notification - Plucked Musical UI Single Ding 03    _004858_.ogg","[BillMustBePaid] Ding gảy 3 · 32k"],["MF|sfx/treasurecave/counter_bell_1-.ogg","[MatchFactory] Chuông đếm · 10k"],["MF|sfx/treasurecave/loading_bell_0.ogg","[MatchFactory] Chuông · 11k"],["TM|soundeffects/GoalItemComplete.ogg","[TripleMatch3D] Hoàn thành mục tiêu · 36k"],["BM|CoinShing.ogg","[BillMustBePaid] Shing · 13k"],["CB|SFX_Balloon_Pop_Bling.ogg","[ColorBlast] Pop + bling · 11k"],["TT|rank/tile_sfx_baseplate_rank_tip_done.wav","[TapTile] Xong · 21k"]]},{"id":"st_cook_warn","name":"Sắp cháy (cảnh báo)","where":"FeelEvent.CookWarning (lặp 0.7s)","type":"loop","hint":"Trước: \"chưa thấy âm thanh phù hợp\"","cands":[["MF|sfx/ego_time_counter_01.ogg","[MatchFactory] Đếm giờ gấp · 49k"],["MF|sfx/treasurecave/counter_1-.ogg","[MatchFactory] Tích đếm · 5k"],["MF|sfx/gameplay_item_clock_trigger.ogg","[MatchFactory] Đồng hồ kích hoạt · 31k"],["BM|TickSound1.ogg","[BillMustBePaid] Tick 1 · 11k"],["BM|TickSound2.ogg","[BillMustBePaid] Tick 2 · 9k"],["BM|Tick_05.ogg","[BillMustBePaid] Tick 05 · 9k"],["BM|TypewriterTick1.ogg","[BillMustBePaid] Tick máy chữ · 6k"],["CB|count.ogg","[ColorBlast] Đếm · 22k"],["TM|soundeffects/Hint.ogg","[TripleMatch3D] Gợi ý — nhắc nhở · 31k"]]},{"id":"st_plate","name":"Đĩa xuất hiện / trả đĩa","where":"PlateStation","hint":"Trước: \"chưa thấy âm thanh phù hợp\"","cands":[["BM|Click Clack 6.ogg","[BillMustBePaid] Click clack — gốm/đĩa · 6k"],["BM|CoinOnCoins.ogg","[BillMustBePaid] Leng keng · 8k"],["CB|SFX_Put_Down_Item5.wav","[ColorBlast] Đặt đồ 5 · 90k"],["TM|soundeffects/cardsshuffle/generic/CardIn.ogg","[TripleMatch3D] Thẻ vào · 27k"],["MF|sfx/gameplay_item_container_hit.ogg","[MatchFactory] Chạm khay · 5k"],["TM|soundeffects/Impact1.ogg","[TripleMatch3D] Chạm nhẹ 1 · 5k"],["TM|soundeffects/Impact2.ogg","[TripleMatch3D] Chạm nhẹ 2 · 5k"]]}]},{"title":"5. Đơn hàng","pts":[{"id":"od_new","name":"Có đơn mới","where":"FeelEvent.OrderSpawned","hint":"Trước: \"chưa thấy âm thanh phù hợp\"","cands":[["TT|styletopicphoto/tile_sfx_baseplate_polaroid_print.wav","[TapTile] In phiếu — hợp \"ticket đơn\" · 67k"],["TM|soundeffects/GoalItemsIn1.ogg","[TripleMatch3D] Mục tiêu hiện 1 · 6k"],["TM|soundeffects/GoalItemsIn2.ogg","[TripleMatch3D] Mục tiêu hiện 2 · 9k"],["TM|soundeffects/GoalItemsIn3.ogg","[TripleMatch3D] Mục tiêu hiện 3 · 12k"],["TM|soundeffects/cardsshuffle/generic/CardIn.ogg","[TripleMatch3D] Thẻ vào · 27k"],["TM|soundeffects/FoodTruckBannerIn.ogg","[TripleMatch3D] Banner xe đồ ăn vào · 22k"],["MF|sfx/congrats_reward_appear.ogg","[MatchFactory] Xuất hiện · 14k"],["BM|Dealing Card Paper Whoosh with Magic Tinkles    _004693_.ogg","[BillMustBePaid] Chia bài, giấy · 140k"],["TT|dailytask/tile_sfx_ui_baseplate_task_popup.wav","[TapTile] Popup nhiệm vụ · 9k"]]},{"id":"od_ok","name":"Giao đúng món","where":"FeelEvent.OrderDelivered","hint":"Trước: \"chưa thấy âm thanh phù hợp\"","cands":[["TM|soundeffects/GoalItemComplete.ogg","[TripleMatch3D] Hoàn thành mục tiêu · 36k"],["TM|soundeffects/Collect1.ogg","[TripleMatch3D] Thu 1 · 20k"],["TM|soundeffects/Collect2.ogg","[TripleMatch3D] Thu 2 · 20k"],["TM|soundeffects/Collect3.ogg","[TripleMatch3D] Thu 3 · 21k"],["TM|soundeffects/CollectCoin.ogg","[TripleMatch3D] Thu xu · 23k"],["BM|CoinShing.ogg","[BillMustBePaid] Shing · 13k"],["BM|CoinSingle1.ogg","[BillMustBePaid] Xu 1 · 8k"],["BM|CoinSingle2.ogg","[BillMustBePaid] Xu 2 · 7k"],["BM|CoinSingle3.ogg","[BillMustBePaid] Xu 3 · 7k"],["BM|CoinsPurchase.ogg","[BillMustBePaid] Trả tiền · 14k"],["CB|SFX_Gold_Collect.wav","[ColorBlast] Nhặt vàng · 63k"],["CB|SFX_Balloon_Complete.ogg","[ColorBlast] Xong · 40k"],["MF|sfx/ui_goal_complete.ogg","[MatchFactory] Hoàn thành · 32k"],["TT|currency/tile_sfx_coin_collect_complete.wav","[TapTile] Thu xu xong · 63k"]]},{"id":"od_wrong","name":"Giao sai món","where":"FeelEvent.OrderWrong","hint":"Bạn đã chọn RecipeTimeout.ogg (đang dùng tạm). Thêm lựa chọn \"sai\" gọn hơn:","cands":[["P|audio/overcooked_legacy/effects/RecipeTimeout.ogg","[project OC2] Đang dùng tạm · 41k"],["CB|incorrect-wrong.ogg","[ColorBlast] Sai · 35k"],["TT|tile/tile_sfx_baseplate_tile_wrong.wav","[TapTile] Ô sai · 19k"],["BM|DenyUI-coins2.ogg","[BillMustBePaid] Từ chối (xu) · 25k"],["MS|Failed.ogg","[MoneySort] Thất bại · 16k"],["MS|Soft Fail.ogg","[MoneySort] Thất bại nhẹ · 20k"],["CB|SFX_Match_Defeat.ogg","[ColorBlast] Khớp thất bại · 13k"],["MF|sfx/booster_spring_fail.ogg","[MatchFactory] Lò xo hỏng · 6k"],["TM|soundeffects/holidaychallenge/christmas/ButtonLock.ogg","[TripleMatch3D] Khoá · 30k"]]}]},{"title":"6. Nhịp màn chơi","pts":[{"id":"fl_count","name":"Đếm ngược 3-2-1","where":"FeelEvent.CountdownTick","hint":"Trước: LevelReady_01 — \"chưa tìm thấy âm thanh phù hợp\"","cands":[["MF|sfx/treasurecave/loading_sayma_0.ogg","[MatchFactory] \"sayma\" = đếm · 12k"],["MF|sfx/treasurecave/counter_1-.ogg","[MatchFactory] Tích đếm · 5k"],["MF|sfx/treasurecave/counter_bell_1-.ogg","[MatchFactory] Chuông đếm · 10k"],["CB|count.ogg","[ColorBlast] Đếm · 22k"],["BM|Tick_01.ogg","[BillMustBePaid] Tick 01 · 9k"],["BM|Tick_02.ogg","[BillMustBePaid] Tick 02 · 12k"],["BM|TickSound1.ogg","[BillMustBePaid] Tick · 11k"],["TM|soundeffects/GoalItemsIn1.ogg","[TripleMatch3D] Bíp mục tiêu 1 · 6k"],["TM|soundeffects/GoalItemsIn2.ogg","[TripleMatch3D] Bíp mục tiêu 2 · 9k"],["TM|soundeffects/GoalItemsIn3.ogg","[TripleMatch3D] Bíp mục tiêu 3 · 12k"]]},{"id":"fl_go","name":"GO!","where":"FeelEvent.LevelGo","hint":"Trước: \"chưa tìm thấy âm thanh phù hợp\"","cands":[["BM|ShellRoundStart-Dramatic Notification Reveal Interface Clank with Tinkles - Heavy Thump    _004697_.ogg","[BillMustBePaid] Mở màn dramatic · 150k"],["CB|Vs.ogg","[ColorBlast] VS — vào trận · 72k"],["MF|sfx/superball/first_lvl_appear_2+.ogg","[MatchFactory] Level đầu xuất hiện · 14k"],["MF|sfx/treasurecave/giris_1+.ogg","[MatchFactory] \"giriş\" = vào · 39k"],["TT|level/tile_sfx_baseplate_level_birth_2.wav","[TapTile] Level bắt đầu · 51k"],["BM|LowBoom.ogg","[BillMustBePaid] Boom trầm · 35k"],["BM|DeepKickMuffled.ogg","[BillMustBePaid] Kick · 14k"],["CB|punch.ogg","[ColorBlast] Đấm · 20k"],["CB|SFX_Shoot.ogg","[ColorBlast] Bắn · 10k"]]},{"id":"fl_score","name":"Điểm chạy ở tổng kết","where":"LevelSummary","type":"loop","hint":"Trước: \"chưa tìm thấy âm thanh phù hợp\"","cands":[["TT|level/tile_sfx_baseplate_jiesuan_score_01.wav","[TapTile] \"jiesuan\" = tổng kết điểm · 47k"],["TT|estimate/tile_sfx_estimate_jiesuan_score_tier_01.wav","[TapTile] Bậc điểm 1 · 53k"],["TT|estimate/tile_sfx_estimate_jiesuan_score_tier_02.wav","[TapTile] Bậc điểm 2 · 53k"],["TT|estimate/tile_sfx_estimate_jiesuan_score_tier_03.wav","[TapTile] Bậc điểm 3 · 53k"],["TT|estimate/tile_sfx_estimate_jiesuan_score_tier_end.wav","[TapTile] Bậc điểm kết · 53k"],["CB|SFX_Claim_Tick.wav","[ColorBlast] Nhận từng nấc · 142k"],["CB|SFX_Collect_Progress.wav","[ColorBlast] Tăng tiến độ · 129k"],["MF|sfx/treasurecave/winner_count_TEK_3+.ogg","[MatchFactory] Đếm điểm thắng · 5k"],["BM|TickSounds.ogg","[BillMustBePaid] Chuỗi tick · 9k"],["BM|ShellWinPayoutRollupLoop_004816.ogg","[BillMustBePaid] Roll-up điểm (loop) · 52k"],["TM|soundeffects/StarRisingProgressbar.ogg","[TripleMatch3D] Thanh sao lên · 25k"]]},{"id":"fl_fail","name":"Không đạt sao","where":"LevelSummary — 0 sao","hint":"Trước: \"chưa tìm thấy âm thanh phù hợp\"","cands":[["TM|soundeffects/Defeat.ogg","[TripleMatch3D] Thua · 53k"],["TM|soundeffects/DefeatTimeUp.ogg","[TripleMatch3D] Thua hết giờ — hợp nhất · 32k"],["TM|soundeffects/LevelFailedHeart.ogg","[TripleMatch3D] Mất tim · 15k"],["CB|Lose.ogg","[ColorBlast] Thua · 32k"],["CB|SFX_Lose_Level.wav","[ColorBlast] Thua level · 360k"],["MF|sfx/ui_levelfailed.ogg","[MatchFactory] Level thất bại · 18k"],["MF|sfx/treasurecave/lose_1+.ogg","[MatchFactory] Thua · 21k"],["MS|Failed.ogg","[MoneySort] Thất bại · 16k"],["MS|Soft Fail.ogg","[MoneySort] Thất bại nhẹ · 20k"],["BM|ShellLose_1_Bass.ogg","[BillMustBePaid] Thua trầm · 61k"],["BM|coinFlip-Lose.ogg","[BillMustBePaid] Thua tung xu · 126k"]]},{"id":"fl_pause","name":"Tạm dừng / tiếp tục","where":"SettingPanel open/close","hint":"Trước: \"chưa tìm thấy âm thanh phù hợp\"","cands":[["BM|PhoneOpen-Click Clack 3.ogg","[BillMustBePaid] Click mở · 20k"],["BM|PhoneClose-Click Clack 2.ogg","[BillMustBePaid] Click đóng · 28k"],["TM|soundeffects/PopupAppear.ogg","[TripleMatch3D] Popup hiện · 5k"],["TM|soundeffects/PopupDisappear.ogg","[TripleMatch3D] Popup ẩn · 5k"],["CB|SFX_UI_Button_Click_Switch.wav","[ColorBlast] Công tắc · 12k"],["BM|SoftWhooshKick.ogg","[BillMustBePaid] Whoosh kick · 11k"],["CB|SFX_Fade_In.wav","[ColorBlast] Fade in · 180k"]]},{"id":"fl_next","name":"Retry / Next Level","where":"LevelSummaryButtonController","hint":"Trước: \"chưa tìm thấy âm thanh phù hợp\"","cands":[["SJ|ClickButton#2501.ogg","[ShipJam] Click ngắn (4k) · 4k"],["CB|SFX_UI_Button_Click.wav","[ColorBlast] Click · 19k"],["CB|SFX_UI_Button_Click_Pop.wav","[ColorBlast] Click pop · 11k"],["TM|soundeffects/ButtonClick.ogg","[TripleMatch3D] Click · 4k"],["MS|Click (20).ogg","[MoneySort] Click · 30k"],["MS|Money Sort - Deal buton sesi.ogg","[MoneySort] Nút \"Deal\" · 16k"],["BM|ShellSwapWhoosh_1.ogg","[BillMustBePaid] Whoosh chuyển · 26k"],["CB|SFX_Swoosh_Safe.ogg","[ColorBlast] Swoosh · 7k"]]}]},{"title":"7. Nhạc nền","pts":[{"id":"mu_menu","name":"Nhạc menu","where":"MainMenu_Scene","type":"loop","hint":"Bạn yêu cầu thêm option (đợt 1 đã có Frontend / MapScreen / Credits của OC2)","cands":[["CB|MUSIC_Main_BG.ogg","[ColorBlast] Nhạc menu chính · 542k"],["MF|music/mainscreen_1.ogg","[MatchFactory] Màn hình chính · 1.3MB"],["SJ|bgm_home#1002.ogg","[ShipJam] Home · 156k"],["OC|downloadablecontent/dlc02/dlc_assets/audio/dlc_02/music/Frontend_DLC_02_Music.ogg","[Overcooked2 DLC (ngoài project)] Frontend DLC02 (OC2) · 3.2MB"],["OC|downloadablecontent/dlc02/dlc_assets/audio/dlc_02/music/DLC_02_WorldMap.ogg","[Overcooked2 DLC (ngoài project)] World map DLC02 (OC2) · 5.2MB"],["BM|Hope.ogg","[BillMustBePaid] Hope · 3.6MB"],["BM|Late Night Lights.ogg","[BillMustBePaid] Late Night Lights · 3.6MB"],["TM|music/ViennaMusic.ogg","[TripleMatch3D] Vienna · 1.7MB"],["TM|music/PinataMusic.ogg","[TripleMatch3D] Piñata · 398k"],["TT|styletopic/tile_bgm_styletopic_theme_music.ogg","[TapTile] Theme music · 396k"]]},{"id":"mu_lobby","name":"Nhạc lobby","where":"Lobby","type":"loop","hint":"Bạn yêu cầu thêm option (đợt 1 đã có Lobby.ogg / Frontend.ogg của OC2)","cands":[["MF|music/star_race_idle.ogg","[MatchFactory] Chờ nhẹ · 244k"],["TT|styletopic/tile_bgm_styletopic_theme_beach.ogg","[TapTile] Biển, thư giãn · 538k"],["TT|styletopic/tile_bgm_styletopic_stage_sea_1.ogg","[TapTile] Biển 1 · 459k"],["TM|music/DecorationLoop.ogg","[TripleMatch3D] Decoration (loop) · 229k"],["TM|music/AnimalWeekLoop.ogg","[TripleMatch3D] Animal week · 166k"],["TM|soundeffects/DailyPopupLoop.ogg","[TripleMatch3D] Popup ngày · 76k"],["OC|downloadablecontent/dlc02/dlc_assets/audio/dlc_02/music/DLC_02_Generic_Alt.ogg","[Overcooked2 DLC (ngoài project)] DLC02 Generic Alt (OC2) · 5.9MB"],["SJ|bgm_home#1002.ogg","[ShipJam] Home · 156k"],["TM|music/dallas_music.ogg","[TripleMatch3D] Dallas · 1.5MB"],["TM|music/rome_music.ogg","[TripleMatch3D] Rome · 3.4MB"]]},{"id":"mu_game","name":"Nhạc trong màn chơi","where":"WorldSO.music theo thế giới","type":"loop","hint":"Bạn yêu cầu thêm option (đợt 1 đã có CityLiving / TheNeonCity / DownTheRiver / Spellbound… của OC2)","cands":[["CB|MUSIC_In_Game_BG.ogg","[ColorBlast] In-game BG · 2.3MB"],["MF|music/gameplay_1.ogg","[MatchFactory] Gameplay 1 · 1.3MB"],["MF|music/rescue_gameplay_1.ogg","[MatchFactory] Rescue gameplay · 177k"],["TM|music/GameplayLoop.ogg","[TripleMatch3D] Gameplay loop · 1.0MB"],["TT|bgm/tile_bgm_main_game.ogg","[TapTile] Main game · 255k"],["TT|bgm/tile_bgm_2.ogg","[TapTile] BGM 2 · 982k"],["TT|bgm/tile_bgm_3.ogg","[TapTile] BGM 3 · 794k"],["TT|combo/tile_bgm_combo_combo_rhythm_01.ogg","[TapTile] Nhịp combo · 760k"],["TT|combo/tile_bgm_combo_combo_mood_01.ogg","[TapTile] Mood combo · 834k"],["SJ|bgm_game#1001.ogg","[ShipJam] Game · 86k"],["OC|downloadablecontent/dlc02/dlc_assets/audio/dlc_02/music/DLC_02_Generic.ogg","[Overcooked2 DLC (ngoài project)] DLC02 Generic (OC2) · 6.1MB"],["OC|downloadablecontent/dlc02/dlc_assets/audio/dlc_02/music/DLC_02_ThroneRoom.ogg","[Overcooked2 DLC (ngoài project)] DLC02 Throne room (OC2) · 5.3MB"],["TM|music/Iceland_music.ogg","[TripleMatch3D] Iceland · 1.6MB"],["CB|MUSIC_Mode_Building.ogg","[ColorBlast] Mode building · 2.0MB"]]},{"id":"mu_summary","name":"Nhạc màn tổng kết","where":"LevelSummary","type":"loop","hint":"Bạn yêu cầu thêm option (đợt 1 đã có RoundResults / Cutscene_Dynamic_Success của OC2)","cands":[["OC|downloadablecontent/dlc02/dlc_assets/audio/dlc_02/music/DLC_02_RoundResults.ogg","[Overcooked2 DLC (ngoài project)] Round results DLC02 (OC2) · 2.4MB"],["TT|firstvictory/tile_bgm_firstvictory_friststage_success.ogg","[TapTile] Chiến thắng đầu · 39k"],["CB|Champion.ogg","[ColorBlast] Champion · 107k"],["CB|Win1.ogg","[ColorBlast] Win 1 · 68k"],["CB|crown.ogg","[ColorBlast] Vương miện · 108k"],["TM|soundeffects/LevelWinSequence.ogg","[TripleMatch3D] Chuỗi thắng · 49k"],["TM|soundeffects/LevelComplete3Stars.ogg","[TripleMatch3D] Hoàn thành 3 sao · 26k"],["MS|GameResultLevelSuccess.ogg","[MoneySort] Kết quả thành công · 66k"],["BM|Esperanza_Outro.ogg","[BillMustBePaid] Outro (dài) · 4.7MB"],["MF|sfx/mf_frame_win_0.ogg","[MatchFactory] Khung thắng · 25k"]]}]}].map(g => ({ title: g.title, pts: g.pts.map(p => ({ ...p, cur: [], cands: p.cands })) }));
+const DECISIONS = [];
+/* ===== Trạng thái ===== */
+const KEY = 'pk-audio-picker-2';
+let S; try { S = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
+S = S || { mode:{}, pick:{}, note:{}, dec:{}, notes:'' };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
+const ALL = GROUPS.flatMap(g => g.pts);
+const expanded = {};
+
+/* ===== Nghe thử ===== */
+const player = new Audio(); let playingBtn = null;
+player.addEventListener('ended', () => { if (playingBtn) playingBtn.classList.remove('on'); playingBtn = null; });
+function preview(btn, url) {
+  if (playingBtn) playingBtn.classList.remove('on');
+  if (playingBtn === btn) { player.pause(); playingBtn = null; return; }
+  player.src = url; player.currentTime = 0;
+  player.play().then(() => { btn.classList.add('on'); playingBtn = btn; }).catch(() => { btn.textContent = '✕'; btn.title = 'Không phát được (mở file bằng trình duyệt trực tiếp từ Docs/)'; });
+}
+
+/* ===== Render ===== */
+const LIMIT = 8;
+function modeOf(p) { return S.mode[p.id] || (p.cur && p.cur.length ? 'cur' : 'none'); }
+function render() {
+  const root = $('#root'); root.innerHTML = '';
+  GROUPS.forEach(g => {
+    const h = document.createElement('h2'); h.className = 'grp'; h.textContent = g.title; root.appendChild(h);
+    g.pts.forEach(p => root.appendChild(renderPoint(p)));
+  });
+  const dec = $('#decisions'); dec.innerHTML = '';
+  DECISIONS.forEach(d => {
+    const q = document.createElement('div'); q.className = 'q';
+    q.innerHTML = `<b>${d.q}</b>` + d.opts.map(o => `<label><input type="radio" name="${d.id}" value="${esc(o)}" ${S.dec[d.id]===o?'checked':''}> ${esc(o)}</label>`).join('');
+    q.addEventListener('change', e => { S.dec[d.id] = e.target.value; save(); });
+    dec.appendChild(q);
+  });
+  $('#notes').value = S.notes || '';
+  progress();
+}
+function renderPoint(p) {
+  const mode = modeOf(p), cur = p.cur || [], hasCur = cur.length > 0;
+  const el = document.createElement('div'); el.className = 'pt' + (S.mode[p.id] ? ' done' : ''); el.dataset.id = p.id;
+  // gộp danh sách: hiện tại trước, rồi đề xuất (không trùng)
+  const seen = new Set(), rows = [];
+  cur.forEach(code => { if (!seen.has(code)) { seen.add(code); rows.push({ code, note:'', isCur:true }); } });
+  p.cands.forEach(([code, note]) => { if (!seen.has(code)) { seen.add(code); rows.push({ code, note, isCur:false }); } else if (note) { const r = rows.find(x => x.code === code); if (r && !r.note) r.note = note; } });
+  const picked = new Set(S.pick[p.id] || []);
+  const limit = expanded[p.id] ? rows.length : Math.max(LIMIT, 0);
+  const visible = rows.filter((r, i) => i < limit || picked.has(r.code));
+  el.innerHTML = `
+    <div class="pt-h">
+      <span class="nm">${esc(p.name)}</span>
+      ${p.type === 'loop' ? '<span class="badge loop">LOOP / lặp</span>' : ''}${p.opt ? '<span class="badge opt">nếu có tính năng</span>' : ''}
+      <span class="meta">${esc(p.where)}</span>${p.hint ? `<span class="meta" style="flex-basis:100%;color:#b5651d">↳ ${esc(p.hint)}</span>` : ''}
+      <span class="modes">
+        <label data-m="none" class="${mode==='none'?'on':''}"><input type="radio" name="m_${p.id}">Không âm thanh</label>
+        <label data-m="cur" class="${mode==='cur'?'on':''} ${hasCur?'':'dis'}" title="${hasCur?'':'Hiện chưa có âm thanh ở điểm này'}"><input type="radio" name="m_${p.id}">Giữ như đợt 1${hasCur?'':''}</label>
+        <label data-m="pick" class="${mode==='pick'?'on':''}"><input type="radio" name="m_${p.id}">Chọn đề xuất${picked.size?` (${picked.size})`:''}</label>
+      </span>
+    </div>
+    <div class="rows"></div>
+    ${rows.length > visible.length ? `<button class="more" data-more="${p.id}">Xem thêm ${rows.length - visible.length} file…</button>` : (expanded[p.id] && rows.length > LIMIT ? `<button class="more" data-less="${p.id}">Thu gọn</button>` : '')}
+    <input class="nt" placeholder="Ghi chú cho điểm này (vd: cắt ngắn, giảm volume, pitch cao hơn...)" value="${esc(S.note[p.id] || '')}">`;
+  const box = el.querySelector('.rows');
+  visible.forEach(r => {
+    const f = resolve(r.code);
+    const row = document.createElement('div'); row.className = 'row' + (picked.has(r.code) ? ' sel' : '');
+    row.innerHTML = `<input type="checkbox" ${picked.has(r.code)?'checked':''}>
+      <button class="play" title="Nghe thử">▶</button>
+      <span class="fn">${esc(f.name)} ${r.isCur?'<span class="badge cur">hiện tại</span>':''}${f.ext?' <span class="badge ext">ngoài OC2</span>':''}</span>
+      <span class="rn">${esc(r.note)}</span>`;
+    row.querySelector('.play').addEventListener('click', e => { e.stopPropagation(); preview(e.currentTarget, f.url); });
+    row.querySelector('input').addEventListener('change', e => {
+      const list = new Set(S.pick[p.id] || []);
+      e.target.checked ? list.add(r.code) : list.delete(r.code);
+      S.pick[p.id] = [...list];
+      if (list.size) S.mode[p.id] = 'pick';
+      save(); refresh(p);
+    });
+    box.appendChild(row);
+  });
+  el.querySelectorAll('.modes label').forEach(l => l.addEventListener('click', e => {
+    e.preventDefault(); if (l.classList.contains('dis')) return;
+    S.mode[p.id] = l.dataset.m; save(); refresh(p);
+  }));
+  const more = el.querySelector('[data-more]'); if (more) more.onclick = () => { expanded[p.id] = true; refresh(p); };
+  const less = el.querySelector('[data-less]'); if (less) less.onclick = () => { expanded[p.id] = false; refresh(p); };
+  el.querySelector('.nt').addEventListener('input', e => { S.note[p.id] = e.target.value; save(); });
+  return el;
+}
+function refresh(p) {
+  const old = document.querySelector(`.pt[data-id="${p.id}"]`);
+  old.replaceWith(renderPoint(p)); progress();
+}
+function progress() { $('#prog').textContent = `${ALL.filter(p => S.mode[p.id]).length} / ${ALL.length}`; }
+
+/* ===== Nút chung ===== */
+$('#expandAll').onclick = () => { ALL.forEach(p => expanded[p.id] = true); render(); };
+$('#notes').addEventListener('input', e => { S.notes = e.target.value; save(); });
+$('#export').onclick = () => {
+  const L = ['# Chọn âm thanh Panic Kitchen', '', 'Nhiều file ở một điểm = random 1 file mỗi lần phát. Đường dẫn OC2 tính từ `Assets/`; file "ngoài OC2" cần copy vào project.', ''];
+  GROUPS.forEach(g => {
+    L.push(`## ${g.title}`);
+    g.pts.forEach(p => {
+      const m = modeOf(p), decided = !!S.mode[p.id];
+      let line = `- **${p.name}** (${p.where})${p.type==='loop'?' [loop]':''}: `;
+      if (m === 'none') line += 'KHÔNG ÂM THANH';
+      else if (m === 'cur') line += 'giữ hiện tại' + (p.cur.length ? ` — ${p.cur.map(c => resolve(c).name).join(', ')}` : '');
+      else line += 'random trong:';
+      if (!decided) line += '  _(chưa quyết — mặc định ' + (m === 'cur' ? 'giữ hiện tại' : 'không âm thanh') + ')_';
+      L.push(line);
+      if (m === 'pick') (S.pick[p.id] || []).forEach(code => { const f = resolve(code); L.push(`  - \`${f.path}\`${f.ext ? ' _(ngoài OC2, cần copy)_' : ''}`); });
+      if (S.note[p.id]) L.push(`  - Ghi chú: ${S.note[p.id]}`);
+    });
+    L.push('');
+  });
+  L.push('## Quyết định chung');
+  DECISIONS.forEach(d => L.push(`- ${d.q}: ${S.dec[d.id] || '(chưa chọn)'}`));
+  if ((S.notes || '').trim()) L.push('', '## Ghi chú', S.notes.trim());
+  $('#out').value = L.join('\n'); $('#outSec').style.display = ''; $('#outSec').scrollIntoView({ behavior:'smooth' });
+};
+$('#copy').onclick = () => { $('#out').select(); document.execCommand('copy'); $('#copy').textContent = 'Đã copy ✓'; setTimeout(() => $('#copy').textContent = 'Copy', 1500); };
+render();
+</script>
+</body>
+</html>

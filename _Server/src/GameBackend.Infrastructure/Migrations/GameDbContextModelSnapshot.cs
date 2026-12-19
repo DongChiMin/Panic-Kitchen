@@ -352,6 +352,9 @@ namespace GameBackend.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("ClientResultId")
+                        .HasColumnType("uuid");
+
                     b.Property<int>("PlayTime")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("integer")
@@ -382,6 +385,9 @@ namespace GameBackend.Infrastructure.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("StageId");
+
+                    b.HasIndex("UserId", "ClientResultId")
+                        .IsUnique();
 
                     b.HasIndex("UserId", "StageId");
 

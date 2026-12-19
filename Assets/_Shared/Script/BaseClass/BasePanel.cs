@@ -10,6 +10,13 @@ namespace DongChiMin.Shared
 
     public abstract class BasePanel : MonoBehaviour
     {
+        /// <summary>Mọi panel Show/Hide (để lớp âm thanh UI lắng nghe, không phụ thuộc ngược vào audio).</summary>
+        public static event System.Action<BasePanel> AnyShown;
+        public static event System.Action<BasePanel> AnyHidden;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStaticState() { AnyShown = null; AnyHidden = null; }
+
         [Header("Base Panel Events")]
         [SerializeField] private UIPanelEvent _onPanelRegister;
         [SerializeField] private UIPanelEvent _onPanelShow;
@@ -40,6 +47,7 @@ namespace DongChiMin.Shared
         public virtual void Show()
         {
             _onPanelShow?.Raise(this);
+            AnyShown?.Invoke(this);
 
             if (_backgroundCanvas != null)
             {
@@ -70,6 +78,7 @@ namespace DongChiMin.Shared
         public virtual void Hide(System.Action onComplete = null)
         {
             _onPanelHide?.Raise(this);
+            AnyHidden?.Invoke(this);
 
             if (_contentEffect == null)
             {

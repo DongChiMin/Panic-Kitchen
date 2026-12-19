@@ -167,6 +167,7 @@ namespace PanicKitchen.Gameplay.UI
         {
             KillAll();
             _summaryRoot.SetActive(true);
+            MusicEvents.Request(MusicCue.Summary);
 
             _sequence = DOTween.Sequence().SetUpdate(true);
 
@@ -201,6 +202,8 @@ namespace PanicKitchen.Gameplay.UI
                     Vector3.one * (_totalBurstScale - 1f), _totalBurstDuration, 6, 0.5f));
                 _sequence.AppendInterval(_starDelay);
             }
+
+            if (starCount >= 1) _sequence.AppendCallback(() => GameFeelEvents.Raise(FeelEvent.LevelPassed, Vector3.zero));
 
             // 3. Sao: mọi sao đều hiện từ đầu nhưng mờ (thể hiện level này tối đa N sao);
             //    khi tới lượt, sao đạt burst từ scale 0 lên full + sáng lại.

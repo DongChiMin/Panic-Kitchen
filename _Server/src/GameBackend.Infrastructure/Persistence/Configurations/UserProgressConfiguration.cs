@@ -27,5 +27,8 @@ public class UserProgressConfiguration : IEntityTypeConfiguration<UserProgress>
 
         // Index giúp truy vấn best-record theo (UserId, StageId) nhanh hơn
         builder.HasIndex(e => new { e.UserId, e.StageId });
+
+        // NULL (bản ghi cũ) không bị tính trùng trong unique index của PostgreSQL.
+        builder.HasIndex(e => new { e.UserId, e.ClientResultId }).IsUnique();
     }
 }

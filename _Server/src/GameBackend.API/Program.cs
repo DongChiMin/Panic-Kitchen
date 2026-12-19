@@ -14,6 +14,8 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Configuration.AddEnvironmentVariables();
 
+// Nạp ngay lúc khởi động: thiếu hoặc hỏng bảng level thì API dừng luôn thay vì từ chối từng kết quả.
+builder.Services.AddSingleton(GameBackend.API.LevelCatalog.Load(Path.Combine(AppContext.BaseDirectory, "level-catalog.json")));
 builder.Services.AddSingleton<RecoveryEmailSender>();
 builder.Services.AddSingleton<AccountRecoveryStore>();
 builder.Services.AddHostedService(provider => provider.GetRequiredService<AccountRecoveryStore>());

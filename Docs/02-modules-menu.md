@@ -48,7 +48,7 @@
 | `MenuRealtimeData` | Owner PresenceHubClient, reconnect 10s, chuyển tiếp event presence/friend-request/lobby-invite/notification |
 | `ServerNotificationData` | Hàng đợi thông báo + trạng thái lỗi kết nối + auto retry |
 | `CharacterDatabaseSO` (+`PlayerData` SO), `LevelDatabaseSO` (+`LevelChapter`) | DB nhân vật / màn chơi (LevelSO thuộc _Project/F3_ItemData) |
-| `GameResultClient`, `LevelProgressData` | Gửi kết quả và đọc tiến độ từ API. `GameResultReporter` ở `F2_Runtime/Shared/` nhận kết quả do gameplay phát và cập nhật dữ liệu tiến độ sau khi gửi thành công. |
+| `GameResultClient`, `PendingGameResults`, `LevelProgressData` | Gửi kết quả và đọc tiến độ từ API. `GameResultReporter` ở `F2_Runtime/Shared/` xếp kết quả (ResultId, điểm, số người) vào `PendingGameResults` (PlayerPrefs theo UserId); hàng đợi chỉ xóa khi server đã nhận, gửi lại lúc kết thúc ván hoặc tải hồ sơ của mình. |
 
 ## 4. F2_Runtime — Controller (namespace `PanicKitchen.Menu.Runtime`)
 

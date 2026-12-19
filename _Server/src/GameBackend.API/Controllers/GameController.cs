@@ -14,10 +14,12 @@ namespace GameBackend.API.Controllers;
 public class GameController : ControllerBase
 {
     private readonly GameDbContext _context;
+    private readonly LevelCatalog _levels;
 
-    public GameController(GameDbContext context)
+    public GameController(GameDbContext context, LevelCatalog levels)
     {
         _context = context;
+        _levels = levels;
     }
 
     private Guid? GetUserId()
@@ -30,27 +32,21 @@ public class GameController : ControllerBase
     {
         public Guid UserId { get; set; }
 
+        /// <summary>ID duy nhất của lượt chơi do client sinh: gửi lại (mất mạng, mất phản hồi) không bị ghi trùng.</summary>
+        public Guid? ResultId { get; set; }
+
         public string StageId { get; set; } = string.Empty;
 
         public int Score { get; set; }
 
-        public int StarCollected { get; set; }
-
-        public int PlayTime { get; set; }
-
-        // Thứ tự mở khoá của màn (LevelSO.unlockOrder). Client gửi lên vì bảng Stages không có thứ tự toàn cục.
-        public int StageOrder { get; set; }
-
-        // Chỉ dùng khi Stage chưa tồn tại trong DB (tự tạo từ dữ liệu LevelSO).
-        public int Star1Req { get; set; }
-        public int Star2Req { get; set; }
-        public int Star3Req { get; set; }
+        /// <summary>Số người chơi của ván — chọn mốc sao trong LevelCatalog.</summary>
+        public int PlayerCount { get; set; }
     }
 
     /// <summary>
     /// POST api/game/result
-    /// Lưu kết quả 1 lượt chơi vào UserProgress (lịch sử).
-    /// Đồng thời tăng TotalPlayed của User lên 1.
+    /// Lưu kết quả 1 lượt chơi vào UserProgress (lịch sử) và tăng TotalPlayed của User lên 1.
+    /// Số sao, thứ tự mở khoá, thời lượng lấy từ LevelCatalog của server — client chỉ gửi điểm và số người.
     /// Chỉ gọi khi màn chơi kết thúc hoàn toàn (không gọi khi pause / thoát giữa chừng).
     /// </summary>
     [HttpPost(ApiRoutes.Game.Result)]
@@ -63,34 +59,37 @@ public class GameController : ControllerBase
         if (tokenUserId.Value != request.UserId)
             return Forbid();
 
-        // Validate
-        if (request.StarCollected < 0 || request.StarCollected > 3)
-            return BadRequest(new { message = "StarCollected must be between 0 and 3." });
-
         if (string.IsNullOrWhiteSpace(request.StageId))
             return BadRequest(new { message = "StageId is required." });
+
+        if (request.Score < 0)
+            return BadRequest(new { message = "Score must not be negative." });
 
         var user = await _context.Users.FindAsync(request.UserId);
         if (user == null) return NotFound(new { message = "User not found." });
 
-        if (request.Score < 0 || request.PlayTime < 0 || request.StageOrder < 0)
-            return BadRequest(new { message = "Score, PlayTime and StageOrder must not be negative." });
+        var recorded = await FindRecordedAsync(request);
+        if (recorded != null) return ResultResponse(user, recorded);
 
-        // Stage không được seed sẵn trong repo → tự tạo từ dữ liệu client để lưu kết quả không bị 404.
-        var stageExists = await _context.Stages.AnyAsync(s => s.Id == request.StageId);
-        if (!stageExists)
+        // 422 (không phải 400): client giữ lại kết quả và gửi lại sau khi server được cập nhật bảng level.
+        var level = _levels.Find(request.StageId);
+        if (level == null)
+            return UnprocessableEntity(new { message = $"Unknown stage '{request.StageId}'." });
+
+        var stars = level.CountStars(request.Score, request.PlayerCount);
+
+        var stage = await _context.Stages.FindAsync(level.Id);
+        if (stage == null)
         {
-            _context.Stages.Add(new Stage
-            {
-                Id          = request.StageId,
-                Level       = 1,
-                StageNumber = request.StageOrder,
-                Time        = request.PlayTime,
-                Star1Req    = request.Star1Req,
-                Star2Req    = request.Star2Req,
-                Star3Req    = request.Star3Req,
-            });
+            stage = new Stage { Id = level.Id, Level = 1 };
+            _context.Stages.Add(stage);
         }
+        var soloStars = level.ThresholdsFor(1);
+        stage.StageNumber = level.Order;
+        stage.Time        = level.Duration;
+        stage.Star1Req    = soloStars.OneStar;
+        stage.Star2Req    = soloStars.TwoStar;
+        stage.Star3Req    = soloStars.ThreeStar;
 
         // TotalStars = tổng sao tốt nhất của từng stage (gồm cả lượt này).
         var bestPerStage = await _context.UserProgresses
@@ -98,42 +97,65 @@ public class GameController : ControllerBase
             .GroupBy(p => p.StageId)
             .Select(g => new { StageId = g.Key, Best = g.Max(p => p.StarCollected) })
             .ToListAsync();
-        var previousBest = bestPerStage.FirstOrDefault(b => b.StageId == request.StageId)?.Best ?? 0;
-        user.TotalStars = bestPerStage.Where(b => b.StageId != request.StageId).Sum(b => b.Best)
-                          + Math.Max(previousBest, request.StarCollected);
+        var previousBest = bestPerStage.FirstOrDefault(b => b.StageId == level.Id)?.Best ?? 0;
+        user.TotalStars = bestPerStage.Where(b => b.StageId != level.Id).Sum(b => b.Best)
+                          + Math.Max(previousBest, stars);
 
-        // Qua màn (>= 1 sao) thì mở màn kế tiếp — nhưng chỉ khi màn vừa chơi đã nằm trong phạm vi đã mở khóa của người này
-        // (StageOrder <= MaxStage). Người được mời chơi màn cao hơn tiến trình của mình vẫn được cộng sao / số ván
-        // nhưng không bị nhảy cóc qua các màn chưa chơi.
-        if (request.StarCollected >= 1 && request.StageOrder > 0 && request.StageOrder <= user.MaxStage)
-            user.MaxStage = Math.Max(user.MaxStage, request.StageOrder + 1);
+        // Màn đang mở khóa cao nhất đã qua (>= 1 sao) thì mở màn kế, và mở tiếp qua mọi màn đã có sao từ trước
+        // (vd được mời chơi màn cao hơn tiến trình). Sao ở màn chưa tới lượt không làm nhảy cóc qua màn chưa qua.
+        var passedOrders = bestPerStage.Where(b => b.Best >= 1).Select(b => _levels.OrderOf(b.StageId)).ToHashSet();
+        if (stars >= 1) passedOrders.Add(level.Order); // lượt này chưa lưu vào DB
+        passedOrders.Remove(0); // tutorial / level không còn trong bảng
+        while (passedOrders.Contains(user.MaxStage))
+            user.MaxStage++;
 
         // Lưu bản ghi lịch sử (mỗi lượt chơi = 1 dòng)
         var progress = new UserProgress
         {
-            UserId        = request.UserId,
-            StageId       = request.StageId,
-            Score         = request.Score,
-            StarCollected = request.StarCollected,
-            PlayTime      = request.PlayTime,
-            PlayedAt      = DateTime.UtcNow,
+            UserId         = request.UserId,
+            ClientResultId = request.ResultId,
+            StageId        = level.Id,
+            Score          = request.Score,
+            StarCollected  = stars,
+            PlayTime       = level.Duration,
+            PlayedAt       = DateTime.UtcNow,
         };
         _context.UserProgresses.Add(progress);
 
         // Tăng TotalPlayed
         user.TotalPlayed++;
 
-        await _context.SaveChangesAsync();
-
-        return Ok(new
+        try
         {
-            message      = "Game result saved.",
-            progressId   = progress.Id,
-            totalPlayed  = user.TotalPlayed,
-            totalStars   = user.TotalStars,
-            maxStage     = user.MaxStage,
-        });
+            await _context.SaveChangesAsync();
+        }
+        catch (DbUpdateException) when (request.ResultId != null)
+        {
+            // Hai lần gửi cùng ResultId chạy song song: unique index chặn lần sau → trả kết quả của lần đã lưu.
+            _context.ChangeTracker.Clear();
+            var saved = await FindRecordedAsync(request);
+            if (saved == null) throw;
+            return ResultResponse((await _context.Users.FindAsync(request.UserId))!, saved);
+        }
+
+        return ResultResponse(user, progress);
     }
+
+    private async Task<UserProgress?> FindRecordedAsync(GameResultRequest request) =>
+        request.ResultId == null
+            ? null
+            : await _context.UserProgresses.AsNoTracking()
+                .FirstOrDefaultAsync(p => p.UserId == request.UserId && p.ClientResultId == request.ResultId);
+
+    private OkObjectResult ResultResponse(User user, UserProgress progress) => Ok(new
+    {
+        message       = "Game result saved.",
+        progressId    = progress.Id,
+        starCollected = progress.StarCollected,
+        totalPlayed   = user.TotalPlayed,
+        totalStars    = user.TotalStars,
+        maxStage      = user.MaxStage,
+    });
 
     [HttpGet(ApiRoutes.Game.Progress)]
     public async Task<IActionResult> GetMyProgress()

@@ -42,6 +42,7 @@ namespace PanicKitchen.Menu.Runtime
         {
             _isTransitioningToGameplay = false;
             _isStartingGame = false;
+            PanicKitchen.Feel.MusicEvents.Request(PanicKitchen.Feel.MusicCue.Lobby);
             if (view == null) view = GetComponent<LobbyView>();
 
             if (view != null)
@@ -187,6 +188,9 @@ namespace PanicKitchen.Menu.Runtime
 
         private void OnDisable()
         {
+            // Rời lobby về menu → nhạc menu; vào trận thì MusicDirector tự đổi theo scene Gameplay
+            if (!_isStartingGame && !_isTransitioningToGameplay)
+                PanicKitchen.Feel.MusicEvents.Request(PanicKitchen.Feel.MusicCue.Menu);
             LevelProgressData.OnChanged -= RefreshSelectedLevelStars;
             UserSession.OnUsernameChanged -= HandleLocalIdentityChanged;
             UserSession.OnAvatarUrlChanged -= HandleLocalIdentityChanged;
@@ -328,10 +332,19 @@ namespace PanicKitchen.Menu.Runtime
         }
 
         private int _starsPlayerCount = -1;
+        private int _soundPlayerCount = -1;
 
         private void OnPlayerListChanged(List<PlayerLobbyState> players)
         {
             UpdateUIWithPlayers(players);
+
+            // Âm "có người vào phòng": chỉ khi số người tăng so với lần trước (lần sync đầu khi mình mới vào thì bỏ qua)
+            int playerCount = players != null ? players.Count : 0;
+            if (_soundPlayerCount >= 0 && playerCount > _soundPlayerCount)
+                PanicKitchen.Feel.UiSfxEvents.Play(PanicKitchen.Feel.UiSfx.PlayerJoined);
+            else if (_soundPlayerCount >= 0 && playerCount < _soundPlayerCount)
+                PanicKitchen.Feel.UiSfxEvents.Play(PanicKitchen.Feel.UiSfx.PlayerLeft);
+            _soundPlayerCount = playerCount;
 
             // Mốc sao trên thẻ level đang chọn nhân theo số người: có người vào/rời (hoặc danh sách vừa sync lúc mới vào phòng)
             // thì vẽ lại thẻ, nếu không thẻ giữ mốc cũ cho tới lần chọn level kế tiếp.
@@ -496,6 +509,7 @@ namespace PanicKitchen.Menu.Runtime
             var lobbyNetwork = LobbyNetworkManager.Instance;
             if (string.IsNullOrEmpty(code) || lobbyNetwork == null) return;
             _isStartingGame = true;
+            PanicKitchen.Feel.UiSfxEvents.Play(PanicKitchen.Feel.UiSfx.StartMatch);
             LobbyManager.NotifyGameplayStartRequested();
             bool backendStarted = false;
             UpdateUIWithPlayers(players);

@@ -1,3 +1,4 @@
+using System;
 using PanicKitchen.Item;
 using PanicKitchen.Menu.Data;
 using PanicKitchen.Network.Gameplay;
@@ -6,7 +7,7 @@ using UnityEngine;
 namespace PanicKitchen.Menu.Core
 {
     /// <summary>
-    /// Cuối level: mỗi máy gửi kết quả của chính tài khoản đang đăng nhập lên backend (POST api/game/result).
+    /// Cuối level: mỗi máy xếp kết quả của chính tài khoản đang đăng nhập vào PendingGameResults rồi gửi lên backend.
     /// Profile / Level list / Leaderboard luôn đọc lại từ API khi mở nên tự thấy số liệu mới.
     /// Static + RuntimeInitializeOnLoad để không cần đặt object nào vào scene Gameplay.
     /// </summary>
@@ -26,24 +27,16 @@ namespace PanicKitchen.Menu.Core
             if (!UserSession.IsLoggedIn || string.IsNullOrEmpty(UserSession.UserId)) return;
             LastPlayedLevelData.Set(level.ID); // cả khi đổi level trong ván (Next/Select Level) — lobby tự chọn theo level này
 
-            int[] starReq = level.GetStarThresholds(SessionPlayerCount.Current); // mốc đã nhân theo số người của ván
-            var response = await GameResultClient.SubmitAsync(new GameResultRequestDto
+            // Server tự tính sao và mở khoá từ điểm + số người (bảng level của server).
+            PendingGameResults.Enqueue(new GameResultRequestDto
             {
                 UserId = UserSession.UserId,
+                ResultId = Guid.NewGuid().ToString(),
                 StageId = level.ID,
                 Score = result.Total,
-                StarCollected = Mathf.Clamp(result.StarCount, 0, 3),
-                PlayTime = Mathf.RoundToInt(level.levelDuration),
-                StageOrder = level.isTutorial ? 0 : Mathf.Max(1, level.unlockOrder),
-                Star1Req = starReq[0],
-                Star2Req = starReq[1],
-                Star3Req = starReq[2],
+                PlayerCount = SessionPlayerCount.Current,
             });
-
-            if (response != null)
-                LevelProgressData.Record(level.ID, Mathf.Clamp(result.StarCount, 0, 3));
-            if (response != null)
-                Debug.Log($"[GameResultReporter] Saved {level.ID}: {result.StarCount}★ {result.Total} pts → stars {response.totalStars}, maxStage {response.maxStage}");
+            await PendingGameResults.FlushAsync();
         }
     }
 }
