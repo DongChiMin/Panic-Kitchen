@@ -14,7 +14,11 @@ namespace PanicKitchen.Menu.Runtime
         private async void Start()
         {
             // The live lobby will open its own panel when returning from a match.
-            if (LobbyManager.HasActiveLobbySession()) return;
+            if (LobbyManager.HasActiveLobbySession())
+            {
+                IntroController.NotifyMenuReady();
+                return;
+            }
 
             Debug.Log("[AutoLoginController] Start initialized.");
             UserSession.LoadSessionFromDisk();
@@ -22,7 +26,7 @@ namespace PanicKitchen.Menu.Runtime
 
             if (UserSession.IsLoggedIn)
             {
-                GameplayLoadingScreen.BeginMenuLoading("Checking session…");
+                // Không còn màn "Checking session…": intro giữ màn đen + spinner cho tới khi menu sẵn sàng.
                 try
                 {
                     Debug.Log("[AutoLoginController] Attempting backend token verification...");
@@ -30,6 +34,7 @@ namespace PanicKitchen.Menu.Runtime
                     var profileTask = ProfileClient.GetProfileAsync();
 
                     await Task.WhenAll(accountTask, profileTask);
+                    if (this == null) return; // Stop giữa lúc xác thực (Domain Reload tắt nên await vẫn chạy tiếp ở phiên sau)
 
                     var account = accountTask.Result;
                     var profile = profileTask.Result;
@@ -52,6 +57,7 @@ namespace PanicKitchen.Menu.Runtime
 
                     Debug.Log("[AutoLoginController] Account/Profile null, trying token refresh...");
                     bool refreshed = await UserSession.TryRefreshAsync();
+                    if (this == null) return;
                     if (refreshed)
                     {
                         Debug.Log("[AutoLoginController] Refresh succeeded. Opening MainMenu.");
@@ -70,6 +76,7 @@ namespace PanicKitchen.Menu.Runtime
             Debug.Log("[AutoLoginController] Raising loginPanelEvent Open command.");
             loginPanelEvent?.Raise(new MenuPanelCommand(MenuPanelAction.Open));
             GameplayLoadingScreen.FinishMenuLoading();
+            IntroController.NotifyMenuReady();
         }
 
         /// <summary>
@@ -85,11 +92,13 @@ namespace PanicKitchen.Menu.Runtime
             if (LobbyManager.HasActiveLobbySession())
             {
                 Debug.Log("[AutoLoginController] Phiên lobby còn sống — giữ nguyên lobby, không mở menu chính.");
+                IntroController.NotifyMenuReady();
                 return;
             }
 
             menuPanelEvent?.Raise(new MenuPanelCommand(MenuPanelAction.Open));
             GameplayLoadingScreen.FinishMenuLoading();
+            IntroController.NotifyMenuReady();
         }
     }
 }

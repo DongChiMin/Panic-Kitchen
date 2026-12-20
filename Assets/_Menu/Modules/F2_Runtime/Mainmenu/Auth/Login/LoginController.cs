@@ -168,8 +168,11 @@ namespace PanicKitchen.Menu.Runtime
 
         private void HandleAuthResponse(AuthResponseDto response)
         {
+            // Phản hồi đăng nhập của phiên Play đã Stop (Domain Reload tắt nên await vẫn chạy tiếp): không tạo session/điều hướng.
+            if (this == null) return;
             UserSession.CreateSession(response.AccessToken, response.RefreshToken, response.UserId, response.Username, response.Email, response.AvatarUrl);
             NavigateToMainMenu();
+            TutorialLauncher.OfferToNewAccount(response.IsNewAccount);
             _ = CheckLobbyRecoveryAsync();
         }
 

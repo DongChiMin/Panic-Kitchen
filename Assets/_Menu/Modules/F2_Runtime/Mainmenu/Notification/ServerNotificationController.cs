@@ -86,15 +86,18 @@ namespace PanicKitchen.Menu.Runtime
 
         private async System.Threading.Tasks.Task DeclineRecoveryAsync()
         {
+            int session = DongChiMin.Shared.PlaySession.Id;
             var lobby = _recoveryLobby;
             _recoveryLobby = null;
             _recoveryVersion++;
             if (lobby != null) await CleanupRecoveredLobbyAsync(lobby);
+            if (IsStale(session)) return;
             if (_current?.Title == ServerNotificationTitle.ResumeLobby) DismissCurrent();
         }
 
         private async System.Threading.Tasks.Task AcceptRecoveryAsync()
         {
+            int session = DongChiMin.Shared.PlaySession.Id;
             var lobby = _recoveryLobby;
             if (lobby == null) return;
             _recoveryLobby = null;
@@ -121,14 +124,19 @@ namespace PanicKitchen.Menu.Runtime
             catch (System.Exception ex) { Debug.LogWarning($"[ServerNotificationController] Recovery failed: {ex.Message}"); }
             finally
             {
-                _retrying = false;
-                SetButtonsInteractable(true);
+                if (!IsStale(session))
+                {
+                    _retrying = false;
+                    SetButtonsInteractable(true);
+                }
             }
+            if (IsStale(session)) return;
             if (!connected)
             {
                 LobbyNetworkManager.Instance?.Shutdown();
                 LobbyData.Instance?.Clear();
                 await CleanupRecoveredLobbyAsync(lobby);
+                if (IsStale(session)) return;
                 ServerNotificationData.Instance.Add(new ServerNotificationDto { Title = ServerNotificationTitle.FailedToJoinLobby, Body = "Could not reconnect to the lobby. Your old membership was removed." });
             }
             DismissCurrent();
@@ -233,6 +241,7 @@ namespace PanicKitchen.Menu.Runtime
 
         private async System.Threading.Tasks.Task ReturnFromLostGameAsync()
         {
+            int session = DongChiMin.Shared.PlaySession.Id;
             try { await LobbyManager.LeaveLobbyAsync(); }
             catch (System.Exception exception)
             {
@@ -240,9 +249,13 @@ namespace PanicKitchen.Menu.Runtime
             }
             finally
             {
-                if (Application.isPlaying && SceneManager.GetActiveScene().name != "MainMenu_Scene")
-                    SceneManager.LoadScene("MainMenu_Scene");
-                _handlingHostLoss = false;
+                // Phiên đã đổi (Stop → Play lại): không được load scene của phiên mới.
+                if (!IsStale(session))
+                {
+                    if (Application.isPlaying && SceneManager.GetActiveScene().name != "MainMenu_Scene")
+                        SceneManager.LoadScene("MainMenu_Scene");
+                    _handlingHostLoss = false;
+                }
             }
         }
 
@@ -265,6 +278,7 @@ namespace PanicKitchen.Menu.Runtime
 
         private async System.Threading.Tasks.Task ReturnFromKickedLobbyAsync()
         {
+            int session = DongChiMin.Shared.PlaySession.Id;
             try
             {
                 // LeaveLobbyAsync shuts down Netcode, clears LobbyData, and restores presence.
@@ -272,15 +286,19 @@ namespace PanicKitchen.Menu.Runtime
             }
             catch (System.Exception exception)
             {
+                if (IsStale(session)) return;
                 Debug.LogWarning($"[ServerNotificationController] Could not leave kicked lobby: {exception.Message}");
                 LobbyNetworkManager.Instance?.Shutdown();
                 LobbyData.Instance?.Clear();
             }
             finally
             {
-                if (Application.isPlaying && SceneManager.GetActiveScene().name != "MainMenu_Scene")
-                    SceneManager.LoadScene("MainMenu_Scene");
-                _handlingKick = false;
+                if (!IsStale(session))
+                {
+                    if (Application.isPlaying && SceneManager.GetActiveScene().name != "MainMenu_Scene")
+                        SceneManager.LoadScene("MainMenu_Scene");
+                    _handlingKick = false;
+                }
             }
         }
 
@@ -327,6 +345,9 @@ namespace PanicKitchen.Menu.Runtime
             else Close();
         }
 
+        // Domain Reload tắt: tác vụ async dang dở của phiên Play trước vẫn chạy tiếp sau khi Stop → phải tự dừng.
+        private bool IsStale(int session) => this == null || DongChiMin.Shared.PlaySession.IsStale(session);
+
         private static bool IsConnectionError(ServerNotificationTitle title) =>
             title == ServerNotificationTitle.PresenceUnavailable ||
             title == ServerNotificationTitle.BackendUnreachable ||
@@ -334,6 +355,7 @@ namespace PanicKitchen.Menu.Runtime
 
         private async System.Threading.Tasks.Task RetryCurrentConnectionAsync(ServerNotificationDto notification)
         {
+            int session = DongChiMin.Shared.PlaySession.Id;
             _retrying = true;
             SetButtonsInteractable(false);
             view?.Bind(new ServerNotificationDto { Title = notification.Title, Body = "Trying to reconnect..." });
@@ -355,14 +377,14 @@ namespace PanicKitchen.Menu.Runtime
             }
             finally
             {
-                if (_current == notification)
+                if (!IsStale(session) && _current == notification)
                 {
                     _retrying = false;
                     SetButtonsInteractable(true);
                 }
             }
 
-            if (_current != notification) return;
+            if (IsStale(session) || _current != notification) return;
             var currentFailure = ServerNotificationData.Instance.CurrentConnectionFailure();
             if (currentFailure == null) DismissCurrent();
             else view?.Bind(currentFailure);

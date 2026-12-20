@@ -99,7 +99,7 @@ namespace PanicKitchen.Menu.Runtime
             }
 
             var results = await FriendClient.SearchPlayersAsync(keyword);
-            if (requestVersion != _searchVersion || !isActiveAndEnabled) return;
+            if (this == null || requestVersion != _searchVersion || !isActiveAndEnabled) return;
             if (results != null)
             {
                 foreach (var p in results)

@@ -123,7 +123,7 @@ namespace PanicKitchen.Menu.Runtime
             int maxUnlockedOrder = 1;
             ProfileResponseDto profile = await ProfileClient.GetProfileAsync();
             if (profile != null) maxUnlockedOrder = Mathf.Max(1, profile.MaxStage);
-            if (!isActiveAndEnabled || !string.IsNullOrEmpty(_selectedMap) || _isStartingGame) return;
+            if (this == null || !isActiveAndEnabled || !string.IsNullOrEmpty(_selectedMap) || _isStartingGame) return;
             if (LobbyData.Instance == null || !LobbyData.Instance.IsHost) return;
 
             PanicKitchen.Item.LevelSO level = PickAutoLevel(maxUnlockedOrder);
@@ -153,17 +153,17 @@ namespace PanicKitchen.Menu.Runtime
                 var chapter = levelDatabase.GetChapter(c);
                 if (chapter == null) continue;
                 foreach (var l in chapter.Levels)
-                    if (l != null && !l.isDebug) ordered.Add(l);
+                    if (l != null && !l.isDebug && !l.isTutorial) ordered.Add(l);
             }
             if (ordered.Count == 0) return null;
 
-            // Đã có sao thì coi như mở (vd chơi với bạn bè ở level cao hơn tiến trình của mình).
+            // Mở khóa chỉ theo tiến trình; sao có sẵn ở level còn khóa (chơi cùng bạn bè) không làm nó mở.
             bool Unlocked(PanicKitchen.Item.LevelSO l) =>
-                Mathf.Max(1, l.unlockOrder) <= maxUnlockedOrder || LevelProgressData.GetStars(l.ID) > 0;
+                Mathf.Max(1, l.unlockOrder) <= maxUnlockedOrder;
 
             var last = FindLevel(LastPlayedLevelData.Get());
             int lastIndex = last != null ? ordered.IndexOf(last) : -1;
-            // Level vừa chơi cùng bạn mà bản thân chưa mở khóa và chưa có sao thì không tự chọn lại.
+            // Level vừa chơi cùng bạn mà bản thân chưa mở khóa thì không tự chọn lại.
             if (lastIndex >= 0 && Unlocked(last))
             {
                 if (LevelProgressData.GetStars(last.ID) <= 0) return last;
@@ -463,8 +463,12 @@ namespace PanicKitchen.Menu.Runtime
             {
                 Debug.LogWarning($"[LobbyController] Could not sync ready state to server: {exception.Message}");
             }
+            if (this == null) return; // Stop giữa chừng (Domain Reload tắt nên await vẫn chạy tiếp ở phiên sau)
             UpdateUIWithPlayers(LobbyNetworkManager.Instance?.LobbyPlayers);
         }
+
+        // Domain Reload tắt: await dang dở của phiên Play trước vẫn chạy tiếp sau khi Stop → phải tự dừng.
+        private bool IsStaleSession(int session) => this == null || DongChiMin.Shared.PlaySession.IsStale(session);
 
         private async void OnStartGameClicked()
         {
@@ -512,6 +516,7 @@ namespace PanicKitchen.Menu.Runtime
             PanicKitchen.Feel.UiSfxEvents.Play(PanicKitchen.Feel.UiSfx.StartMatch);
             LobbyManager.NotifyGameplayStartRequested();
             bool backendStarted = false;
+            int session = DongChiMin.Shared.PlaySession.Id;
             UpdateUIWithPlayers(players);
             try
             {
@@ -519,18 +524,26 @@ namespace PanicKitchen.Menu.Runtime
                 // Nếu vừa quay về từ Level Summary, chờ backend mở lại lobby (Playing → Pending)
                 // xong đã, nếu không SetMap sẽ bị từ chối.
                 await LobbyManager.WhenBackendLobbyReopenedAsync();
+                if (IsStaleSession(session)) return;
                 await LobbyApiClient.SetMapAsync(code, _selectedMap);
+                if (IsStaleSession(session)) return;
                 if (!await lobbyNetwork.PrepareGameSessionAsync(code, _selectedMap, level))
                     throw new System.InvalidOperationException("A player did not receive the game session data.");
+                if (IsStaleSession(session)) return;
                 if (!lobbyNetwork.IsPreparedSessionValid)
                     throw new System.InvalidOperationException("The lobby changed while the game was starting.");
                 await MenuRealtimeData.Instance.HubClient.StartLobbyGameAsync(code);
+                if (IsStaleSession(session)) return;
                 backendStarted = true;
                 LastPlayedLevelData.Set(_selectedMap); // bỏ dở giữa chừng thì lần sau lobby vẫn chọn lại level này
+                // Đợi màn đen che kín rồi mới đổi scene → lobby/gameplay không lộ trong lúc đen đang mờ vào.
+                await PanicKitchen.UI.GameplayLoadingScreen.WhenCoveredAsync();
+                if (IsStaleSession(session)) return;
                 TransitionToGameplay();
             }
             catch (System.Exception exception)
             {
+                if (IsStaleSession(session)) return;
                 if (backendStarted)
                     await LobbyManager.LeaveLobbyAsync();
                 else
@@ -544,7 +557,8 @@ namespace PanicKitchen.Menu.Runtime
             }
             finally
             {
-                if (!_isTransitioningToGameplay)
+                // Phiên Play đã đổi: không bắn event/cập nhật UI của phiên mới.
+                if (!IsStaleSession(session) && !_isTransitioningToGameplay)
                 {
                     LobbyManager.NotifyGameplayStartCancelled();
                     _isStartingGame = false;
@@ -555,21 +569,28 @@ namespace PanicKitchen.Menu.Runtime
 
         private void OnLeaveLobbyClicked()
         {
-            DongChiMin.Shared.ConfirmData.Ask("LEAVE LOBBY", "Are you sure you want to leave this lobby?", LeaveLobbyWithLoading, "LEAVE");
+            DongChiMin.Shared.ConfirmData.Ask("LEAVE LOBBY", "Are you sure you want to leave this lobby?", LeaveLobby, "LEAVE");
         }
 
-        private async void LeaveLobbyWithLoading()
+        // Không che full màn hình: người chơi thấy chef đi bộ về chỗ cũ ở menu khi panel lobby đóng.
+        private bool _isLeavingLobby;
+
+        private async void LeaveLobby()
         {
-            PanicKitchen.UI.GameplayLoadingScreen.BeginMenuLoading("Leaving lobby…");
+            if (_isLeavingLobby) return;
+            _isLeavingLobby = true;
             try
             {
                 await LobbyManager.LeaveLobbyAsync();
-                // LobbyUIController reveals the menu after its panel transition.
+                // LobbyUIController chuyển panel lobby → menu sau sự kiện ExitedLobby.
             }
             catch (System.Exception exception)
             {
-                PanicKitchen.UI.GameplayLoadingScreen.FinishMenuLoading();
                 DongChiMin.Shared.ToastData.Error(exception.Message);
+            }
+            finally
+            {
+                _isLeavingLobby = false;
             }
         }
 

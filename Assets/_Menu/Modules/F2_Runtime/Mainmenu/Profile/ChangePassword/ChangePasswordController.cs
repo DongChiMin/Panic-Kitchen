@@ -59,6 +59,7 @@ namespace PanicKitchen.Menu.Runtime
             }
 
             bool success = await ProfileClient.ChangePasswordAsync(oldPass, newPass);
+            if (this == null) return;
             if (success)
             {
                 DongChiMin.Shared.ToastData.Success("Password changed successfully");

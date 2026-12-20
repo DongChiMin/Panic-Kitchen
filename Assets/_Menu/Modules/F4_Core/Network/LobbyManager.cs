@@ -28,6 +28,19 @@ namespace PanicKitchen.Menu.Core
         public static event Action GameplayStartRequested;
         public static event Action GameplayStartCancelled;
 
+        // Domain Reload tắt: static (event, task) sống sót qua các phiên Play → reset ở đầu mỗi phiên.
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics()
+        {
+            EnteredLobby = null;
+            ExitedLobby = null;
+            LobbyOperationStarted = null;
+            LobbyOperationFailed = null;
+            GameplayStartRequested = null;
+            GameplayStartCancelled = null;
+            _endGameTask = Task.CompletedTask;
+        }
+
         public static void NotifyGameplayStartRequested() => GameplayStartRequested?.Invoke();
         public static void NotifyGameplayStartCancelled() => GameplayStartCancelled?.Invoke();
         [SerializeField] private float connectTimeoutSeconds = 15f;
@@ -46,7 +59,10 @@ namespace PanicKitchen.Menu.Core
             if (Instance == null)
             {
                 var go = new GameObject("LobbyManager");
-                return go.AddComponent<LobbyManager>();
+                var created = go.AddComponent<LobbyManager>();
+                // Awake của Singleton tự hủy bản trùng: nếu có instance khác đã đăng ký thì dùng nó,
+                // không trả về bản vừa bị Destroy (gọi StartCoroutine trên bản đó sẽ ném MissingReferenceException).
+                return Instance != null ? Instance : created;
             }
             return Instance;
         }
@@ -94,8 +110,14 @@ namespace PanicKitchen.Menu.Core
             {
                 transform.SetParent(null);
                 DontDestroyOnLoad(gameObject);
-                _ = EnsureUgsAsync();
+                _ = WarmUpUgsAsync();
             }
+        }
+
+        private async Task WarmUpUgsAsync()
+        {
+            try { await EnsureUgsAsync(); }
+            catch (Exception ex) { Debug.LogWarning($"[LobbyManager] UGS warm-up failed (will retry on demand): {ex.Message}"); }
         }
 
         private Task EnsureUgsAsync()
@@ -206,10 +228,55 @@ namespace PanicKitchen.Menu.Core
             }
             catch (RelayServiceException exception) when (exception.Reason == RelayExceptionReason.Unauthorized)
             {
-                Debug.LogWarning("[LobbyManager] Relay rejected the UGS token. Renewing the cached UGS session and retrying once.");
+                Debug.LogWarning($"[LobbyManager] Relay rejected the UGS token ({exception.Message}). {DescribeUgsToken(requestToken)}. Renewing the cached UGS session and retrying once.");
                 await RefreshUgsAfterRelayUnauthorizedAsync(requestToken);
-                return await relayRequest();
+                try
+                {
+                    return await relayRequest();
+                }
+                catch (RelayServiceException retryException) when (retryException.Reason == RelayExceptionReason.Unauthorized)
+                {
+                    Debug.LogWarning($"[LobbyManager] Relay rejected the renewed UGS token ({retryException.Message}). {DescribeUgsToken(AuthenticationService.Instance.AccessToken)}. Clearing the cached UGS session and signing in again.");
+                    await ResetUgsSessionAsync();
+                    return await relayRequest();
+                }
             }
+        }
+
+        // Diagnostic: shows token expiry vs. local clock so clock skew / stale tokens are visible in the log.
+        private static string DescribeUgsToken(string token)
+        {
+            var auth = AuthenticationService.Instance;
+            string state = $"IsAuthorized={auth?.IsAuthorized}, PlayerId={auth?.PlayerId}, LocalUtc={DateTimeOffset.UtcNow:O}";
+            try
+            {
+                string[] parts = token?.Split('.');
+                if (parts == null || parts.Length != 3) return $"{state}, token=<none>";
+                string payload = parts[1].Replace('-', '+').Replace('_', '/');
+                payload = payload.PadRight((payload.Length + 3) / 4 * 4, '=');
+                var claims = JObject.Parse(Encoding.UTF8.GetString(Convert.FromBase64String(payload)));
+                long? iat = claims.Value<long?>("iat");
+                long? exp = claims.Value<long?>("exp");
+                string iatText = iat.HasValue ? DateTimeOffset.FromUnixTimeSeconds(iat.Value).ToString("O") : "?";
+                string expText = exp.HasValue ? DateTimeOffset.FromUnixTimeSeconds(exp.Value).ToString("O") : "?";
+                return $"{state}, tokenIat={iatText}, tokenExp={expText}";
+            }
+            catch (Exception ex)
+            {
+                return $"{state}, token decode failed: {ex.Message}";
+            }
+        }
+
+        private async Task ResetUgsSessionAsync()
+        {
+            var auth = AuthenticationService.Instance;
+            if (auth == null)
+                throw new Exception("Unity Authentication is unavailable while resetting the UGS session.");
+
+            auth.SignOut();
+            auth.ClearSessionToken();
+            _ugsReady = false;
+            await EnsureUgsAsync();
         }
 
         private Task RefreshUgsAfterRelayUnauthorizedAsync(string rejectedToken)
@@ -335,18 +402,31 @@ namespace PanicKitchen.Menu.Core
             _isCreating = true;
             LobbyOperationStarted?.Invoke();
             bool created = false;
+            // Bấm Stop giữa chừng: Domain Reload tắt nên await này vẫn chạy tiếp ở phiên Play sau (lúc này `this` đã bị Destroy).
+            int session = DongChiMin.Shared.PlaySession.Id;
+            bool IsStale() => this == null || DongChiMin.Shared.PlaySession.IsStale(session);
             try
             {
                 Debug.Log("[LobbyManager] Initializing Unity Services before creating Relay allocation.");
                 await EnsureUgsAsync();
+                if (IsStale()) return false;
 
                 Allocation allocation = await ExecuteRelayRequestWithAuthRefreshAsync(
                     () => RelayService.Instance.CreateAllocationAsync(maxPlayers - 1));
+                if (IsStale()) return false;
                 string relayJoinCode = await ExecuteRelayRequestWithAuthRefreshAsync(
                     () => RelayService.Instance.GetJoinCodeAsync(allocation.AllocationId));
+                if (IsStale()) return false;
 
                 Debug.Log("[LobbyManager] Relay allocation created. Registering lobby with backend.");
                 var response = await LobbyApiClient.CreateLobbyAsync(relayJoinCode, maxPlayers);
+                if (IsStale())
+                {
+                    // Phòng đã đăng ký trên backend nhưng phiên đã kết thúc: đóng lại thay vì để treo tới khi hết heartbeat.
+                    if (response != null && !string.IsNullOrEmpty(response.LobbyCode))
+                        _ = LobbyApiClient.CloseLobbyAsync(response.LobbyCode);
+                    return false;
+                }
                 if (response == null || string.IsNullOrEmpty(response.LobbyCode))
                 {
                     onComplete?.Invoke(false, "Không nhận được phản hồi hợp lệ từ máy chủ.");
@@ -381,12 +461,14 @@ namespace PanicKitchen.Menu.Core
             }
             catch (LobbyApiException ex)
             {
+                if (IsStale()) return false;
                 Debug.LogWarning($"[LobbyManager] CreateLobby API error: {ex.Message}");
                 onComplete?.Invoke(false, ex.Message);
                 return false;
             }
             catch (Exception ex)
             {
+                if (IsStale()) return false;
                 Debug.LogException(ex);
                 onComplete?.Invoke(false, $"Lỗi tạo phòng: {ex.Message}");
                 return false;
@@ -394,7 +476,7 @@ namespace PanicKitchen.Menu.Core
             finally
             {
                 _isCreating = false;
-                if (!created) LobbyOperationFailed?.Invoke();
+                if (!created && !IsStale()) LobbyOperationFailed?.Invoke();
             }
         }
 
@@ -417,6 +499,8 @@ namespace PanicKitchen.Menu.Core
             _isConnecting = true;
             _pendingJoinCallback = onComplete;
             LobbyOperationStarted?.Invoke();
+            int session = DongChiMin.Shared.PlaySession.Id;
+            bool IsStale() => this == null || DongChiMin.Shared.PlaySession.IsStale(session);
 
             if (NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening)
                 LobbyNetworkManager.Instance?.Shutdown();
@@ -424,8 +508,10 @@ namespace PanicKitchen.Menu.Core
             try
             {
                 await EnsureUgsAsync();
+                if (IsStale()) return false;
 
                 var response = await LobbyApiClient.JoinLobbyAsync(lobbyCode);
+                if (IsStale()) return false;
                 if (response == null || string.IsNullOrEmpty(response.RelayJoinCode))
                 {
                     FinishJoin(false, "Không tìm thấy dữ liệu phòng hoặc mã Relay không hợp lệ.");
@@ -434,6 +520,7 @@ namespace PanicKitchen.Menu.Core
 
                 JoinAllocation joinAlloc = await ExecuteRelayRequestWithAuthRefreshAsync(
                     () => RelayService.Instance.JoinAllocationAsync(response.RelayJoinCode));
+                if (IsStale()) return false;
 
                 LobbyData.EnsureInstance().SetupAsClient(response.LobbyCode, response.SessionId, response.RelayJoinCode, response.MaxPlayers);
                 LobbyData.Instance.SetSelectedMap(response.SelectedMap);
@@ -464,6 +551,7 @@ namespace PanicKitchen.Menu.Core
             }
             catch (LobbyApiException ex)
             {
+                if (IsStale()) return false;
                 CancelTimeoutCheck();
                 UnbindNetworkCallbacks();
                 FinishJoin(false, ex.Message);
@@ -471,6 +559,7 @@ namespace PanicKitchen.Menu.Core
             }
             catch (Exception ex)
             {
+                if (IsStale()) return false;
                 Debug.LogException(ex);
                 CancelTimeoutCheck();
                 UnbindNetworkCallbacks();
@@ -484,6 +573,8 @@ namespace PanicKitchen.Menu.Core
         {
             string code  = LobbyData.Instance != null ? LobbyData.Instance.LobbyCode : string.Empty;
             bool   isHost = LobbyData.Instance != null && LobbyData.Instance.IsHost;
+            int session = DongChiMin.Shared.PlaySession.Id;
+            bool IsStale() => this == null || DongChiMin.Shared.PlaySession.IsStale(session);
 
             if (!string.IsNullOrEmpty(code))
             {
@@ -496,6 +587,7 @@ namespace PanicKitchen.Menu.Core
                 }
                 catch (Exception ex)
                 {
+                    if (IsStale()) return false;
                     if (requireServerLeave)
                     {
                         Debug.LogWarning($"[LobbyManager] Could not leave old lobby: {ex.Message}");
@@ -505,6 +597,7 @@ namespace PanicKitchen.Menu.Core
                 }
             }
 
+            if (IsStale()) return false; // phiên Play đã kết thúc giữa chừng: không đụng tới NetworkManager/LobbyData của phiên mới
             LobbyNetworkManager.Instance?.PrepareForShutdown();
             _endGameTask = Task.CompletedTask;
             StopHostHeartbeat();
@@ -521,6 +614,7 @@ namespace PanicKitchen.Menu.Core
             }
             catch { }
 
+            if (IsStale()) return false;
             if (notifyExit) ExitedLobby?.Invoke();
 
             onComplete?.Invoke(true, null);
