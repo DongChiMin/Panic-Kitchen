@@ -13,6 +13,22 @@ namespace PanicKitchen.Network.Gameplay
     {
         public static OrderManager Instance { get; private set; }
 
+        /// <summary>Tutorial: true = chưa ra đơn mới (server). Đặt trước khi đơn đầu tiên xuất hiện.</summary>
+        public static bool TutorialHoldSpawning;
+        /// <summary>Tutorial: true = đơn đang chờ không bị trừ thời gian nên không hết hạn trong lúc học (server).</summary>
+        public static bool TutorialHoldExpiry;
+
+        /// <summary>Tutorial: món của đơn kế tiếp (một lần) thay vì chọn ngẫu nhiên. Dùng cho đơn đầu tiên (cà chua).</summary>
+        public static DishSO TutorialNextOrder;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetTutorialHolds()
+        {
+            TutorialHoldSpawning = false;
+            TutorialHoldExpiry = false;
+            TutorialNextOrder = null;
+        }
+
         public event Action <DishSO> OnCorrectOrderDelivered;
         public event Action OnWrongOrderDelivered;
         public event Action<DishSO> OnOrderSpawned;
@@ -105,7 +121,7 @@ namespace PanicKitchen.Network.Gameplay
             for (int i = _pendingOrders.Count - 1; i >= 0; i--)
             {
                 PendingOrder pending = _pendingOrders[i];
-                pending.RemainingTime -= Time.deltaTime;
+                if (!TutorialHoldExpiry) pending.RemainingTime -= Time.deltaTime;
                 if (pending.RemainingTime > 0f) continue;
 
                 _pendingOrders.RemoveAt(i);
@@ -121,7 +137,7 @@ namespace PanicKitchen.Network.Gameplay
         private void TopUpOrders()
         {
             // Chưa bắt đầu ra đơn / intro hoặc tạm dừng (timeScale = 0) / đã hết giờ thì không bù.
-            if (!_spawningStarted || LevelEndController.HasLevelEnded || Time.timeScale <= 0f) return;
+            if (!_spawningStarted || TutorialHoldSpawning || LevelEndController.HasLevelEnded || Time.timeScale <= 0f) return;
             if (_activeOrders == null || _activeOrders.Count == 0) return;
 
             int minimum = Mathf.Min(_minOrdersOnScreen, Mathf.Max(1, _maxConcurrentOrders));
@@ -130,7 +146,8 @@ namespace PanicKitchen.Network.Gameplay
 
         private void SpawnRandomOrder()
         {
-            DishSO order = _activeOrders[UnityEngine.Random.Range(0, _activeOrders.Count)];
+            DishSO order = TutorialNextOrder != null ? TutorialNextOrder : _activeOrders[UnityEngine.Random.Range(0, _activeOrders.Count)];
+            TutorialNextOrder = null;
             _currentOrdersNet.Add(order.DishID);
             _pendingOrders.Add(new PendingOrder { Dish = order, RemainingTime = order.OrderTimeLimit });
         }
@@ -147,7 +164,7 @@ namespace PanicKitchen.Network.Gameplay
             while (true)
             {
                 //Nếu chưa đạt max số lượng đơn thì mới spawn
-                if (_pendingOrders.Count < maxConcurrentOrders && activeOrders != null && activeOrders.Count > 0)
+                if (!TutorialHoldSpawning && _pendingOrders.Count < maxConcurrentOrders && activeOrders != null && activeOrders.Count > 0)
                     SpawnRandomOrder();
                 yield return new WaitForSeconds(_spawnInterval); // Adjust the spawn interval as needed
             }
@@ -158,6 +175,17 @@ namespace PanicKitchen.Network.Gameplay
         {
             if (!IsServer || !IsSpawned || _activeOrders == null || _activeOrders.Count == 0) return;
             SpawnRandomOrder();
+        }
+
+        /// <summary>Hoàn thành đơn cũ nhất ngay (server) như thể giao đúng món: gỡ đơn + cộng BaseScore. Dùng cho cheat/debug. Trả false nếu không có đơn.</summary>
+        public bool Server_CompleteOldestOrder()
+        {
+            if (!IsServer || !IsSpawned || _pendingOrders.Count == 0) return false;
+            DishSO dish = _pendingOrders[0].Dish;
+            _pendingOrders.RemoveAt(0);
+            _currentOrdersNet.Remove(dish.DishID);
+            DeliverCorrectOrderClientRPC(dish.DishID);
+            return true;
         }
 
         private void HandlePlateDelivered(PlateNetworkAdapter plateNet)

@@ -11,7 +11,9 @@ namespace PanicKitchen.Menu.Presentation
         [Header("PlayGroup")]
         [SerializeField] private Button btn_CreateLobby;
         [SerializeField] private Button btn_JoinLobby;
-    
+        [Tooltip("Nút vào tutorial chơi một mình.")]
+        [SerializeField] private Button btn_Tutorial;
+
         [Header("ExtendGroup")]
         [SerializeField] private Button btn_Account;
         [SerializeField] private Button btn_Setting;
@@ -29,6 +31,7 @@ namespace PanicKitchen.Menu.Presentation
 
         public Button BTN_CreateLobby => btn_CreateLobby;
         public Button BTN_JoinLobby => btn_JoinLobby;
+        public Button BTN_Tutorial => btn_Tutorial;
         public Button BTN_Account => btn_Account;
         public Button BTN_Setting => btn_Setting;
         public Button BTN_FriendList => btn_FriendList;

@@ -53,18 +53,22 @@ namespace PanicKitchen.Gameplay.UI
 
         private void HandleCorrectOrderDelivered(DishSO deliveredOrder)
         {
-            RectTransform from = FindFirstMatching(deliveredOrder)?.transform as RectTransform;
             RemoveFirstMatching(deliveredOrder, OrderItem.ExitKind.Delivered);
 
-            HudFeedback.FloatingTextAtRect($"+{deliveredOrder.BaseScore}", CorrectColor, from, 72f);
             HudFeedback.Flash(new Color(1f, 0.95f, 0.5f, 0.12f), 0.3f);
 
             // Đồng xu toé ra từ quầy giao (nếu thấy trên màn hình) bay về điểm số
             Camera cam = Camera.main;
             DeliveryCounterNetworkAdapter counter = DeliveryCounterNetworkAdapter.Instance;
-            if (cam != null && counter != null)
-                HudFeedback.FlyCoins(cam.WorldToScreenPoint(counter.transform.position + Vector3.up * 1.2f),
-                    Mathf.Clamp(deliveredOrder.BaseScore / 20, 3, 8));
+            Vector3 origin = cam != null && counter != null
+                ? cam.WorldToScreenPoint(counter.transform.position + Vector3.up * 1.2f)
+                : Vector3.zero;
+            if (origin.z > 0f && cam.pixelRect.Contains((Vector2)origin))
+                HudFeedback.FlyCoins(origin, Mathf.Clamp(deliveredOrder.BaseScore / 20, 3, 8));
+            else
+                origin = new Vector2(Screen.width * 0.5f, Screen.height * 0.6f);
+
+            HudFeedback.FloatingText($"+{deliveredOrder.BaseScore}", CorrectColor, origin, 72f);
         }
 
         private void HandleOrderSpawned(DishSO newOrder)

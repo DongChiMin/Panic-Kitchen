@@ -558,6 +558,60 @@ namespace PanicKitchen.Menu.Core
             BroadcastLobbyState();
         }
 
+        /// <summary>
+        /// Tutorial chơi một mình: host offline (không Relay, không backend lobby) + snapshot 1 người với LobbyCode rỗng.
+        /// LobbyCode rỗng là dấu hiệu "không có phòng" để gameplay không đòi Return to Room / báo kết quả lên backend.
+        /// Gọi xong thì caller load scene Gameplay (<c>GameFlowManager.GoToGameplay</c>).
+        /// </summary>
+        public bool PrepareSoloTutorial(LevelSO level)
+        {
+            if (level == null || NetworkManager.Singleton == null || NetworkManager.Singleton.IsListening) return false;
+
+            string mapId = !string.IsNullOrWhiteSpace(level.ID) ? level.ID : level.name;
+            if (!GameplayLevelSelection.Prepare(level, mapId)) return false;
+
+            _intentionalShutdown = false;
+            StartOfflineHost();
+            if (!NetworkManager.Singleton.IsListening)
+            {
+                GameplayLevelSelection.Clear();
+                return false;
+            }
+
+            PlayerLobbyState host = _lobbyPlayers.Find(p => p.ClientId == NetworkManager.Singleton.LocalClientId);
+            if (host == null)
+            {
+                Shutdown();
+                GameplayLevelSelection.Clear();
+                return false;
+            }
+            host.IsReady = true;
+            host.UserId = UserSession.UserId ?? string.Empty;
+
+            _isStarting = true;
+            _sessionInvalid = false;
+            ArmGameplayPlayerSpawn();
+            GameplaySessionData.SetSnapshot(new GameSessionSnapshot
+            {
+                Version = ++_sessionVersion,
+                LobbyCode = string.Empty,
+                MapId = mapId,
+                Players = new[]
+                {
+                    new SessionPlayerInfo
+                    {
+                        ClientId = host.ClientId,
+                        UserId = host.UserId,
+                        PlayerName = host.PlayerName,
+                        AvatarUrl = host.AvatarUrl,
+                        CharacterIndex = host.CharacterIndex,
+                        IsReady = true
+                    }
+                }
+            });
+            return true;
+        }
+
         public void StartClient(JoinAllocation joinAllocation)
         {
             if (NetworkManager.Singleton == null) return;

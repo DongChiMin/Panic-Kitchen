@@ -26,7 +26,17 @@ namespace PanicKitchen.Feel
         /// <summary>Người chơi bắt đầu lướt (mọi máy nghe).</summary>
         Dash,
         /// <summary>Tổng kết: đạt ≥ 1 sao.</summary>
-        LevelPassed
+        LevelPassed,
+        /// <summary>Dao chạm thớt — bắn đúng khung hình trong animation Chop (mọi máy).</summary>
+        ChopHit,
+        /// <summary>Tay chạm nước/đĩa — bắn mỗi vòng animation Wash (mọi máy).</summary>
+        WashSplash,
+        /// <summary>Trút món từ nồi/chảo ra đĩa (phát ở mọi máy).</summary>
+        PotPour,
+        /// <summary>Một nhịp đập của icon cảnh báo sắp cháy (đúng đỉnh phình to) — nhịp tăng dần theo mức nguy hiểm.</summary>
+        CookWarningBeat,
+        /// <summary>Đồ rời tay khi ném (phát ở mọi máy, đúng lúc thả chứ không phải lúc bắt đầu anim).</summary>
+        Throw
     }
 
     /// <summary>

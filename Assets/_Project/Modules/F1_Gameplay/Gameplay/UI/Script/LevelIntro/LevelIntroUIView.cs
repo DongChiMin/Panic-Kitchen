@@ -11,6 +11,9 @@ namespace PanicKitchen.UI
 {
     public class LevelIntroUIView : BasePanel
     {
+        // Intro tự hiện/ẩn lúc vào màn, không phải người chơi mở panel
+        public override bool PlaysUiSound => false;
+
         public Button BtnReady => _btnReady;
 
         [Header("References")]

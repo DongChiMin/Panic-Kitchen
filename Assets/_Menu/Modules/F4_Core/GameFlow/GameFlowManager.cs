@@ -28,6 +28,9 @@ namespace PanicKitchen.Menu.Core
 
         public void GoToMainMenu()  => SceneManager.LoadScene(mainMenuScene);
 
+        /// <summary>Load không chặn frame (intro vẫn animate spinner trong lúc load).</summary>
+        public void GoToMainMenuAsync() => SceneManager.LoadSceneAsync(mainMenuScene);
+
         public bool GoToGameplay()
         {
             if (Unity.Netcode.NetworkManager.Singleton != null && Unity.Netcode.NetworkManager.Singleton.IsServer)

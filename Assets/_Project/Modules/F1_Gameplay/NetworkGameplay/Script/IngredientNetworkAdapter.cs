@@ -167,7 +167,7 @@ namespace PanicKitchen.Network.Gameplay
 
             while (_currentChopProgress < _data.defaultChopTime)
             {
-                _currentChopProgress += Time.deltaTime;
+                _currentChopProgress += Time.deltaTime * DongChiMin.Shared.Cheats.GameplayCheatModifiers.ChopSpeedMultiplier;
                 slider.value = _currentChopProgress / _data.defaultChopTime;
                 yield return null;
             }

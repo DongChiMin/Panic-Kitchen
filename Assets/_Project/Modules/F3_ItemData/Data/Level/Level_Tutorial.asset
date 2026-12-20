@@ -14,8 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   ID: tutorial
   levelName: Tutorial
-  levelDuration: 300
+  levelDuration: 120
   PlateBeDirty: 0
+  plateStationStock: 2
   isDebug: 0
   isTutorial: 1
   world: {fileID: 11400000, guid: c0d082f62ab64ef49bc2226ae88404ba, type: 2}
@@ -28,4 +29,5 @@ MonoBehaviour:
   availableRecipes:
   - {fileID: 11400000, guid: c7be03a552ba8c546859ff5308a77962, type: 2}
   - {fileID: 11400000, guid: 9a86a2c3e4db082498de98ca069f7b51, type: 2}
+  - {fileID: 11400000, guid: e4229454ac5e36b5811da6777f289b26, type: 2}
   MaxConcurrentOrders: 1

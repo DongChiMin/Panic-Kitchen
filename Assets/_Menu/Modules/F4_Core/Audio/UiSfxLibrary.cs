@@ -25,6 +25,8 @@ namespace PanicKitchen.Menu.Core
         public AudioClip[] clips;
         [Range(0f, 1f)] public float volume = 0.6f;
         public bool loop = true;
+        [Tooltip("Có clip: phát clips trước (một lần) rồi chuyển sang clip này và lặp.")]
+        public AudioClip loopClip;
     }
 
     /// <summary>Map UiSfx → clip. Dựng bằng menu PanicKitchen/Audio/Build UI Sfx Library; nạp từ Resources/UiSfxLibrary.</summary>

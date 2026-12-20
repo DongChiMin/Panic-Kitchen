@@ -1,5 +1,8 @@
 using System;
 using System.Collections.Generic;
+using DongChiMin.Shared;
+using PanicKitchen.Core;
+using PanicKitchen.Gameplay.UI;
 using PanicKitchen.Item;
 using PanicKitchen.Network.Gameplay;
 using TMPro;
@@ -22,6 +25,16 @@ namespace PanicKitchen.Gameplay.Tutorial
         private const float PollInterval = 0.25f;
         private const float StepHoldSeconds = 1.2f;
         private const int MaxMarkers = 4;
+        private const float WrongFlashSeconds = 3.5f;
+        private const float CompleteShowSeconds = 4f;
+        /// <summary>Từ bước này (ghép đĩa) trở đi, đơn khớp món trên đĩa được viền sáng.</summary>
+        private const int OrderHighlightFromStep = 4;
+        /// <summary>Qua bước này (đã chặt xong) thì nút góc phải thành FINISH: thoát thẳng, không hỏi.</summary>
+        private const int FinishUnlockedAtStep = 4;
+        private const string TomatoId = "tomato";
+        private const string TomatoDishId = "salad_t";
+        /// <summary>Số đơn giao đúng để hoàn thành tutorial.</summary>
+        private const int OrdersAfterDeliverStep = 1;
 
         private static readonly Color PanelColor = new Color(0.08f, 0.08f, 0.1f, 0.82f);
         private static readonly Color PanelDoneColor = new Color(0.1f, 0.38f, 0.14f, 0.92f);
@@ -38,6 +51,12 @@ namespace PanicKitchen.Gameplay.Tutorial
             public Func<bool> IsDone;
             /// <summary>Điền các vật thể cần chỉ vào (có thể phụ thuộc đồ người chơi đang cầm). Null = không có mục tiêu.</summary>
             public Action<List<Transform>, Transform> FillTargets;
+            /// <summary>Chạy một lần khi bước bắt đầu (vd mở khóa đơn hàng, cho đồng hồ chạy).</summary>
+            public Action OnEnter;
+            /// <summary>Chỉ những vật thể mà hàm này trả true mới highlight / nhận phím trong bước này. Null = không chặn gì.</summary>
+            public Func<GameObject, bool> Allow;
+            /// <summary>Khóa phím cầm/thả (Space): bước chỉ cho tương tác bằng E (vd chặt).</summary>
+            public bool BlockPickDrop;
         }
 
         private sealed class Marker
@@ -58,7 +77,8 @@ namespace PanicKitchen.Gameplay.Tutorial
         private float _holdTimer = -1f;
         private float _finishTimer = -1f;
 
-        private int _scoreAtStart;
+        private float _wrongFlashTimer = -1f;
+        private OrderManager _subscribedOrders;
         private Vector3 _playerStartPosition;
         private bool _hasPlayerStart;
 
@@ -69,6 +89,9 @@ namespace PanicKitchen.Gameplay.Tutorial
         private TMP_Text _stepLabel;
         private TMP_Text _body;
         private Camera _camera;
+        private bool _solo;
+        private bool _finished;
+        private TMP_Text _exitLabel;
 
         private static Sprite _ringSprite;
         private static Sprite _arrowSprite;
@@ -82,25 +105,185 @@ namespace PanicKitchen.Gameplay.Tutorial
                 return;
             }
 
+            _solo = GameplaySessionData.IsSolo;
+
+            // Học xong mới có áp lực: chưa ra đơn, đơn không hết hạn, đồng hồ đứng, tới khi tới bước tương ứng.
+            OrderManager.TutorialHoldSpawning = true;
+            OrderManager.TutorialHoldExpiry = true;
+            LevelTimerUIController.SetTutorialHold(true);
+
+            // Đơn đầu tiên luôn là salad cà chua (khớp bước hướng dẫn lấy cà chua).
+            if (level.availableRecipes != null)
+                OrderManager.TutorialNextOrder = level.availableRecipes.Find(d => d != null && d.DishID == TomatoDishId);
+
             BuildSteps();
             BuildUI();
             ShowStep();
         }
 
+        // Giao sai món: nhắc ngay thay vì để người chơi đoán.
+        private void SubscribeWrongDelivery()
+        {
+            if (_subscribedOrders != null || OrderManager.Instance == null) return;
+            _subscribedOrders = OrderManager.Instance;
+            _subscribedOrders.OnWrongOrderDelivered += HandleWrongDelivery;
+        }
+
+        private void HandleWrongDelivery() => _wrongFlashTimer = WrongFlashSeconds;
+
+        // ── Skip / Finish (chỉ khi chơi tutorial một mình từ popup đầu game) ─────────
+
+        private void OnExitClicked()
+        {
+            if (ExitUnlocked) GameSessionExit.Leave();
+            else ConfirmData.Ask("SKIP TUTORIAL", "Go back to the menu?", GameSessionExit.Leave, "SKIP");
+        }
+
+        // Đã học đủ cơ bản (chặt xong) hoặc hết tutorial: thoát thẳng, không cần hỏi lại.
+        private bool ExitUnlocked => _finished || _index >= FinishUnlockedAtStep;
+
+        // HUD hướng dẫn tắt: đồng hồ level bắt đầu đếm ngược và đơn bắt đầu hết hạn như level bình thường.
+        private void StartRealRound()
+        {
+            OrderManager.TutorialHoldExpiry = false;
+            LevelTimerUIController.SetTutorialHold(false);
+        }
+
+        // ── Viền sáng quanh đơn hàng khớp món đang có trên đĩa ───────────────────────
+
+        private OrderItem _framedItem;
+        private RectTransform _frame;
+        private Image[] _frameBars;
+        private float _orderPollTimer;
+
+        private static DishSO FindPlateDish()
+        {
+            foreach (PlateNetworkAdapter plate in FindObjectsByType<PlateNetworkAdapter>(FindObjectsSortMode.None))
+            {
+                if (!plate.IsSpawned || plate.CarryingItems == null || plate.CarryingItems.Count == 0) continue;
+                if (plate.MatchingRecipe != null && plate.MatchingRecipe.IsContainAll(plate.CarryingItems)) return plate.MatchingRecipe;
+            }
+            return null;
+        }
+
+        private void UpdateOrderHighlight()
+        {
+            bool active = _index >= OrderHighlightFromStep && _index < _steps.Count;
+
+            _orderPollTimer -= Time.unscaledDeltaTime;
+            if (_orderPollTimer <= 0f)
+            {
+                _orderPollTimer = PollInterval;
+                OrderItem target = null;
+                DishSO dish = active ? FindPlateDish() : null;
+                if (dish != null)
+                {
+                    foreach (OrderItem item in FindObjectsByType<OrderItem>(FindObjectsSortMode.None))
+                        if (item.IsMatchingDish(dish)) { target = item; break; }
+                }
+                if (target != _framedItem) SetFramedItem(target);
+            }
+
+            if (_frame != null)
+            {
+                float pulse = 0.55f + 0.45f * Mathf.Sin(Time.unscaledTime * 6f);
+                foreach (Image bar in _frameBars) bar.color = new Color(1f, 0.85f, 0.2f, pulse);
+            }
+        }
+
+        private void SetFramedItem(OrderItem item)
+        {
+            if (_frame != null) Destroy(_frame.gameObject);
+            _frame = null;
+            _frameBars = null;
+            _framedItem = item;
+            if (item == null) return;
+
+            // Gắn khung làm con của thẻ đơn: vẽ cùng canvas HUD (canvas tutorial nằm dưới HUD) và đi theo thẻ khi nó di chuyển.
+            var root = new GameObject("TutorialOrderFrame", typeof(RectTransform), typeof(LayoutElement));
+            root.GetComponent<LayoutElement>().ignoreLayout = true;
+            root.transform.SetParent(item.transform, false);
+            _frame = (RectTransform)root.transform;
+            _frame.anchorMin = Vector2.zero;
+            _frame.anchorMax = Vector2.one;
+            _frame.offsetMin = new Vector2(-8f, -8f);
+            _frame.offsetMax = new Vector2(8f, 8f);
+
+            const float t = 6f;
+            _frameBars = new[]
+            {
+                CreateBar(_frame, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -t), Vector2.zero),   // trên
+                CreateBar(_frame, new Vector2(0f, 0f), new Vector2(1f, 0f), Vector2.zero, new Vector2(0f, t)),     // dưới
+                CreateBar(_frame, new Vector2(0f, 0f), new Vector2(0f, 1f), Vector2.zero, new Vector2(t, 0f)),     // trái
+                CreateBar(_frame, new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(-t, 0f), Vector2.zero),    // phải
+            };
+        }
+
+        private static Image CreateBar(RectTransform parent, Vector2 anchorMin, Vector2 anchorMax, Vector2 offsetMin, Vector2 offsetMax)
+        {
+            var go = new GameObject("Bar", typeof(RectTransform), typeof(Image));
+            go.transform.SetParent(parent, false);
+            var rect = (RectTransform)go.transform;
+            rect.anchorMin = anchorMin;
+            rect.anchorMax = anchorMax;
+            rect.offsetMin = offsetMin;
+            rect.offsetMax = offsetMax;
+            var image = go.GetComponent<Image>();
+            image.raycastTarget = false;
+            return image;
+        }
+
+        private void RefreshExitLabel()
+        {
+            if (_exitLabel != null) _exitLabel.text = ExitUnlocked ? "FINISH" : "SKIP";
+        }
+
+        // Nội dung thân panel: chữ của bước; giao sai thì báo đỏ vài giây.
+        private void UpdateBody()
+        {
+            if (_index >= _steps.Count) return;
+            Step step = _steps[_index];
+
+            string text;
+            if (_wrongFlashTimer > 0f)
+            {
+                _wrongFlashTimer -= Time.unscaledDeltaTime;
+                text = "<color=#FF7A7A>Wrong plate. Check the order at the top!</color>";
+            }
+            else
+            {
+                text = step.Text;
+            }
+            if (_body.text != text) _body.text = text;
+        }
+
         private void OnDestroy()
         {
             if (_panel != null) Destroy(_panel);
+            if (_frame != null) Destroy(_frame.gameObject);
+            if (_subscribedOrders != null) _subscribedOrders.OnWrongOrderDelivered -= HandleWrongDelivery;
+            // Trả lại trạng thái bình thường cho các level khác.
+            OrderManager.TutorialHoldSpawning = false;
+            OrderManager.TutorialHoldExpiry = false;
+            OrderManager.TutorialNextOrder = null;
+            LevelTimerUIController.SetTutorialHold(false);
+            PlayerInputNetworkAdapter.SetInteractionFilter(null);
         }
 
         private void Update()
         {
             AnimatePanel();
             UpdateMarkers();
+            UpdateOrderHighlight();
 
             if (_finishTimer >= 0f)
             {
                 _finishTimer -= Time.unscaledDeltaTime;
-                if (_finishTimer < 0f) _panel.SetActive(false);
+                if (_finishTimer < 0f)
+                {
+                    _panel.SetActive(false);
+                    StartRealRound();
+                }
                 return;
             }
 
@@ -109,6 +292,12 @@ namespace PanicKitchen.Gameplay.Tutorial
                 _holdTimer -= Time.unscaledDeltaTime;
                 if (_holdTimer < 0f) Advance();
                 return;
+            }
+
+            SubscribeWrongDelivery();
+            if (_index < _steps.Count)
+            {
+                UpdateBody();
             }
 
             _pollTimer -= Time.unscaledDeltaTime;
@@ -142,7 +331,16 @@ namespace PanicKitchen.Gameplay.Tutorial
             {
                 _stepLabel.text = "TUTORIAL COMPLETE";
                 _stepLabel.color = DoneGreen;
-                _body.text = "Nice work! Finish the remaining orders before time runs out.";
+                PlayerInputNetworkAdapter.SetInteractionFilter(null); // tutorial xong: chạm được mọi thứ
+                if (_solo)
+                {
+                    _body.text = "Great job! The timer starts now. Keep serving orders!";
+                    _finishTimer = CompleteShowSeconds; // giữ panel vài giây rồi tắt HUD hướng dẫn và cho đồng hồ chạy
+                    _finished = true;
+                    RefreshExitLabel();
+                    return;
+                }
+                _body.text = "Great job! The timer starts now. Keep serving orders!";
                 _finishTimer = 6f;
                 return;
             }
@@ -156,6 +354,10 @@ namespace PanicKitchen.Gameplay.Tutorial
             _body.text = _steps[_index].Text;
             _pips[_index].color = CurrentYellow;
             _pollTimer = 0f;
+            _wrongFlashTimer = -1f;
+            RefreshExitLabel();
+            PlayerInputNetworkAdapter.SetInteractionFilter(_steps[_index].Allow, _steps[_index].BlockPickDrop);
+            _steps[_index].OnEnter?.Invoke();
             RefreshTargets();
         }
 
@@ -343,11 +545,38 @@ namespace PanicKitchen.Gameplay.Tutorial
             foreach (T c in FindObjectsByType<T>(FindObjectsSortMode.None)) into.Add(c.transform);
         }
 
+        private static int DeliveredOrders => OrderManager.Instance != null ? OrderManager.Instance.CompletedOrderCount : 0;
+
+        private static Func<GameObject, bool> Only<T>() where T : Component => go => go.GetComponentInParent<T>() != null;
+
+        // Đồ nằm trên quầy/thớt được tương tác qua chính quầy đó (carrier), nên quầy đang giữ thứ hợp lệ cũng phải được phép.
+        private static Func<GameObject, bool> OrHolding(Func<GameObject, bool> direct) => go =>
+        {
+            if (direct(go)) return true;
+            ICarrier carrier = go.GetComponentInParent<ICarrier>();
+            IHoldable item = carrier != null ? carrier.CarryingItem : null;
+            return item != null && direct(item.GetTransform().gameObject);
+        };
+
+        // Thớt đang đặt nguyên liệu (thớt trống không được highlight).
+        private static bool IsLoadedBoard(GameObject go)
+        {
+            ChoppingBoardNetworkAdapter board = go.GetComponentInParent<ChoppingBoardNetworkAdapter>();
+            return board != null && board.GetComponentInChildren<IngredientNetworkAdapter>() != null;
+        }
+
+        private static bool IsTomatoCrate(IngredientCrateNetworkAdapter crate) =>
+            crate != null && crate.IngredientData != null && crate.IngredientData.IngredientId == TomatoId;
+
         private void BuildSteps()
         {
+            // Mỗi bước chỉ cho chạm vào đúng thứ đang được hướng dẫn (Allow); các thứ khác không highlight và không nhận phím.
+
+            // 1 — Di chuyển. Chưa có đơn, chưa có đồng hồ, chưa chạm được gì.
             _steps.Add(new Step
             {
-                Text = "Use <b>W A S D</b> to move around the kitchen.",
+                Text = "Move with <b>W A S D</b>.",
+                Allow = _ => false,
                 IsDone = () =>
                 {
                     PlayerInputNetworkAdapter player = FindLocalPlayer();
@@ -362,36 +591,69 @@ namespace PanicKitchen.Gameplay.Tutorial
                 }
             });
 
+            // 2 — Lấy cà chua (đơn đầu tiên luôn là cà chua).
             _steps.Add(new Step
             {
-                Text = "Walk to a crate and press <b>Space</b> to grab an ingredient.",
+                Text = "Grab a <b>tomato</b> from its crate. Press <b>Space</b>.",
+                Allow = go => IsTomatoCrate(go.GetComponentInParent<IngredientCrateNetworkAdapter>()),
                 IsDone = () =>
                 {
                     foreach (IngredientNetworkAdapter ingredient in FindObjectsByType<IngredientNetworkAdapter>(FindObjectsSortMode.None))
                         if (ingredient.IsSpawned && ingredient.IsPickedUp) return true;
                     return false;
                 },
-                FillTargets = (into, _) => AddAll<IngredientCrateNetworkAdapter>(into)
+                FillTargets = (into, _) =>
+                {
+                    foreach (IngredientCrateNetworkAdapter crate in FindObjectsByType<IngredientCrateNetworkAdapter>(FindObjectsSortMode.None))
+                        if (IsTomatoCrate(crate)) into.Add(crate.transform);
+                }
             });
 
+            // 3 — Đặt lên thớt.
             _steps.Add(new Step
             {
-                Text = "Put it on a <b>Chopping Board</b> with <b>Space</b>, then hold <b>E</b> to chop it.",
+                Text = "Put it on the <b>chopping board</b>. Press <b>Space</b>.",
+                Allow = Only<ChoppingBoardNetworkAdapter>(),
+                IsDone = () =>
+                {
+                    foreach (IngredientNetworkAdapter ingredient in FindObjectsByType<IngredientNetworkAdapter>(FindObjectsSortMode.None))
+                        if (ingredient.IsSpawned && ingredient.GetComponentInParent<ChoppingBoardNetworkAdapter>() != null) return true;
+                    return false;
+                },
+                FillTargets = (into, _) => AddAll<ChoppingBoardNetworkAdapter>(into)
+            });
+
+            // 4 — Chặt (giữ E).
+            _steps.Add(new Step
+            {
+                Text = "Hold <b>E</b> to chop it.",
+                Allow = IsLoadedBoard,   // chỉ thớt đang có nguyên liệu mới highlight
+                BlockPickDrop = true,    // chỉ cho chặt (E), không cho nhấc nguyên liệu đi
                 IsDone = () =>
                 {
                     foreach (IngredientNetworkAdapter ingredient in FindObjectsByType<IngredientNetworkAdapter>(FindObjectsSortMode.None))
                         if (ingredient.IsSpawned && ingredient.IngredientState == PreparationState.Chopped) return true;
                     return false;
                 },
-                FillTargets = (into, player) => AddChopTargets(into, player)
+                FillTargets = (into, _) =>
+                {
+                    foreach (ChoppingBoardNetworkAdapter board in FindObjectsByType<ChoppingBoardNetworkAdapter>(FindObjectsSortMode.None))
+                        if (IsLoadedBoard(board.gameObject)) into.Add(board.transform);
+                }
             });
 
+            // 5 — Ghép đĩa. Từ đây mới ra đơn đầu tiên (đồng hồ vẫn đứng, đơn chưa hết hạn).
             _steps.Add(new Step
             {
-                Text = "Pick up a <b>Plate</b> and add the chopped ingredients. Match the order on the top of the screen!",
+                Text = "Grab a <b>plate</b> and add the tomato. Match the order!",
+                Allow = OrHolding(go => go.GetComponentInParent<PlateNetworkAdapter>() != null
+                                        || go.GetComponentInParent<PlateStationNetworkAdapter>() != null
+                                        || go.GetComponentInParent<ChoppingBoardNetworkAdapter>() != null
+                                        || go.GetComponentInParent<IngredientNetworkAdapter>() != null),
+                OnEnter = () => OrderManager.TutorialHoldSpawning = false,
                 IsDone = () =>
                 {
-                    // Xong khi có đĩa chứa ĐÚNG và ĐỦ một món của level (salad xà lách chỉ 1 nguyên liệu, salad cà chua 2).
+                    // Xong khi có đĩa chứa ĐÚNG và ĐỦ một món của level.
                     foreach (PlateNetworkAdapter plate in FindObjectsByType<PlateNetworkAdapter>(FindObjectsSortMode.None))
                         if (plate.IsSpawned && plate.CarryingItems != null && plate.CarryingItems.Count > 0
                             && plate.MatchingRecipe != null && plate.MatchingRecipe.IsContainAll(plate.CarryingItems)) return true;
@@ -399,55 +661,30 @@ namespace PanicKitchen.Gameplay.Tutorial
                 },
                 FillTargets = (into, player) =>
                 {
-                    IngredientNetworkAdapter heldIngredient = player.GetComponentInChildren<IngredientNetworkAdapter>();
-                    if (heldIngredient != null)
-                    {
-                        // Đang cầm nguyên liệu: đã thái → đưa vào đĩa; chưa thái → mang tới thớt.
-                        if (heldIngredient.IngredientState == PreparationState.Chopped) AddPlates(into, false);
-                        else AddAll<ChoppingBoardNetworkAdapter>(into);
-                        return;
-                    }
-
-                    // Cầm đĩa hoặc tay không: chỉ vào nguyên liệu đã thái còn lại; hết thì chỉ vào bước chuẩn bị tiếp theo.
+                    // Chưa cầm đĩa: chỉ vào bệ đĩa (đĩa xếp sẵn trong đó), không chỉ vào từng đĩa.
+                    if (player.GetComponentInChildren<PlateNetworkAdapter>() == null) { AddAll<PlateStationNetworkAdapter>(into); return; }
                     AddChoppedIngredients(into, player);
-                    if (into.Count == 0) AddChopTargets(into, player);
-                    if (player.GetComponentInChildren<PlateNetworkAdapter>() == null) AddPlates(into, false);
+                    if (into.Count == 0) AddAll<ChoppingBoardNetworkAdapter>(into);
                 }
             });
 
+            // 6 — Giao đĩa. Giao xong đơn đầu tiên thì mới bắt đầu có áp lực (bước sau).
             _steps.Add(new Step
             {
-                Text = "Carry the plate to the <b>Delivery Counter</b> and drop it with <b>Space</b>.",
-                IsDone = () =>
-                {
-                    ScoreManager score = ScoreManager.Instance;
-                    return score != null && score.CurrentScore > _scoreAtStart;
-                },
+                Text = "Take the plate to the <b>delivery counter</b>. Press <b>Space</b>.",
+                Allow = OrHolding(go => go.GetComponentInParent<DeliveryCounterNetworkAdapter>() != null
+                                        || go.GetComponentInParent<PlateNetworkAdapter>() != null
+                                        || go.GetComponentInParent<PlateStationNetworkAdapter>() != null
+                                        || go.GetComponentInParent<ChoppingBoardNetworkAdapter>() != null),
+                IsDone = () => DeliveredOrders >= OrdersAfterDeliverStep,
                 FillTargets = (into, player) =>
                 {
                     if (player.GetComponentInChildren<PlateNetworkAdapter>() != null) AddAll<DeliveryCounterNetworkAdapter>(into);
                     else AddPlates(into, true); // chưa cầm đĩa → chỉ vào đĩa đã có món
                 }
             });
-            // Đĩa bẩn (Sink) và nấu (Pot/Stove) sẽ được dạy ở các level sau — không đưa vào tutorial này.
-        }
 
-        // Thớt khi đang cầm nguyên liệu; thớt đang có nguyên liệu chưa thái (để giữ E); chưa có gì thì chỉ thùng nguyên liệu.
-        private static void AddChopTargets(List<Transform> into, Transform player)
-        {
-            if (player.GetComponentInChildren<IngredientNetworkAdapter>() != null)
-            {
-                AddAll<ChoppingBoardNetworkAdapter>(into);
-                return;
-            }
-
-            foreach (IngredientNetworkAdapter ingredient in FindObjectsByType<IngredientNetworkAdapter>(FindObjectsSortMode.None))
-            {
-                if (!ingredient.IsSpawned || ingredient.IngredientState == PreparationState.Chopped) continue;
-                ChoppingBoardNetworkAdapter board = ingredient.GetComponentInParent<ChoppingBoardNetworkAdapter>();
-                if (board != null) into.Add(board.transform);
-            }
-            if (into.Count == 0) AddAll<IngredientCrateNetworkAdapter>(into);
+            // Giao đúng một đơn là xong tutorial (không có vòng cuối). Đĩa bẩn (Sink) và nấu (Pot/Stove) sẽ được dạy ở các level sau — layout tutorial chưa có sink, không đưa vào.
         }
 
         private static void AddChoppedIngredients(List<Transform> into, Transform player)
@@ -482,10 +719,7 @@ namespace PanicKitchen.Gameplay.Tutorial
 
         private void BuildUI()
         {
-            ScoreManager score = ScoreManager.Instance;
-            _scoreAtStart = score != null ? score.CurrentScore : 0;
-
-            var canvasGo = new GameObject("TutorialCanvas", typeof(Canvas), typeof(CanvasScaler));
+            var canvasGo = new GameObject("TutorialCanvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
             var canvas = canvasGo.GetComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             canvas.sortingOrder = 0; // thấp hơn Canvas_HUD / Canvas_Panel (=1) để Pause và popup luôn nằm trên tutorial
@@ -504,7 +738,7 @@ namespace PanicKitchen.Gameplay.Tutorial
             _panelRect.anchorMax = new Vector2(0.5f, 0f);
             _panelRect.pivot = new Vector2(0.5f, 0f);
             _panelRect.anchoredPosition = new Vector2(0f, 60f);
-            _panelRect.sizeDelta = new Vector2(1000f, 175f); // chừa chỗ cho thanh pip phía trên, tách khỏi nhãn bước
+            _panelRect.sizeDelta = new Vector2(1000f, 215f); // chừa chỗ cho thanh pip phía trên và dòng gợi ý phía dưới
             _panelBg = bg.GetComponent<Image>();
             _panelBg.color = PanelColor;
             _panelBg.raycastTarget = false;
@@ -512,6 +746,28 @@ namespace PanicKitchen.Gameplay.Tutorial
             BuildPips(bg.transform);
             _stepLabel = CreateText(bg.transform, "Step", 26, new Vector2(0f, 45f), CurrentYellow);
             _body = CreateText(bg.transform, "Body", 34, new Vector2(0f, -15f), Color.white);
+            if (_solo) BuildExitButton(bg.transform);
+        }
+
+        // Nút góc trên-phải của panel. Chữ SKIP trong lúc học, đổi thành FINISH khi xong hết các bước.
+        private void BuildExitButton(Transform parent)
+        {
+            var go = new GameObject("ExitButton", typeof(RectTransform), typeof(Image), typeof(Button));
+            go.transform.SetParent(parent, false);
+            var rect = (RectTransform)go.transform;
+            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(1f, 1f);
+            rect.sizeDelta = new Vector2(150f, 46f);
+            rect.anchoredPosition = new Vector2(-14f, -14f);
+
+            var image = go.GetComponent<Image>();
+            image.color = new Color(1f, 1f, 1f, 0.18f);
+            go.GetComponent<Button>().onClick.AddListener(OnExitClicked);
+
+            _exitLabel = CreateText(go.transform, "Label", 26, Vector2.zero, Color.white);
+            _exitLabel.text = "SKIP";
+            _exitLabel.raycastTarget = false;
+            var labelRect = (RectTransform)_exitLabel.transform;
+            labelRect.offsetMin = labelRect.offsetMax = Vector2.zero;
         }
 
         // Thanh tiến độ: mỗi bước một ô — xám (chưa tới), vàng (đang làm), xanh (xong).

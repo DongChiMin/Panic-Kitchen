@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using PanicKitchen.Data;
+using PanicKitchen.Feel;
 using PanicKitchen.Network.Gameplay;
 using PanicKitchen.UI;
 using Unity.Netcode;
@@ -113,6 +114,7 @@ namespace PanicKitchen.UI
                 _view.Hide();
 
                 // Countdown đã chạy xong -> giờ mới bắt đầu tính giờ cho level.
+                MusicEvents.Request(MusicCue.Gameplay);
                 _onStartLevelTimer.Raise();
                 _gameResumeEvent.Raise();
             });

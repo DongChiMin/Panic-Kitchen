@@ -69,7 +69,18 @@ namespace PanicKitchen.Gameplay.Feel
 
         private static void TryCreate(Scene scene)
         {
-            if (_instance != null || scene.name != GameplaySceneName) return;
+            if (scene.name != GameplaySceneName) return;
+
+            // Nạp lại chính scene Gameplay (Retry / Next / đổi level): director của lần chơi trước chưa kịp bị hủy
+            // lúc sceneLoaded bắn ra → bỏ nó đi (tắt trước để ngừng nghe event ngay) rồi tạo bản mới cho scene mới.
+            if (_instance != null)
+            {
+                if (_instance.gameObject.scene == scene) return;
+                _instance.enabled = false;
+                Destroy(_instance.gameObject);
+                _instance = null;
+            }
+
             var go = new GameObject("GameFeelDirector");
             SceneManager.MoveGameObjectToScene(go, scene);
             _instance = go.AddComponent<GameFeelDirector>();

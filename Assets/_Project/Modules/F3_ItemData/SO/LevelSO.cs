@@ -12,7 +12,10 @@ namespace PanicKitchen.Item
         public float levelDuration = 180f;
         public bool PlateBeDirty = false;
 
-        [Tooltip("Level dùng để test mechanic: chỉ hiện trong Level Select khi chạy trong Unity Editor.")]
+        [Tooltip("Số đĩa sạch xếp sẵn trong PlateStation khi level bắt đầu (0 = bệ trống, đĩa chỉ về sau khi giao món).")]
+        [Min(0)] public int plateStationStock = 0;
+
+        [Tooltip("Level dùng để test mechanic: mặc định ẩn trong Level Select, chỉ hiện sau khi bấm UNLOCK ALL (DEBUG) (Editor / Development Build).")]
         public bool isDebug = false;
 
         [Tooltip("Level hướng dẫn: bật TutorialDirector (prompt từng bước) khi vào level này.")]

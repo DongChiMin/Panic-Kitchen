@@ -58,7 +58,7 @@ public class AuthService : IAuthService
         _context.Users.Add(user);
         await _context.SaveChangesAsync();
 
-        return await StartLoginAsync(user);
+        return await StartLoginAsync(user, isNewAccount: true);
     }
 
     public async Task<AuthResponse> LoginAsync(LoginRequest request)
@@ -103,6 +103,7 @@ public class AuthService : IAuthService
             throw new Exception("Invalid credentials");
         }
 
+        bool isNewAccount = user == null;
         if (user == null)
         {
             int userCount = await _context.Users.CountAsync();
@@ -123,7 +124,7 @@ public class AuthService : IAuthService
         }
 
         await _context.SaveChangesAsync();
-        return await StartLoginAsync(user);
+        return await StartLoginAsync(user, isNewAccount);
     }
 
     public async Task<AuthResponse> RefreshTokenAsync(string refreshToken)
@@ -135,7 +136,7 @@ public class AuthService : IAuthService
         return response;
     }
 
-    private async Task<AuthResponse> StartLoginAsync(User user)
+    private async Task<AuthResponse> StartLoginAsync(User user, bool isNewAccount = false)
     {
         await using var transaction = await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
         user.CurrentLoginSessionId = Guid.NewGuid();
@@ -147,6 +148,7 @@ public class AuthService : IAuthService
         await _context.SaveChangesAsync();
         await _refreshTokenService.RevokeAllForUserAsync(user.Id);
         var response = await BuildAuthResponseAsync(user);
+        response.IsNewAccount = isNewAccount;
         await transaction.CommitAsync();
         return response;
     }

@@ -99,3 +99,11 @@ cd _Server && docker compose up -d     # API: http://localhost:5000, PostgreSQL 
 - **Mixer**: `Assets/_Shared/Audio/PanicKitchenMain.mixer` (Music / SFX / UI / Ambience). Dựng lại tất cả: menu `PanicKitchen/Audio/Build All`.
 - Clip ngoài OC2 nằm ở `Assets/_Shared/Audio/UI/`. Một số `.wav` Overcooked (item_pickup/putdown, UI_Button_Drop, UIPop_03) đã vá header RIFF (size = 0) để Unity import được.
 - Chưa có: nhạc nền (menu/lobby/màn chơi/tổng kết — chờ chọn thêm), `WorldSO.music` chưa được ai phát; nhạc gấp mới chỉ tăng pitch `AudioManager.musicSource` khi `LevelEnding`.
+
+## Cheat Panel (chỉ Editor + Development Build)
+
+- **Phím tắt**: `` ` `` (Backquote, dưới Esc) mở/đóng; không mở khi đang gõ vào ô input. Panel đen alpha thấp, kéo bằng thanh tiêu đề, canvas sortingOrder 32000. Release build không tạo panel (code bọc `#if UNITY_EDITOR || DEVELOPMENT_BUILD`).
+- **Đăng ký**: `DongChiMin.Shared.Cheats.CheatRegistry.GetOrCreateTab("Tên", order).AddButton/AddToggle/AddLabel(...)` (`_Shared/Cheats/`). Module nào cũng đăng ký được trong `[RuntimeInitializeOnLoadMethod(BeforeSceneLoad)]`; `IsEnabled` để làm mờ nút.
+- **UI**: assembly `PanicKitchen.Cheats` (`_Project/Modules/F1_Gameplay/Cheats/`): `CheatPanelBootstrap` (canvas + phím tắt), `CheatPanelView` (dựng tab/nút từ registry), `CheatPanelDrag`; prefab `Resources/CheatPanel` dựng bởi menu `PanicKitchen/Cheats/Build Panel Prefab` (Editor asmdef riêng).
+- **Tab Gameplay** (`GameplayCheatTab`): điểm ±, thêm/hoàn thành order, ±30s, kết thúc level, chặt nhanh x5, chạy nhanh x1.5, bỏ cooldown dash — đi qua `CheatController` (host-only, ClientRpc đồng bộ hệ số `GameplayCheatModifiers` tới mọi máy; reset khi despawn).
+- **Tab System** (`_Menu/Modules/F4_Core/Cheat/SystemCheatTab.cs`): mở khóa mọi level (`DebugUnlockState`, dùng chung với nút UNLOCK ALL) và xóa dữ liệu cá nhân (`PersonalDataReset`, hỏi `ConfirmData.Ask`; giữ token, cài đặt, kết quả chưa gửi). Thêm key per-user mới → thêm vào `PersonalDataReset.KeyPrefixes`.

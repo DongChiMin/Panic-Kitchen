@@ -347,6 +347,7 @@ namespace PanicKitchen.Network.Gameplay
                     _carryingItemsNet.Add(new IngredientRequirementNet { ingredientId = ingredient.ingredient.IngredientId, requiredState = ingredient.requiredState });
                 }
 
+                PotPourClientRpc();
                 return;
             }
             
@@ -365,6 +366,21 @@ namespace PanicKitchen.Network.Gameplay
 
             //Xóa nguyên liệu khỏi scene
             NetworkItemSpawner.Instance.Server_DespawnItem(holdable.GetTransform().gameObject);
+            IngredientAddedClientRpc();
+        }
+
+        // Nguyên liệu đặt lên đĩa bị despawn ngay nên không có PutDown riêng → báo mọi máy
+        [ClientRpc]
+        private void IngredientAddedClientRpc()
+        {
+            GameFeelEvents.Raise(FeelEvent.PutDown, transform.position);
+        }
+
+        // Server_CarryItem chỉ chạy ở server → báo mọi máy (kể cả host) phát âm trút món ra đĩa
+        [ClientRpc]
+        private void PotPourClientRpc()
+        {
+            GameFeelEvents.Raise(FeelEvent.PotPour, transform.position, (int)NetworkObjectId);
         }
 
         public Transform GetHoldPoint()

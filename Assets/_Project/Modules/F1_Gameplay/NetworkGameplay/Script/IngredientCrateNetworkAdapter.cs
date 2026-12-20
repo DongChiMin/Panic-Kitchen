@@ -16,6 +16,9 @@ namespace PanicKitchen.Network.Gameplay
         private IHoldable _carryingItem;
         private ulong _networkId;
 
+        /// <summary>Nguyên liệu của thùng này (tutorial dùng để chỉ đúng thùng cà chua).</summary>
+        public IngredientSO IngredientData => _ingredientCrate != null ? _ingredientCrate.IngredientData : null;
+
         public override void OnNetworkSpawn()
         {
             base.OnNetworkSpawn();

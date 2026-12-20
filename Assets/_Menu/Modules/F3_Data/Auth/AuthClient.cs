@@ -55,6 +55,8 @@ namespace PanicKitchen.Menu.Data
         public string Username;
         public string Email;
         public string AvatarUrl;
+        /// <summary>Server bật cờ này duy nhất ở phản hồi của lần tạo tài khoản.</summary>
+        public bool IsNewAccount;
     }
 
     [Serializable]

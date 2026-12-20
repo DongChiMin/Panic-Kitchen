@@ -65,7 +65,8 @@ namespace PanicKitchen.Gameplay.UI
             // Controller là NetworkBehaviour trong scene nên có thể xuất hiện sau panel (và đổi khi nạp lại scene).
             if (LevelChangeController.Instance != _controller) Bind(LevelChangeController.Instance);
 
-            bool host = IsHostNow;
+            // Tutorial một mình không có level để chọn: ẩn Select Level.
+            bool host = IsHostNow && !DongChiMin.Shared.GameplaySessionData.IsSolo;
             if (host != _isHost)
             {
                 _isHost = host;
@@ -96,7 +97,7 @@ namespace PanicKitchen.Gameplay.UI
 
         private void Open()
         {
-            if (!IsHostNow || _controller == null) return;
+            if (!IsHostNow || _controller == null || DongChiMin.Shared.GameplaySessionData.IsSolo) return;
             SelectRequested?.Invoke();
         }
 

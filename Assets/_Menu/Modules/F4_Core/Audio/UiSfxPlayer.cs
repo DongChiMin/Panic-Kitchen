@@ -16,7 +16,7 @@ namespace PanicKitchen.Menu.Core
     {
         private const string LibraryResourcePath = "UiSfxLibrary";
         private const int PoolSize = 6;
-        private const float ScanInterval = 0.5f;
+        private const float ScanInterval = 0.1f; // thẻ người chơi/nút sinh động: gắn tiếng sớm để bấm ngay không bị lọt
         private const float MinRepeatSeconds = 0.04f;
 
         private static UiSfxPlayer _instance;
@@ -76,18 +76,17 @@ namespace PanicKitchen.Menu.Core
             SceneManager.sceneLoaded -= HandleSceneLoaded;
         }
 
-        // Panel Show/Hide lúc vừa vào scene là khởi tạo UI, không phải người dùng mở → bỏ qua; Gameplay: tạm dừng/tiếp tục chưa có âm
-        private const string GameplayScene = "Gameplay";
+        // Panel Show/Hide lúc vừa vào scene là khởi tạo UI, không phải người dùng mở → bỏ qua
         private const float PanelQuietSeconds = 0.8f;
         private float _sceneLoadedAt;
 
         private void HandleSceneLoaded(Scene scene, LoadSceneMode mode) => _sceneLoadedAt = Time.unscaledTime;
 
-        private bool PanelSoundAllowed() =>
-            Time.unscaledTime - _sceneLoadedAt > PanelQuietSeconds && SceneManager.GetActiveScene().name != GameplayScene;
+        private bool PanelSoundAllowed(BasePanel panel) =>
+            panel.PlaysUiSound && Time.unscaledTime - _sceneLoadedAt > PanelQuietSeconds;
 
-        private void HandlePanelShown(BasePanel panel) { if (PanelSoundAllowed()) UiSfxEvents.Play(UiSfx.PanelOpen); }
-        private void HandlePanelHidden(BasePanel panel) { if (PanelSoundAllowed()) UiSfxEvents.Play(UiSfx.PanelClose); }
+        private void HandlePanelShown(BasePanel panel) { if (PanelSoundAllowed(panel)) UiSfxEvents.Play(UiSfx.PanelOpen); }
+        private void HandlePanelHidden(BasePanel panel) { if (PanelSoundAllowed(panel)) UiSfxEvents.Play(UiSfx.PanelClose); }
         private void HandleConfirm(string title, string message, string confirmLabel, System.Action onConfirm) => UiSfxEvents.Play(UiSfx.PanelOpen);
 
         private void OnDestroy()
@@ -113,6 +112,7 @@ namespace PanicKitchen.Menu.Core
 
         private static void HandleToast(string message, ToastType type)
         {
+            if (ToastData.SuppressSound) return;
             if (type == ToastType.Success) UiSfxEvents.Play(UiSfx.ToastSuccess);
             else if (type == ToastType.Error) UiSfxEvents.Play(UiSfx.ToastError);
         }

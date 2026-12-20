@@ -13,6 +13,21 @@ namespace PanicKitchen.Network.Gameplay
     {
         [SerializeField] private PlayerInputHandler inputHandler;
         [SerializeField] private PlayerMover playerMover;
+
+        private static bool _pickDropBlocked;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetTutorialBlocks() => _pickDropBlocked = false;
+
+        /// <summary>
+        /// Tutorial: chỉ cho tương tác với vật thể mà <paramref name="filter"/> trả true (null = bỏ chặn).
+        /// <paramref name="blockPickDrop"/> = true thì phím cầm/thả (Space) bị khóa hẳn, chỉ còn phím tương tác (E).
+        /// </summary>
+        public static void SetInteractionFilter(System.Func<GameObject, bool> filter, bool blockPickDrop = false)
+        {
+            ObjectDetector.InteractionFilter = filter;
+            _pickDropBlocked = filter != null && blockPickDrop;
+        }
         [SerializeField] private PlayerActionNetworkAdapter _playerActionNetwork;
         [SerializeField] private PlayerSkin _playerSkin;
 
@@ -70,6 +85,7 @@ namespace PanicKitchen.Network.Gameplay
 
             PanicKitchen.Feel.GameFeelEvents.Raise(PanicKitchen.Feel.FeelEvent.PlayerSpawn, transform.position, GetInstanceID());
 
+            _playerSkin.AudioTriggered += HandleSkinAudioTrigger;
             _isDashing.OnValueChanged += OnDashingChanged;
             _isCarrying.OnValueChanged += OnCarryStateChange;
             _movementSpeed.OnValueChanged += OnMovementSpeedChanged;
@@ -141,9 +157,24 @@ namespace PanicKitchen.Network.Gameplay
             return DongChiMin.Shared.LobbySlotColors.Get((int)(clientId % 4));
         }
 
+        // AudioTrigger nhúng trong clip chef → âm đúng khung hình (dao chạm thớt, tay chạm nước) ở mọi máy
+        private void HandleSkinAudioTrigger(string audioName)
+        {
+            switch (audioName)
+            {
+                case "Chop":
+                    PanicKitchen.Feel.GameFeelEvents.Raise(PanicKitchen.Feel.FeelEvent.ChopHit, transform.position, GetInstanceID());
+                    break;
+                case "WashingSplash":
+                    PanicKitchen.Feel.GameFeelEvents.Raise(PanicKitchen.Feel.FeelEvent.WashSplash, transform.position, GetInstanceID());
+                    break;
+            }
+        }
+
         public override void OnNetworkDespawn()
         {
             base.OnNetworkDespawn();
+            if (_playerSkin != null) _playerSkin.AudioTriggered -= HandleSkinAudioTrigger;
 
             if (IsOwner)
             {
@@ -229,6 +260,7 @@ namespace PanicKitchen.Network.Gameplay
         private void HandleThrowInput()
         {
             if (!IsControlled || IsLevelLoading) return;
+            if (ObjectDetector.InteractionFilter != null) return; // đang bị chặn tương tác (tutorial): không ném đồ lung tung
             RequestThrowServerRpc();
         }
 
@@ -332,6 +364,14 @@ namespace PanicKitchen.Network.Gameplay
 
             Vector3 direction = (transform.forward + Vector3.up * _throwUpFactor).normalized;
             throwable.Server_OnThrown(direction * _throwSpeed);
+            ThrowReleasedClientRpc();
+        }
+
+        // Đồ vừa rời tay → mọi máy phát âm ném
+        [ClientRpc]
+        private void ThrowReleasedClientRpc()
+        {
+            PanicKitchen.Feel.GameFeelEvents.Raise(PanicKitchen.Feel.FeelEvent.Throw, transform.position, GetInstanceID());
         }
 
         [ClientRpc]
@@ -350,7 +390,7 @@ namespace PanicKitchen.Network.Gameplay
 
         private void HandlePickDropInput()
         {
-            if (!IsControlled || IsLevelLoading) return;
+            if (!IsControlled || IsLevelLoading || _pickDropBlocked) return;
             RequestPickDropServerRpc();
         }
 
@@ -426,7 +466,11 @@ namespace PanicKitchen.Network.Gameplay
                     if(carryingPlate != null && trashCanAdapter != null)
                     {
                         //plate thả item
-                        if(carryingPlate.IsCarrying) carryingPlate.Server_DropItem();
+                        if(carryingPlate.IsCarrying)
+                        {
+                            carryingPlate.Server_DropItem();
+                            trashCanAdapter.Server_NotifyContentsTrashed();
+                        }
                         return;
                     }
 
@@ -481,7 +525,11 @@ namespace PanicKitchen.Network.Gameplay
                     if(carryingPot != null && trashCanAdapter != null)
                     {
                         //pot thả item
-                        if(carryingPot.IsCarrying) carryingPot.Server_DropItem();
+                        if(carryingPot.IsCarrying)
+                        {
+                            carryingPot.Server_DropItem();
+                            trashCanAdapter.Server_NotifyContentsTrashed();
+                        }
                         return;
                     }
 

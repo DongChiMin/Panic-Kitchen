@@ -40,6 +40,9 @@ namespace DongChiMin.Shared
         public static GameSessionSnapshot Snapshot { get; private set; }
         public static string SelectedLevelName => Snapshot?.MapId ?? string.Empty;
 
+        /// <summary>Ván chơi một mình ngoài lobby (tutorial offline): có snapshot nhưng không có mã phòng.</summary>
+        public static bool IsSolo => Snapshot != null && string.IsNullOrEmpty(Snapshot.LobbyCode);
+
         public static void SetSnapshot(GameSessionSnapshot snapshot)
         {
             Snapshot = snapshot ?? throw new ArgumentNullException(nameof(snapshot));

@@ -33,7 +33,7 @@ MonoBehaviour:
     layers: 1
   - id: 3
     clips:
-    - {fileID: 8300000, guid: 36b44ae3055411e40b74998e0a77e4ec, type: 3}
+    - {fileID: 8300000, guid: cbdf1552a6d0f774eb6d4729bb048a60, type: 3}
     volume: 0.8
     pitchRange: {x: 0.98, y: 1.02}
     layers: 1
@@ -94,23 +94,28 @@ MonoBehaviour:
   music:
   - id: 0
     clips:
-    - {fileID: 8300000, guid: 6d164688dd9a72a48b38c6467e9b32a9, type: 3}
+    - {fileID: 8300000, guid: 0dede15d1350c4d4b830c3cb875854df, type: 3}
     volume: 0.6
     loop: 1
+    loopClip: {fileID: 0}
   - id: 1
     clips:
     - {fileID: 8300000, guid: 0dede15d1350c4d4b830c3cb875854df, type: 3}
     volume: 0.6
     loop: 1
+    loopClip: {fileID: 0}
   - id: 2
-    clips: []
-    volume: 0.6
+    clips:
+    - {fileID: 8300000, guid: 66108e5f603702c4f84b6cf20f1f856a, type: 3}
+    volume: 0.45
     loop: 1
+    loopClip: {fileID: 0}
   - id: 3
     clips:
-    - {fileID: 8300000, guid: 573987ff3ea36634eb3c1b76936722c8, type: 3}
+    - {fileID: 8300000, guid: 2b364b27e0a65a54fa0b4b8295a80287, type: 3}
     volume: 0.7
     loop: 0
+    loopClip: {fileID: 8300000, guid: 826d5b923651f4142940ff1c229871fb, type: 3}
   uiGroup: {fileID: -4123552901135911225, guid: 1bb38d1e7b3d8fa469e61d876c9fa7ae, type: 2}
   sfxGroup: {fileID: -7311467533062027412, guid: 1bb38d1e7b3d8fa469e61d876c9fa7ae, type: 2}
   musicGroup: {fileID: 5156015165712328563, guid: 1bb38d1e7b3d8fa469e61d876c9fa7ae, type: 2}

@@ -25,6 +25,7 @@ namespace PanicKitchen.Network.Gameplay.EditorTools
             public int order, orders, one, two, three;
             public float duration;
             public bool tutorial, dirty;
+            public int stationPlates;
             public string[] dishes, grid;
         }
 
@@ -39,12 +40,12 @@ namespace PanicKitchen.Network.Gameplay.EditorTools
         public static readonly LevelDef Tutorial = new LevelDef
         {
             asset = LevelDir + "Level_Tutorial.asset", layout = "Layout_Tutorial", thumb = "Thumb_Level_Tutorial", id = "tutorial", name = "Tutorial",
-            tutorial = true, order = 1, duration = 300, orders = 1, one = 80, two = 160, three = 240, dishes = new[] { "salad_l", "salad_lt" },
+            tutorial = true, stationPlates = 2, order = 1, duration = 120, orders = 1, one = 80, two = 160, three = 240, dishes = new[] { "salad_t", "salad_l", "salad_lt" },
             grid = new[]
             {
                 "#....DD...#",
-                "t.........q",
-                "l.........q",
+                "t.........#",
+                "l.........#",
                 "#.........P",
                 "#.........#",
                 "#.........#",
@@ -285,6 +286,7 @@ namespace PanicKitchen.Network.Gameplay.EditorTools
             level.levelName = def.name;
             level.levelDuration = def.duration;
             level.PlateBeDirty = def.dirty;
+            level.plateStationStock = def.stationPlates;
             level.isDebug = false;
             level.isTutorial = def.tutorial;
             level.world = AssetDatabase.LoadAssetAtPath<WorldSO>("Assets/_Project/Modules/F3_ItemData/Data/World/World_Burger.asset");

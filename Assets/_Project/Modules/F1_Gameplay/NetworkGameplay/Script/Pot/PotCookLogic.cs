@@ -46,6 +46,7 @@ namespace PanicKitchen.Network.Gameplay
         private bool _burntFired;
         private bool _isWarning;
         private float _warningPhase;
+        private int _warningBeat = -1;
         private bool _isDone;
         private float _donePop = 1f;
         private Coroutine _cookingCoroutine;
@@ -236,6 +237,7 @@ namespace PanicKitchen.Network.Gameplay
             if (_isWarning == active) return;
             _isWarning = active;
             _warningPhase = 0f;
+            _warningBeat = -1;
 
             if (_burnWarningIcon != null)
             {
@@ -254,6 +256,14 @@ namespace PanicKitchen.Network.Gameplay
             t = Mathf.Clamp01(t);
             _warningPhase += Time.deltaTime * Mathf.Lerp(1.5f, 6f, t * t) * Mathf.PI * 2f;
             float pulse = 0.5f + 0.5f * Mathf.Sin(_warningPhase);
+
+            // Âm bíp đồng bộ icon: mỗi lần pulse chạm đỉnh (phase = π/2 + k·2π) bắn một nhịp
+            int beat = Mathf.FloorToInt((_warningPhase - Mathf.PI * 0.5f) / (Mathf.PI * 2f));
+            if (beat > _warningBeat)
+            {
+                _warningBeat = beat;
+                GameFeelEvents.Raise(FeelEvent.CookWarningBeat, transform.position, GetInstanceID());
+            }
             // 0.15s đầu: pop-in từ 0 lên để icon không "giật" xuất hiện
             float popIn = Mathf.Clamp01(_warningPhase / (Mathf.PI * 0.6f));
             float scale = Mathf.Lerp(0.95f, 1.2f + 0.15f * t, pulse) * Mathf.SmoothStep(0f, 1f, popIn);

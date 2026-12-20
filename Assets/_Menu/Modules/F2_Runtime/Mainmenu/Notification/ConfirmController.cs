@@ -13,6 +13,7 @@ namespace PanicKitchen.Menu.Runtime
         private static ConfirmController _instance;
         [SerializeField] private ConfirmView view;
         private Action _pending;
+        private Action _pendingCancel;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStaticState() => _instance = null;
@@ -75,6 +76,8 @@ namespace PanicKitchen.Menu.Runtime
         private void HandleAsk(string title, string message, string confirmLabel, Action onConfirm)
         {
             _pending = onConfirm;
+            _pendingCancel = ConfirmData.TakeCancelCallback();
+            view.SetPositiveStyle(ConfirmData.TakePositiveStyle());
             view.Show(title, message, confirmLabel);
         }
 
@@ -82,14 +85,18 @@ namespace PanicKitchen.Menu.Runtime
         {
             var action = _pending;
             _pending = null;
+            _pendingCancel = null;
             view.Hide();
             action?.Invoke();
         }
 
         private void OnCancel()
         {
+            var cancel = _pendingCancel;
             _pending = null;
+            _pendingCancel = null;
             view.Hide();
+            cancel?.Invoke();
         }
     }
 }

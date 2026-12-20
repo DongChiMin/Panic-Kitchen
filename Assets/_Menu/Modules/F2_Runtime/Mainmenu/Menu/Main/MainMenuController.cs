@@ -27,6 +27,7 @@ namespace PanicKitchen.Menu.Runtime
             {
                 if (view.BTN_CreateLobby != null) { view.BTN_CreateLobby.onClick.RemoveListener(OnCreateLobbyClicked); view.BTN_CreateLobby.onClick.AddListener(OnCreateLobbyClicked); }
                 if (view.BTN_JoinLobby != null) { view.BTN_JoinLobby.onClick.RemoveListener(OnJoinLobbyClicked); view.BTN_JoinLobby.onClick.AddListener(OnJoinLobbyClicked); }
+                if (view.BTN_Tutorial != null) { view.BTN_Tutorial.onClick.RemoveListener(TutorialLauncher.StartFromMenu); view.BTN_Tutorial.onClick.AddListener(TutorialLauncher.StartFromMenu); }
                 if (view.BTN_Account != null) { view.BTN_Account.onClick.RemoveListener(OnAccountClicked); view.BTN_Account.onClick.AddListener(OnAccountClicked); }
                 if (view.BTN_Setting != null) { view.BTN_Setting.onClick.RemoveListener(OnSettingClicked); view.BTN_Setting.onClick.AddListener(OnSettingClicked); }
                 if (view.BTN_FriendList != null) { view.BTN_FriendList.onClick.RemoveListener(OnFriendListClicked); view.BTN_FriendList.onClick.AddListener(OnFriendListClicked); }
@@ -91,12 +92,15 @@ namespace PanicKitchen.Menu.Runtime
         {
             UserSession.OnUsernameChanged -= HandleUsernameChanged;
             if (FriendRequestData.Instance != null)
+            {
                 FriendRequestData.Instance.OnNewRequestCountChanged -= HandleNewRequestCountChanged;
                 FriendRequestData.Instance.OnNewFriendsChanged -= RefreshFriendBadge;
+            }
             if (view != null)
             {
                 if (view.BTN_CreateLobby != null) view.BTN_CreateLobby.onClick.RemoveListener(OnCreateLobbyClicked);
                 if (view.BTN_JoinLobby != null) view.BTN_JoinLobby.onClick.RemoveListener(OnJoinLobbyClicked);
+                if (view.BTN_Tutorial != null) view.BTN_Tutorial.onClick.RemoveListener(TutorialLauncher.StartFromMenu);
                 if (view.BTN_Account != null) view.BTN_Account.onClick.RemoveListener(OnAccountClicked);
                 if (view.BTN_Setting != null) view.BTN_Setting.onClick.RemoveListener(OnSettingClicked);
                 if (view.BTN_FriendList != null) view.BTN_FriendList.onClick.RemoveListener(OnFriendListClicked);

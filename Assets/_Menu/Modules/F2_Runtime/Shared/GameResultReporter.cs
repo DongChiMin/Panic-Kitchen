@@ -24,6 +24,7 @@ namespace PanicKitchen.Menu.Core
         {
             LevelSO level = GameplayLevelSelection.Resolve(null);
             if (level == null || level.isDebug || string.IsNullOrEmpty(level.ID)) return;
+            if (DongChiMin.Shared.GameplaySessionData.IsSolo) return; // tutorial offline: không có phòng, không tính tiến trình
             if (!UserSession.IsLoggedIn || string.IsNullOrEmpty(UserSession.UserId)) return;
             LastPlayedLevelData.Set(level.ID); // cả khi đổi level trong ván (Next/Select Level) — lobby tự chọn theo level này
 

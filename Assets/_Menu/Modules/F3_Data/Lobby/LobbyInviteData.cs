@@ -11,7 +11,18 @@ namespace PanicKitchen.Menu.Data
     public class LobbyInviteData : Singleton<LobbyInviteData>
     {
         public const float InviteLifetimeSeconds = 10f;
+        private static bool _isQuitting;
         private readonly List<LobbyInviteDto> _invites = new();
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStaticState()
+        {
+            _isQuitting = false;
+            Application.quitting -= MarkQuitting;
+            Application.quitting += MarkQuitting;
+        }
+
+        private static void MarkQuitting() => _isQuitting = true;
 
         public IReadOnlyList<LobbyInviteDto> Invites => _invites;
         public event Action OnInvitesChanged;
@@ -30,9 +41,9 @@ namespace PanicKitchen.Menu.Data
         public static LobbyInviteData EnsureInstance()
         {
             if (Singleton<LobbyInviteData>.Instance != null) return Singleton<LobbyInviteData>.Instance;
+            if (_isQuitting || !Application.isPlaying) return null;
             var existing = FindAnyObjectByType<LobbyInviteData>(FindObjectsInactive.Include);
             if (existing != null) return existing;
-            if (!Application.isPlaying) return null;
             return new GameObject(nameof(LobbyInviteData)).AddComponent<LobbyInviteData>();
         }
 

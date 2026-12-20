@@ -5,6 +5,8 @@ namespace PanicKitchen.Menu.Core
 {
     public sealed class BootstrapController : Singleton<BootstrapController>
     {
+        [SerializeField] private PanicKitchen.Menu.Runtime.IntroController intro;
+
         protected override void Awake()
         {
             base.Awake();
@@ -13,7 +15,8 @@ namespace PanicKitchen.Menu.Core
         private void Start()
         {
             InitializeCoreSystems();
-            LoadMainMenu();
+            if (intro != null) intro.Play(LoadMainMenu);
+            else LoadMainMenu();
         }
 
         private void InitializeCoreSystems()
@@ -23,7 +26,7 @@ namespace PanicKitchen.Menu.Core
 
         private void LoadMainMenu()
         {
-            GameFlowManager.Instance?.GoToMainMenu();
+            GameFlowManager.Instance?.GoToMainMenuAsync();
         }
     }
 }

@@ -82,6 +82,7 @@ namespace PanicKitchen.Menu.Runtime
                 AuthFeedback.ShowSuccess("Account created! Welcome aboard.");
                 UserSession.CreateSession(response.AccessToken, response.RefreshToken, response.UserId, response.Username, response.Email, response.AvatarUrl);
                 registerPanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Close, onComplete: () => menuPanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Open))));
+                TutorialLauncher.OfferToNewAccount(response.IsNewAccount);
             }
             catch (System.Exception ex)
             {

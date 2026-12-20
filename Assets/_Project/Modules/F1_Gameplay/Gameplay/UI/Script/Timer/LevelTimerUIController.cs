@@ -48,8 +48,45 @@ namespace PanicKitchen.Gameplay.UI
         /// <summary>True khi OnStartLevelTimer đã bắn ra ở lượt chơi hiện tại.</summary>
         private bool _isArmed;
 
+        private static LevelTimerUIController _instance;
+        private static bool _tutorialHold;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics()
+        {
+            _instance = null;
+            _tutorialHold = false;
+        }
+
+        /// <summary>
+        /// Tutorial: giữ đồng hồ đứng yên (true) hoặc cho chạy (false). Đặt true từ đầu thì đồng hồ không khởi động
+        /// khi countdown của intro kết thúc; đặt false thì chạy từ thời gian đầy.
+        /// </summary>
+        public static void SetTutorialHold(bool hold)
+        {
+            _tutorialHold = hold;
+            if (_instance != null) _instance.ApplyTutorialHold();
+        }
+
+        private void ApplyTutorialHold()
+        {
+            if (_tutorialHold)
+            {
+                if (!_isRunning) return;
+                _accumulatedTime += GetElapsedSinceStart();
+                _isRunning = false;
+                _view.StopAllEffects();
+            }
+            else if (_isArmed && !_isRunning && !_hasTimedOut && _totalTime > 0.0)
+            {
+                _isRunning = true;
+                _startTime = GetServerTime();
+            }
+        }
+
         private void OnEnable()
         {
+            _instance = this;
             _onStartLevelTimer.Register(HandleStartLevelTimer);
             _gamePauseEvent.Register(HandleGamePause);
             _gameResumeEvent.Register(HandleGameResume);
@@ -57,6 +94,7 @@ namespace PanicKitchen.Gameplay.UI
 
         private void OnDisable()
         {
+            if (_instance == this) _instance = null;
             _onStartLevelTimer.Unregister(HandleStartLevelTimer);
             _gamePauseEvent.Unregister(HandleGamePause);
             _gameResumeEvent.Unregister(HandleGameResume);
@@ -82,6 +120,7 @@ namespace PanicKitchen.Gameplay.UI
             }
 
             _isArmed = true;
+            if (_tutorialHold) return; // tutorial đang học: chờ SetTutorialHold(false) mới đếm
             StartTimer();
         }
 
@@ -120,7 +159,7 @@ namespace PanicKitchen.Gameplay.UI
         {
             // Chỉ chạy tiếp khi đồng hồ đã thực sự được arm bởi OnStartLevelTimer.
             // Nếu không có cờ này, event resume dùng để kết thúc countdown sẽ vô tình khởi động đồng hồ.
-            if (!_isArmed || _isRunning || _hasTimedOut || _totalTime <= 0.0) return;
+            if (!_isArmed || _isRunning || _hasTimedOut || _totalTime <= 0.0 || _tutorialHold) return;
 
             _isRunning = true;
             _startTime = GetServerTime();

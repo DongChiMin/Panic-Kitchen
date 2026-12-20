@@ -35,6 +35,35 @@ namespace PanicKitchen.Gameplay.UI
         /// <summary>Kết thúc level ngay: tua quá tổng thời gian để luồng hết giờ → màn tổng kết chạy như bình thường.</summary>
         public void EndLevel() => SkipTime(100000f);
 
+        /// <summary>Hoàn thành đơn cũ nhất ngay (như giao đúng món, cộng điểm).</summary>
+        public void CompleteOldestOrder()
+        {
+            if (!IsAvailable || OrderManager.Instance == null) return;
+            OrderManager.Instance.Server_CompleteOldestOrder();
+        }
+
+        /// <summary>Đặt hệ số cheat (tốc độ chạy, tốc độ chặt, bỏ cooldown dash) trên mọi máy.</summary>
+        public void SetModifiers(float moveSpeed, float chopSpeed, bool noDashCooldown)
+        {
+            if (!IsAvailable || !IsSpawned) return;
+            SetModifiersClientRpc(moveSpeed, chopSpeed, noDashCooldown);
+        }
+
+        [ClientRpc]
+        private void SetModifiersClientRpc(float moveSpeed, float chopSpeed, bool noDashCooldown)
+        {
+            DongChiMin.Shared.Cheats.GameplayCheatModifiers.MoveSpeedMultiplier = moveSpeed;
+            DongChiMin.Shared.Cheats.GameplayCheatModifiers.ChopSpeedMultiplier = chopSpeed;
+            DongChiMin.Shared.Cheats.GameplayCheatModifiers.NoDashCooldown = noDashCooldown;
+        }
+
+        public override void OnNetworkDespawn()
+        {
+            // Rời ván / đổi level: trả hệ số cheat về mặc định để không dính sang ván sau.
+            DongChiMin.Shared.Cheats.GameplayCheatModifiers.Reset();
+            base.OnNetworkDespawn();
+        }
+
         [ClientRpc]
         private void SkipTimeClientRpc(float seconds)
         {

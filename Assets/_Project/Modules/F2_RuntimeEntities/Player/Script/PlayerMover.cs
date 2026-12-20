@@ -40,7 +40,7 @@ namespace PanicKitchen.Player
                 ? currentMoveDirection.normalized
                 : transform.forward;
             dashEndTime = Time.time + dashDuration;
-            nextDashTime = Time.time + dashCooldown;
+            nextDashTime = DongChiMin.Shared.Cheats.GameplayCheatModifiers.NoDashCooldown ? Time.time : Time.time + dashCooldown;
             return true;
         }
         #endregion
@@ -66,9 +66,9 @@ namespace PanicKitchen.Player
 
             // Giữ nguyên vận tốc Y hiện tại (để lực hấp dẫn/trọng lực hoạt động bình thường)
             Vector3 targetVelocity = new Vector3(
-                currentMoveDirection.x * moveSpeed,
+                currentMoveDirection.x * moveSpeed * DongChiMin.Shared.Cheats.GameplayCheatModifiers.MoveSpeedMultiplier,
                 rb.linearVelocity.y,
-                currentMoveDirection.z * moveSpeed
+                currentMoveDirection.z * moveSpeed * DongChiMin.Shared.Cheats.GameplayCheatModifiers.MoveSpeedMultiplier
             );
 
             // Tiến dần tới vận tốc mục tiêu thay vì gán thẳng: lực đẩy từ người chơi khác (va chạm vật lý) còn tồn tại

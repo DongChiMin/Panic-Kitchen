@@ -31,4 +31,7 @@ public class AuthResponse
     public string Username { get; set; } = string.Empty;
     public string Email { get; set; } = string.Empty;
     public string AvatarUrl { get; set; } = string.Empty;
+
+    /// <summary>True chỉ ở phản hồi của lần tạo tài khoản (đăng ký, hoặc đăng nhập Google lần đầu). Client dùng để mời chơi tutorial.</summary>
+    public bool IsNewAccount { get; set; }
 }

@@ -192,23 +192,55 @@ namespace PanicKitchen.Menu.Core
                 return;
             sfxSource.volume = Current.sfxVolume * Current.MasterGain;
         }
-        public void PlayMusic(AudioClip clip, bool loop = true, float gain = 1f)
+        /// <summary>Clip nhạc đang phát (null nếu không phát) — để chuyển cue mà cùng bài thì không phát lại từ đầu.</summary>
+        public AudioClip CurrentMusicClip => musicSource != null && musicSource.isPlaying ? musicSource.clip : null;
+
+        private Coroutine _loopAfterRoutine;
+        private bool _musicPaused;
+
+        /// <param name="loopAfter">Có giá trị: phát clip trước (không lặp) xong thì chuyển sang clip này và lặp.</param>
+        public void PlayMusic(AudioClip clip, bool loop = true, float gain = 1f, AudioClip loopAfter = null)
         {
             if (musicSource == null || clip == null)
                 return;
             EnsureInitialized();
+            CancelLoopAfter();
+            _musicPaused = false;
             _musicGain = Mathf.Clamp01(gain);
             ApplyMusicVolume();
             musicSource.pitch = 1f;
             musicSource.clip = clip;
-            musicSource.loop = loop;
+            musicSource.loop = loop && loopAfter == null;
+            musicSource.Play();
+            if (loopAfter != null) _loopAfterRoutine = StartCoroutine(LoopAfter(clip, loopAfter));
+        }
+
+        private System.Collections.IEnumerator LoopAfter(AudioClip intro, AudioClip loopClip)
+        {
+            // Chờ intro phát hết (đứng yên khi đang pause), rồi chuyển sang clip lặp
+            while (musicSource != null && musicSource.clip == intro && (musicSource.isPlaying || _musicPaused))
+                yield return null;
+            _loopAfterRoutine = null;
+            if (musicSource == null || musicSource.clip != intro) yield break;
+            musicSource.clip = loopClip;
+            musicSource.loop = true;
             musicSource.Play();
         }
+
+        private void CancelLoopAfter()
+        {
+            if (_loopAfterRoutine == null) return;
+            StopCoroutine(_loopAfterRoutine);
+            _loopAfterRoutine = null;
+        }
+
         public void StopMusic()
         {
             if (musicSource == null)
                 return;
 
+            CancelLoopAfter();
+            _musicPaused = false;
             musicSource.Stop();
         }
         public void PauseMusic()
@@ -216,6 +248,7 @@ namespace PanicKitchen.Menu.Core
             if (musicSource == null)
                 return;
 
+            _musicPaused = true;
             musicSource.Pause();
         }
 
@@ -224,6 +257,7 @@ namespace PanicKitchen.Menu.Core
             if (musicSource == null)
                 return;
 
+            _musicPaused = false;
             musicSource.UnPause();
         }
         public void PlaySfx(AudioClip clip)

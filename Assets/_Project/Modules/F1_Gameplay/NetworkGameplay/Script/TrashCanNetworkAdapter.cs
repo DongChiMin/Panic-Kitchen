@@ -32,6 +32,9 @@ namespace PanicKitchen.Network.Gameplay
             PlayTrashClientRpc();
         }
 
+        /// <summary>Đổ bỏ món/nguyên liệu từ đĩa hoặc nồi đang cầm vào thùng (không đi qua ItemReceived) — server gọi, mọi máy nghe.</summary>
+        public void Server_NotifyContentsTrashed() => PlayTrashClientRpc();
+
         // ItemReceived chỉ chạy ở server → báo mọi máy (kể cả host) phát âm vứt rác
         [ClientRpc]
         private void PlayTrashClientRpc()

@@ -5,7 +5,7 @@ using UnityEngine.SceneManagement;
 namespace PanicKitchen.Menu.Core
 {
     /// <summary>
-    /// Chọn nhạc nền theo ngữ cảnh (<see cref="MusicCue"/>): MainMenu_Scene → Menu, Gameplay → Gameplay,
+    /// Chọn nhạc nền theo ngữ cảnh (<see cref="MusicCue"/>): MainMenu_Scene → Menu, Gameplay → chờ hết đếm ngược,
     /// còn Lobby/Summary do controller tương ứng gọi <see cref="MusicEvents.Request"/>. Phát qua AudioManager.
     /// Cue không có clip trong UiSfxLibrary = dừng nhạc.
     /// </summary>
@@ -38,7 +38,11 @@ namespace PanicKitchen.Menu.Core
         private void HandleSceneLoaded(Scene scene, LoadSceneMode mode)
         {
             if (scene.name == MainMenuScene) Request(MusicCue.Menu);
-            else if (scene.name == GameplayScene) Request(MusicCue.Gameplay);
+            else if (scene.name == GameplayScene)
+            {
+                _current = null;
+                if (AudioManager.Instance != null) AudioManager.Instance.StopMusic();
+            }
         }
 
         private void Request(MusicCue cue)
@@ -57,7 +61,9 @@ namespace PanicKitchen.Menu.Core
             }
 
             AudioClip clip = entry.clips[Random.Range(0, entry.clips.Length)];
-            manager.PlayMusic(clip, entry.loop, entry.volume);
+            // Cue mới dùng đúng bài đang phát (vd Menu ↔ Lobby dùng chung) → để nhạc chạy tiếp, không phát lại từ đầu
+            if (entry.loopClip == null && manager.CurrentMusicClip == clip) return;
+            manager.PlayMusic(clip, entry.loop, entry.volume, entry.loopClip);
         }
     }
 }

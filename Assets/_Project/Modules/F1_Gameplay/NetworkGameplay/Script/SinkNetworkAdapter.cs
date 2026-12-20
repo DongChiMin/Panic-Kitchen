@@ -63,6 +63,9 @@ namespace PanicKitchen.Network.Gameplay
 
         private void HandleDirtyPlatesCountChanged(int previousValue, int newValue)
         {
+            // Đĩa bẩn đặt vào bồn bị despawn ngay → phát PutDown khi số đĩa tăng
+            if (newValue > previousValue) GameFeelEvents.Raise(FeelEvent.PutDown, transform.position);
+
             //Cập nhật hình ảnh đĩa bẩn dựa theo số lượng _dirtyPlatesCount
             for(int i = 0; i < _dirtyPlatesPos.Count; i++)
             {

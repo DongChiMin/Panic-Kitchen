@@ -48,7 +48,7 @@ namespace PanicKitchen.Menu.EditorTools
                 Entry(UiSfx.Click, 0.8f, ss + "UI_Button_Drop.wav"),
                 Entry(UiSfx.Back, 0.8f, UiDir + "/BLJ_UI_Button_Exit_01.ogg"),
                 Entry(UiSfx.Hover, 0.45f, ss + "UI_Highlight.ogg"),
-                Entry(UiSfx.ToastSuccess, 0.8f, UiDir + "/BLJ_UI_NewEventPopup.ogg"),
+                Entry(UiSfx.ToastSuccess, 0.8f, UiDir + "/SFX_Balloon_Pop_Bling.ogg"),   // trước là BLJ_UI_NewEventPopup (1,33s, nghe như thưởng)
                 Entry(UiSfx.ToastError, 0.8f, ss + "UI_Reject.ogg"),
                 Entry(UiSfx.ConfirmImportant, 0.9f, ss + "UI_ChefSelected.ogg"),
                 Entry(UiSfx.PlayerJoined, 0.8f, OC + "/overcooked2/effects/PlayerSpawn_01.ogg"),
@@ -62,11 +62,13 @@ namespace PanicKitchen.Menu.EditorTools
             };
             lib.music = new[]
             {
-                Music(MusicCue.Menu, 0.6f, true, MusicDir + "/PinataMusic.ogg"),
+                Music(MusicCue.Menu, 0.6f, true, MusicDir + "/DecorationLoop.ogg"),   // dùng chung bài với Lobby (chuyển qua lại không phát lại)
                 Music(MusicCue.Lobby, 0.6f, true, MusicDir + "/DecorationLoop.ogg"),
-                Music(MusicCue.Gameplay, 0.6f, true),   // chưa chọn nhạc màn chơi → im lặng
-                Music(MusicCue.Summary, 0.7f, false, MusicDir + "/LevelWinSequence.ogg"), // jingle ngắn, không lặp
+                Music(MusicCue.Gameplay, 0.45f, true, MusicDir + "/GameplayMusic_CityLiving.ogg"), // nhạc nền màn chơi (đổi file tại đây)
+                Music(MusicCue.Summary, 0.7f, false, MusicDir + "/Summary_Victory.ogg"), // chạy một lần rồi chuyển sang loop bên dưới
             };
+            // Tổng kết: LevelVictorySound xong thì lặp RoundResults
+            lib.music[3].loopClip = Music(MusicCue.Summary, 0.7f, true, MusicDir + "/Summary_ResultsLoop.ogg").clips[0];
             lib.uiGroup = FindGroup("UI");
             lib.sfxGroup = FindGroup("SFX");
             lib.musicGroup = FindGroup("Music");

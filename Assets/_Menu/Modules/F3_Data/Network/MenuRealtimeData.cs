@@ -217,6 +217,7 @@ namespace PanicKitchen.Menu.Data
         {
             if (string.IsNullOrEmpty(UserSession.AccessToken) || request == null) return;
             request.IsJoinRequest = true;
+            PanicKitchen.Feel.UiSfxEvents.Play(PanicKitchen.Feel.UiSfx.FriendNotify); // cùng tiếng báo với lời mời vào phòng
             LobbyInviteData.Instance?.AddRealtime(request, request.LifetimeSeconds > 0 ? request.LifetimeSeconds : inviteTimeLife);
         }
 

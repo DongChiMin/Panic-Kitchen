@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using PanicKitchen.Feel;
 using PanicKitchen.Menu.Data;
 using UnityEngine;
 
@@ -31,6 +32,8 @@ namespace PanicKitchen.Menu.Runtime
         [SerializeField, Range(0f, 1f)] private float chopHitFraction = 0.5f;
         [SerializeField] private GameObject chopVfxPrefab;
         [SerializeField] private float chopVfxScale = 1.2f;
+        [Tooltip("Hệ số âm lượng tiếng dao ở menu (nhân với volume của cue Chop trong GameFeelConfig).")]
+        [SerializeField, Range(0f, 1f)] private float chopSoundScale = 0.12f;
         private int _lastChopCycle = -1;
 
         private static readonly int IdleHash = Animator.StringToHash("Idle");
@@ -177,6 +180,7 @@ namespace PanicKitchen.Menu.Runtime
             if (cycle < 0) return;
 
             PanicKitchen.Menu.Presentation.ChopImpactEvents.Raise(chopTarget.position);
+            PlayChopSound();
             if (chopVfxPrefab != null)
             {
                 var vfx = Instantiate(chopVfxPrefab, chopTarget.position + Vector3.up * 0.25f, Quaternion.identity);
@@ -189,6 +193,38 @@ namespace PanicKitchen.Menu.Runtime
                 }
                 Destroy(vfx, 2f);
             }
+        }
+
+        // Tiếng dao: dùng đúng cue Chop (ChopHit) của GameFeelConfig như trong gameplay. Phát cùng lúc với rung đồ vật/VFX
+        // ở mốc chopHitFraction (dao chạm thớt). GameFeelDirector chỉ chạy ở scene Gameplay nên menu tự phát bằng AudioSource riêng.
+        private GameFeelConfigSO _feelConfig;
+        private FeelCue _chopCue;
+        private bool _chopCueLoaded;
+        private AudioSource _sfx;
+
+        private void PlayChopSound()
+        {
+            if (!_chopCueLoaded)
+            {
+                _chopCueLoaded = true;
+                _feelConfig = Resources.Load<GameFeelConfigSO>("GameFeelConfig");
+                if (_feelConfig != null)
+                    _chopCue = _feelConfig.cues.Find(c => c.trigger == FeelEvent.ChopHit && c.clips != null && c.clips.Length > 0);
+            }
+            if (_chopCue == null) return;
+
+            if (_sfx == null)
+            {
+                _sfx = gameObject.AddComponent<AudioSource>();
+                _sfx.playOnAwake = false;
+                _sfx.spatialBlend = 0f;
+                _sfx.outputAudioMixerGroup = _feelConfig.sfxGroup;
+            }
+
+            AudioClip clip = _chopCue.clips[Random.Range(0, _chopCue.clips.Length)];
+            float master = GameFeelEvents.SfxVolumeProvider != null ? GameFeelEvents.SfxVolumeProvider() : 1f;
+            _sfx.pitch = Random.Range(_chopCue.pitchRange.x, _chopCue.pitchRange.y);
+            _sfx.PlayOneShot(clip, Mathf.Clamp01(_chopCue.volume * chopSoundScale * master));
         }
 
         private void KeepIdleLooping()

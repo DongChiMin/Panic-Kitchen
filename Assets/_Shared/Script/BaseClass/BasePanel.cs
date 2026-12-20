@@ -17,6 +17,9 @@ namespace DongChiMin.Shared
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStaticState() { AnyShown = null; AnyHidden = null; }
 
+        /// <summary>false = panel tự hiện/ẩn theo luồng game (không do người chơi mở) → không phát âm mở/đóng panel.</summary>
+        public virtual bool PlaysUiSound => true;
+
         [Header("Base Panel Events")]
         [SerializeField] private UIPanelEvent _onPanelRegister;
         [SerializeField] private UIPanelEvent _onPanelShow;

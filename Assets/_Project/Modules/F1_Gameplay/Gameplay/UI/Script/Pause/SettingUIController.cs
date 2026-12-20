@@ -17,7 +17,13 @@ namespace PanicKitchen.Gameplay.UI
         void OnEnable()
         {
             _settingUIView.ResumeButton.onClick.AddListener(HandleResumeButtonClicked);
-            if (_settingUIView.LeaveButton != null) _settingUIView.LeaveButton.onClick.AddListener(HandleLeaveButtonClicked);
+            if (_settingUIView.LeaveButton != null)
+            {
+                // Nút này chỉ mở hộp hỏi xác nhận: tiếng click thường; kèn phát ở nút xác nhận trong hộp thoại
+                if (!_settingUIView.LeaveButton.TryGetComponent(out PanicKitchen.Feel.PlainClickSound _))
+                    _settingUIView.LeaveButton.gameObject.AddComponent<PanicKitchen.Feel.PlainClickSound>();
+                _settingUIView.LeaveButton.onClick.AddListener(HandleLeaveButtonClicked);
+            }
             _settingPanelCloseEvent.Register(HandleClosePanel);
             _settingPanelOpenEvent.Register(HandleOpenPanel);
         }

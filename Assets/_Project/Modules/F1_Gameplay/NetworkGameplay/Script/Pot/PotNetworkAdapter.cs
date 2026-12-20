@@ -121,6 +121,8 @@ namespace PanicKitchen.Network.Gameplay
 
         private void HandleCarrierChanged(NetworkObjectReference previousCarrier, NetworkObjectReference newCarrier)
         {
+            GameFeelEvents.Raise(newCarrier.Equals(default) ? FeelEvent.PutDown : FeelEvent.PickUp, transform.position);
+
             //Nếu newCarrier khác null, -> vật phẩm được nhặt
             if (!newCarrier.Equals(default))
             {
@@ -138,6 +140,10 @@ namespace PanicKitchen.Network.Gameplay
 
         private void HandleCarryingItemsChanged(NetworkListEvent<IngredientRequirementNet> changeEvent)
         {
+            // Nguyên liệu bỏ vào nồi bị despawn ngay nên không có PutDown riêng → phát ở đây
+            if (changeEvent.Type == NetworkListEvent<IngredientRequirementNet>.EventType.Add)
+                GameFeelEvents.Raise(FeelEvent.PutDown, transform.position);
+
             // Chuyển từ list id sang list đối tượng
             _carryingItemsLocal.Clear();
             foreach (var item in _carryingItemsNet)

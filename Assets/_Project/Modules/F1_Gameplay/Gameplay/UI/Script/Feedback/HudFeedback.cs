@@ -27,19 +27,37 @@ namespace PanicKitchen.Gameplay.UI
             var rect = (RectTransform)go.transform;
             rect.sizeDelta = new Vector2(700f, 140f);
             RectTransformUtility.ScreenPointToLocalPointInRectangle((RectTransform)canvas.transform, screenPosition, null, out Vector2 local);
-            rect.anchoredPosition = local;
             rect.localScale = Vector3.zero;
 
             var label = go.GetComponent<TextMeshProUGUI>();
             if (_font != null) label.font = _font;
             label.text = text;
             label.fontSize = fontSize;
-            label.color = color;
+            Color highlight = Color.Lerp(color, Color.white, 0.68f);
+            Color bottom = new Color(color.r, color.g * 0.72f, color.b * 0.45f);
+            label.enableVertexGradient = true;
+            label.colorGradient = new VertexGradient(highlight, highlight, bottom, bottom);
             label.alignment = TextAlignmentOptions.Center;
             label.raycastTarget = false;
             label.textWrappingMode = TextWrappingModes.NoWrap;
-            label.outlineWidth = 0.25f;
-            label.outlineColor = new Color32(30, 20, 10, 255);
+            // Mobile Distance Field only draws the outline when this variant is enabled.
+            label.fontMaterial.EnableKeyword("OUTLINE_ON");
+            label.outlineWidth = 0.28f;
+            label.fontMaterial.SetFloat("_FaceDilate", 0.16f);
+            label.outlineColor = new Color32(79, 36, 27, 255);
+            label.fontMaterial.EnableKeyword("UNDERLAY_ON");
+            label.fontMaterial.SetColor("_UnderlayColor", new Color32(48, 21, 18, 180));
+            label.fontMaterial.SetFloat("_UnderlayOffsetY", -0.85f);
+            label.fontMaterial.SetFloat("_UnderlayDilate", 0.26f);
+            label.UpdateMeshPadding();
+
+            // Reserve room for the OutBack overshoot, outline and shadow throughout the rise.
+            Rect bounds = ((RectTransform)canvas.transform).rect;
+            Vector2 margin = label.GetPreferredValues() * 0.56f + Vector2.one * 18f;
+            rise = Mathf.Min(rise, Mathf.Max(0f, bounds.height - 2f * margin.y));
+            local.x = Mathf.Clamp(local.x, bounds.xMin + margin.x, bounds.xMax - margin.x);
+            local.y = Mathf.Clamp(local.y, bounds.yMin + margin.y, bounds.yMax - margin.y - rise);
+            rect.anchoredPosition = local;
 
             var group = go.GetComponent<CanvasGroup>();
             Sequence seq = DOTween.Sequence().SetUpdate(true).SetLink(go);
@@ -47,14 +65,6 @@ namespace PanicKitchen.Gameplay.UI
             seq.Join(rect.DOAnchorPosY(local.y + rise, 1.1f).SetEase(Ease.OutCubic));
             seq.Insert(0.7f, group.DOFade(0f, 0.4f));
             seq.OnComplete(() => Object.Destroy(go));
-        }
-
-        public static void FloatingTextAtRect(string text, Color color, RectTransform anchor, float fontSize = 64f)
-        {
-            Vector2 screen = anchor != null
-                ? RectTransformUtility.WorldToScreenPoint(null, anchor.position)
-                : new Vector2(Screen.width * 0.5f, Screen.height * 0.6f);
-            FloatingText(text, color, screen, fontSize);
         }
 
         /// <summary>Icon đồng xu trên HUD điểm — đích bay của <see cref="FlyCoins"/> (LevelScoreView tự đăng ký).</summary>

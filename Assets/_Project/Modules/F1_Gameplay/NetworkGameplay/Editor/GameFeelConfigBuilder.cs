@@ -36,12 +36,17 @@ namespace PanicKitchen.Network.Gameplay.EditorTools
             config.cues = new List<FeelCue>
             {
                 // Trạm bếp (3D)
-                Cue("Chop", FeelEvent.ChopStart, 0.9f, Clips("KnifeChop"), Vfx("PFX_chop_01", 1.2f), FeelEvent.ChopStop, 0.42f, spatial: true),
-                Cue("WashLoop", FeelEvent.WashStart, 0.7f, Clips("Washing1", "Washing2", "Washing3", "Washing4"), null, FeelEvent.WashStop, 1.3f, spatial: true),
+                // Bắn đúng khung hình dao chạm thớt (AudioTrigger "Chop" trong clip New_Chef@Chop), không lặp theo timer
+                Cue("Chop", FeelEvent.ChopHit, 0.9f, Clips("KnifeChop"), Vfx("PFX_chop_01", 1.2f), spatial: true),
+                // Mỗi vòng tay trong clip New_Chef@Wash (AudioTrigger "WashingSplash")
+                Cue("WashSplash", FeelEvent.WashSplash, 0.7f, Clips("Washing1", "Washing2", "Washing3", "Washing4"), null, spatial: true),
                 Cue("PlateWashed", FeelEvent.PlateWashed, 0.8f, Clips("WashedPlate"), null, spatial: true),
                 Cue("CookStart", FeelEvent.CookStart, 0.7f, Clips("PanSizzleStart"), null, spatial: true),
                 Cue("CookLoop", FeelEvent.CookStart, 0.5f, Clips("PanSizzle"), null, FeelEvent.CookStop, 3f, spatial: true),
-                Cue("CookDone", FeelEvent.CookDone, 0.8f, Clips(), Vfx("PFX_CookDonePuff", 1.2f)),
+                Cue("CookDone", FeelEvent.CookDone, 0.6f, Clips("PK_CookDone"), Vfx("PFX_CookDonePuff", 1.2f), spatial: true),
+                Cue("PotPour", FeelEvent.PotPour, 0.8f, Clips("PK_PotPour"), null, spatial: true),
+                // Mỗi nhịp đập của icon cảnh báo (PotCookLogic.AnimateWarning) — nhịp tăng dần theo icon
+                Cue("CookWarning", FeelEvent.CookWarningBeat, 0.7f, Clips("CookingWarning"), null, spatial: true),
                 Cue("CookBurnt", FeelEvent.CookBurnt, 0.8f, Clips("FireIgnition1", "FireIgnition2", "FireIgnition3"), Vfx("PFX_BurntSmoke", 4.5f), spatial: true),
                 Cue("FireOn", FeelEvent.FireOn, 0.6f, Clips("FireLoopStart"), null, spatial: true),
                 Cue("FireLoop", FeelEvent.FireOn, 0.5f, Clips("FireLoop"), null, FeelEvent.FireOff, fireLoopLength, spatial: true),
@@ -51,27 +56,27 @@ namespace PanicKitchen.Network.Gameplay.EditorTools
                 // Người chơi
                 Cue("PickUp", FeelEvent.PickUp, 0.6f, Clips("Item_PickUp_01", "Item_PickUp_02", "Item_PickUp_03", "Item_PickUp_04", "Item_PickUp_05"), null, spatial: true),
                 Cue("PutDown", FeelEvent.PutDown, 0.6f, Clips("Item_PutDown_01", "Item_PutDown_02", "Item_PutDown_03", "Item_PutDown_04", "Item_PutDown_05"), null, spatial: true),
-                Cue("PlayerSpawn", FeelEvent.PlayerSpawn, 0.7f, Clips("PlayerSpawn_01", "PlayerSpawn_02", "PlayerSpawn_03"), null, spatial: true),
-                Cue("Dash", FeelEvent.Dash, 0.7f, Clips("Dash1", "Dash2", "Dash3", "Dash4", "Dash5", "Dash6", "Dash7", "Dash8", "Dash9"), null, spatial: true),
+                Cue("Dash", FeelEvent.Dash, 0.2f, Clips("Dash1", "Dash2", "Dash3", "Dash4", "Dash5", "Dash6", "Dash7", "Dash8", "Dash9"), null, spatial: true),
 
                 // Đơn hàng (giao đúng / đơn mới: không âm, chỉ VFX)
-                Cue("OrderDelivered", FeelEvent.OrderDelivered, 0.9f, Clips(), Vfx("PFX_Delivery", 2f)),
-                Cue("OrderWrong", FeelEvent.OrderWrong, 0.9f, Clips("RecipeTimeout"), Vfx("PFX_Cursing", 1.5f)),
+                Cue("OrderDelivered", FeelEvent.OrderDelivered, 0.9f, Clips("SuccessfulDelivery"), Vfx("PFX_Delivery", 2f)),
+                Cue("OrderWrong", FeelEvent.OrderWrong, 0.8f, Clips("RecipeTimeout"), Vfx("PFX_Cursing", 1.5f), pitch: new Vector2(0.78f, 0.82f)),
                 Cue("OrderExpired", FeelEvent.OrderExpired, 0.8f, Clips("RecipeTimeout"), null),
 
                 // Nhịp màn chơi (2D)
                 // 3-2-1 dùng cùng một tiếng đếm; nhịp cuối (GO) tăng pitch
-                Cue("CountdownTick", FeelEvent.CountdownTick, 0.9f, Clips("MF_counter_1"), null),
-                Cue("LevelGo", FeelEvent.LevelGo, 1f, Clips("MF_counter_1"), null, pitch: new Vector2(1.45f, 1.55f)),
+                Cue("CountdownTick", FeelEvent.CountdownTick, 0.8f, Clips("PK_CountdownTick"), null),
+                Cue("LevelGo", FeelEvent.LevelGo, 1f, Clips("PK_LevelGo"), null),
                 Cue("TimerTick", FeelEvent.TimerTick, 0.7f, Clips("LevelTimerBeep"), null),
                 Cue("LevelEnding", FeelEvent.LevelEnding, 0.8f, Clips("30SecondsGone"), null),
                 Cue("TimeUp", FeelEvent.TimeUp, 0.9f, Clips("TimesUpSting"), null),
                 Cue("StarEarned", FeelEvent.StarEarned, 0.9f, Clips("RoundResults_Star_01", "RoundResults_Star_02", "RoundResults_Star_03"), null, bySource: true),
-                Cue("LevelPassed", FeelEvent.LevelPassed, 0.9f, Clips("LevelVictorySound", "Cutscene_Dynamic_Success"), null),
             };
 
             config.footsteps = Clips("Step_01", "Step_02", "Step_03", "Step_04", "Step_05", "Step_06");
-            config.ambienceClips = Clips("RestaurantAmbience");
+            // Có 2 file cùng tên: bản trong effects/apocalypse chỉ 1,1s (lặp nghe như vọng) → chọn đích danh bản 22,8s
+            var ambience = AssetDatabase.LoadAssetAtPath<AudioClip>(OC + "/00_Shared/Audio/audio/overcooked_legacy/effects/RestaurantAmbience.ogg");
+            config.ambienceClips = ambience != null ? new[] { ambience } : Clips("RestaurantAmbience");
             config.ambienceVolume = 0.12f;
             config.sfxGroup = FindMixerGroup("SFX");
             config.ambienceGroup = FindMixerGroup("Ambience");

@@ -14,6 +14,7 @@ const ROUTES = {
   '/ext/bj/': path.join(DL, 'BlockJam3D/Asset_BlockJam3D/Assets/AudioClip'),
   '/ext/bju/': path.join(DL, 'BlockJam3D/Asset_BlockJam3D/Assets/Audio/Sounds/BLJ_UI'),
   '/ext/ps/': path.join(DL, 'PocketSortUnityProject/ExportedProject/Assets/AudioClip'),
+  '/shared/': path.join(ROOT, 'Assets/_Shared/Audio'), // nhạc/UI của dự án (audio-picker-4)
   // Đợt 2 (audio-picker-2.html)
   '/x/p/': path.join(ROOT, 'Assets/Overcooked2_SelectedAssets/00_Shared/Audio'),
   '/x/tm/': path.join(DL, 'TripleMatch3D/Assets/Resources/audio'),

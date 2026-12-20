@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using PanicKitchen.Core;
+using PanicKitchen.Feel;
 using PanicKitchen.Item;
 using Unity.Netcode;
 using UnityEngine;
@@ -37,6 +38,17 @@ namespace PanicKitchen.Network.Gameplay
                 DeliveryCounterNetworkAdapter.Instance.OnPlateDelivered += HandlePlateDelivered;
             else
                 DeliveryCounterNetworkAdapter.OnInstanceSpawned += HandleDeliveryCounterSpawned;
+
+            // Level cấu hình sẵn đĩa trong bệ (vd tutorial): xếp đĩa sạch ngay từ đầu.
+            int stock = _levelSO != null ? _levelSO.plateStationStock : 0;
+            if (IsServer && stock > 0 && _platePrefab != null)
+                NetworkItemSpawner.Instance.RegisterPrefab(_platePrefab.gameObject, stock, () => SpawnStockedPlates(stock));
+        }
+
+        private void SpawnStockedPlates(int count)
+        {
+            if (!IsServer || !IsSpawned) return;
+            for (int i = 0; i < count; i++) SpawnPlateIntoStation();
         }
 
         public override void OnNetworkDespawn()
@@ -63,7 +75,20 @@ namespace PanicKitchen.Network.Gameplay
         IEnumerator RespawnPlateAfterDelay(PlateNetworkAdapter plate, float delay)
         {
             yield return new WaitForSeconds(delay);
+            SpawnPlateIntoStation();
+            PlateAppearedClientRpc();
+        }
 
+        // Đĩa mới hiện ra sau khi giao món: dùng chung âm "rửa xong đĩa" (PlateWashed). Chỉ server sinh đĩa → báo mọi máy.
+        [ClientRpc]
+        private void PlateAppearedClientRpc()
+        {
+            GameFeelEvents.Raise(FeelEvent.PlateWashed, transform.position, (int)NetworkObjectId);
+        }
+
+        // Sinh một đĩa (sạch, hoặc bẩn nếu level bật đĩa bẩn) và xếp lên chồng đĩa của bệ.
+        private void SpawnPlateIntoStation()
+        {
             GameObject obj = NetworkItemSpawner.Instance.Server_SpawnItem(_platePrefab.gameObject, transform.position, transform.rotation);
             PlateNetworkAdapter newPlate = obj.GetComponent<PlateNetworkAdapter>();
             IHoldable holdable = obj.GetComponent<IHoldable>();
