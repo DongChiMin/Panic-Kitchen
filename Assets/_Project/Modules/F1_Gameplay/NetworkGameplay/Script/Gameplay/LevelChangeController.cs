@@ -159,6 +159,7 @@ namespace PanicKitchen.Network.Gameplay
         {
             if (IsServer) return; // host đã Prepare ở Commit
             PrepareLocally(FindLevel(mapId), mapId);
+            _ = DongChiMin.Shared.SceneCover.CoverForGameplayAsync(); // che đen trước khi scene event tới
         }
 
         // ===== Server logic =====
@@ -186,6 +187,14 @@ namespace PanicKitchen.Network.Gameplay
             PrepareLevelClientRpc(mapId);
 
             if (_gameResumeEvent != null) _gameResumeEvent.Raise();
+            LoadGameplayAfterCoverAsync();
+        }
+
+        // Che đen kín rồi mới đổi scene (client đã được PrepareLevelClientRpc báo che đen cùng lúc).
+        private async void LoadGameplayAfterCoverAsync()
+        {
+            await DongChiMin.Shared.SceneCover.CoverForGameplayAsync();
+            if (this == null || !IsServer || !IsSpawned) return;
             NetworkManager.SceneManager.LoadScene(_gameplayScene, UnityEngine.SceneManagement.LoadSceneMode.Single);
         }
 

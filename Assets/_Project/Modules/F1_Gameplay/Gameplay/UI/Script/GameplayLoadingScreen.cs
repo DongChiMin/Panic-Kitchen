@@ -15,12 +15,24 @@ namespace PanicKitchen.UI
         private const string MainMenuScene = "MainMenu_Scene";
         private const float LevelLoadTimeout = 45f;
         private static GameplayLoadingScreen _instance;
+        private const string PrefabPath = "GameplayLoadingScreen";
+        // Giống phase Loading của intro: giữ tối thiểu để màn load không chớp nhoáng rồi vào luôn.
+        private const float MinShowSeconds = 2.5f;
+        private const float FadeInSeconds = 0.22f;
+        private const float FadeOutSeconds = 0.32f;
+        private float _opacity;
+
+        [Header("Bố cục từ prefab Resources/GameplayLoadingScreen (cùng format intro ở Bootstrap_Scene)")]
+        [SerializeField] private RectTransform _spinner;
+        [SerializeField] private float _spinnerSpeed = 270f;
+        [SerializeField] private GameObject _indicator;
+        [SerializeField] private TMP_Text _label;
+        [SerializeField] private TMP_Text _recoveryLabel;
+        [SerializeField] private Button _recovery;
         private Canvas _canvas;
         private CanvasGroup _group;
-        private RectTransform _bar;
-        private TMP_Text _label;
-        private TMP_Text _recoveryLabel;
-        private Button _recovery;
+        private float _minUntil;
+        private bool _revealPending;
         private NetworkSceneManager _sceneManager;
         private string _destination;
         private float _deadline;
@@ -29,6 +41,48 @@ namespace PanicKitchen.UI
         private bool _revealing;
 
         public static void BeginMenuLoading(string message) => _instance?.ShowLoading(MainMenuScene, message);
+
+        /// <summary>Hiện màn loading ngay lúc bấm Start (trước khi scene load) để không có màn trung gian khác nháy lên.</summary>
+        public static void BeginGameplayLoading() => _instance?.ShowLoading(GameplayScene, "Loading level…");
+
+        /// <summary>
+        /// Chờ màn đen che kín (fade-in xong) trước khi đổi scene, để scene mới / lobby không lộ trong lúc đang mờ vào.
+        /// Trả về ngay nếu không có màn loading đang hiện; có trần thời gian nên không bao giờ kẹt.
+        /// </summary>
+        public static async System.Threading.Tasks.Task WhenCoveredAsync()
+        {
+            float until = Time.unscaledTime + 1f;
+            while (_instance != null && _instance._canvas.enabled && !_instance._revealing
+                   && _instance._opacity < 1f && Time.unscaledTime < until)
+                await System.Threading.Tasks.Task.Yield();
+        }
+
+        /// <summary>Host: che đen rồi chờ kín trước khi gọi đổi scene sang Gameplay (Retry / Next Level).</summary>
+        public static System.Threading.Tasks.Task CoverForGameplayAsync()
+        {
+            BeginGameplayLoading();
+            return WhenCoveredAsync();
+        }
+
+        /// <summary>Host: che đen rồi chờ kín trước khi đổi scene về MainMenu (Return to Lobby).</summary>
+        public static System.Threading.Tasks.Task CoverForMenuAsync(string message)
+        {
+            BeginMenuLoading(message);
+            return WhenCoveredAsync();
+        }
+
+        /// <summary>Bỏ màn che đã mở trước khi đổi scene mà việc đổi scene lại thất bại (scene chưa load).</summary>
+        public static void CancelCover()
+        {
+            if (_instance != null && !_instance._loaded) _instance.BeginFadeOut();
+        }
+
+        /// <summary>Hủy màn loading đã mở bởi BeginGameplayLoading khi bắt đầu ván thất bại (scene chưa load).</summary>
+        public static void CancelGameplayLoading()
+        {
+            if (_instance != null && _instance._destination == GameplayScene && !_instance._loaded)
+                _instance.BeginFadeOut();
+        }
 
         public static void FinishMenuLoading()
         {
@@ -39,74 +93,27 @@ namespace PanicKitchen.UI
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void Initialize()
         {
-            var root = new GameObject("PersistentGameplayLoading", typeof(RectTransform), typeof(Canvas),
-                typeof(CanvasScaler), typeof(CanvasGroup), typeof(GraphicRaycaster));
-            root.AddComponent<GameplayLoadingScreen>();
+            var prefab = Resources.Load<GameplayLoadingScreen>(PrefabPath);
+            if (prefab == null)
+            {
+                Debug.LogError("GameplayLoadingScreen prefab is missing from Resources (menu PanicKitchen/UI/Build Gameplay Loading Prefab).");
+                return;
+            }
+            Instantiate(prefab).name = "PersistentGameplayLoading";
         }
 
         private void Awake()
         {
             _instance = this;
+            SceneCover.Begin = (toGameplay, message) => toGameplay ? CoverForGameplayAsync() : CoverForMenuAsync(message);
+            SceneCover.Cancel = CancelCover;
             DontDestroyOnLoad(gameObject);
             _canvas = GetComponent<Canvas>();
-            _canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            _canvas.sortingOrder = 32760;
             _group = GetComponent<CanvasGroup>();
-            var scaler = GetComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1920f, 1080f);
-            scaler.matchWidthOrHeight = 0.5f;
-
-            var background = CreateRect("Background", transform);
-            background.anchorMin = Vector2.zero;
-            background.anchorMax = Vector2.one;
-            background.offsetMin = background.offsetMax = Vector2.zero;
-            background.gameObject.AddComponent<Image>().color = new Color(0.055f, 0.065f, 0.09f, 1f);
-
-            var labelRect = CreateRect("Label", transform);
-            labelRect.sizeDelta = new Vector2(900f, 70f);
-            labelRect.anchoredPosition = new Vector2(0f, 20f);
-            _label = labelRect.gameObject.AddComponent<TextMeshProUGUI>();
-            _label.fontSize = 36f;
-            _label.alignment = TextAlignmentOptions.Center;
-            _label.raycastTarget = false;
-
-            var track = CreateRect("Track", transform);
-            track.sizeDelta = new Vector2(240f, 5f);
-            track.anchoredPosition = new Vector2(0f, -40f);
-            track.gameObject.AddComponent<Image>().color = new Color(1f, 1f, 1f, 0.12f);
-            _bar = CreateRect("Motion", track);
-            _bar.sizeDelta = new Vector2(60f, 5f);
-            _bar.gameObject.AddComponent<Image>().color = new Color(1f, 0.72f, 0.36f);
-
-            var recoveryRect = CreateRect("Recovery", transform);
-            recoveryRect.sizeDelta = new Vector2(320f, 70f);
-            recoveryRect.anchoredPosition = new Vector2(0f, -75f);
-            var buttonImage = recoveryRect.gameObject.AddComponent<Image>();
-            buttonImage.color = new Color(0.22f, 0.26f, 0.34f);
-            _recovery = recoveryRect.gameObject.AddComponent<Button>();
-            _recovery.targetGraphic = buttonImage;
             _recovery.onClick.AddListener(RecoverFromTimeout);
-            var recoveryText = CreateRect("Label", recoveryRect);
-            recoveryText.anchorMin = Vector2.zero;
-            recoveryText.anchorMax = Vector2.one;
-            recoveryText.offsetMin = recoveryText.offsetMax = Vector2.zero;
-            _recoveryLabel = recoveryText.gameObject.AddComponent<TextMeshProUGUI>();
-            _recoveryLabel.fontSize = 28f;
-            _recoveryLabel.alignment = TextAlignmentOptions.Center;
-            _recoveryLabel.raycastTarget = false;
             _recovery.gameObject.SetActive(false);
-
             _canvas.enabled = false;
             SceneManager.sceneLoaded += HandleSceneLoaded;
-        }
-
-        private static RectTransform CreateRect(string name, Transform parent)
-        {
-            var rect = new GameObject(name, typeof(RectTransform)).GetComponent<RectTransform>();
-            rect.SetParent(parent, false);
-            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
-            return rect;
         }
 
         private void BindSceneEvents()
@@ -159,10 +166,12 @@ namespace PanicKitchen.UI
             _waiting = true;
             _loaded = false;
             _revealing = false;
+            _revealPending = false;
+            _minUntil = Time.unscaledTime + MinShowSeconds;
             _label.text = message;
-            _bar.parent.gameObject.SetActive(true);
+            _indicator.SetActive(true);
             _recovery.gameObject.SetActive(false);
-            _group.alpha = 1f;
+            _group.alpha = Mathf.SmoothStep(0f, 1f, _opacity);
             _group.blocksRaycasts = true;
             _canvas.enabled = true;
         }
@@ -171,7 +180,20 @@ namespace PanicKitchen.UI
         {
             BindSceneEvents();
             if (!_canvas.enabled) return;
-            _bar.anchoredPosition = new Vector2(Mathf.Sin(Time.unscaledTime * 3f) * 90f, 0f);
+            _spinner.Rotate(0f, 0f, -_spinnerSpeed * Time.unscaledDeltaTime);
+
+            // Reveal đã được yêu cầu nhưng chưa đủ thời gian tối thiểu → chờ rồi mới mờ dần.
+            if (_revealPending && Time.unscaledTime >= _minUntil)
+                BeginFadeOut();
+
+            float duration = _revealing ? FadeOutSeconds : FadeInSeconds;
+            _opacity = Mathf.MoveTowards(_opacity, _revealing ? 0f : 1f, Time.unscaledDeltaTime / duration);
+            _group.alpha = Mathf.SmoothStep(0f, 1f, _opacity);
+            if (_revealing)
+            {
+                if (_opacity <= 0f) Hide();
+                return;
+            }
 
             var connection = ConnectionController.Instance;
             if (_waiting && _destination == GameplayScene)
@@ -184,29 +206,32 @@ namespace PanicKitchen.UI
                 else if (Time.unscaledTime >= _deadline && !_recovery.gameObject.activeSelf)
                 {
                     _label.text = "The level is taking too long to load.";
-                    _bar.parent.gameObject.SetActive(false);
+                    _indicator.SetActive(false);
                     _recoveryLabel.text = CanReturnToLobby() ? "Return to Lobby" : "Leave Game";
                     _recovery.gameObject.SetActive(true);
                 }
             }
 
-            if (!_revealing) return;
-            _group.alpha = Mathf.MoveTowards(_group.alpha, 0f, Time.unscaledDeltaTime / 0.3f);
-            if (_group.alpha > 0f) return;
-            Hide();
         }
 
         private void Reveal()
         {
             _waiting = false;
-            _revealing = true;
+            _revealPending = true;
             _recovery.gameObject.SetActive(false);
+        }
+
+        private void BeginFadeOut()
+        {
+            _waiting = _revealPending = false;
+            _revealing = true;
         }
 
         private void Hide()
         {
+            _opacity = _group.alpha = 0f;
             _destination = null;
-            _waiting = _loaded = _revealing = false;
+            _waiting = _loaded = _revealing = _revealPending = false;
             _group.blocksRaycasts = false;
             _canvas.enabled = false;
         }
@@ -228,7 +253,12 @@ namespace PanicKitchen.UI
 
         private void OnDestroy()
         {
-            if (_instance == this) _instance = null;
+            if (_instance == this)
+            {
+                _instance = null;
+                SceneCover.Begin = null;
+                SceneCover.Cancel = null;
+            }
             SceneManager.sceneLoaded -= HandleSceneLoaded;
             if (_sceneManager != null) _sceneManager.OnSceneEvent -= HandleNetworkSceneEvent;
         }

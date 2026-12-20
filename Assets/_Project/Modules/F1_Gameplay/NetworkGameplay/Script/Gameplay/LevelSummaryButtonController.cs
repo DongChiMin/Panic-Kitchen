@@ -40,7 +40,7 @@ namespace PanicKitchen.Network.Gameplay
         /// <summary>Để menu tạm dừng gọi chung luồng "về lobby" với nút Return to Lobby của màn tổng kết.</summary>
         public static LevelSummaryButtonController Instance { get; private set; }
 
-        private enum HostAction : byte { ReturnToRoom, Retry, NextLevel }
+        private enum HostAction : byte { ReturnToRoom, Retry, NextLevel, Cancelled }
 
         private string _defaultWaitingMessage;
 
@@ -50,14 +50,41 @@ namespace PanicKitchen.Network.Gameplay
         /// <summary>Host đưa cả phòng về lobby (client chuyển scene theo). Client gọi sẽ bị bỏ qua.</summary>
         public void ReturnToLobby() => HandleReturnToRoom();
 
+        // Đang che đen chờ đổi scene: chặn bấm lặp trong 0.2–0.3s đó.
+        private bool _isChangingScene;
+
         public bool TryReturnToLobby()
         {
-            if (!IsServer || !IsSpawned) return false;
-            var status = NetworkManager.SceneManager.LoadScene(_mainMenuScene, UnityEngine.SceneManagement.LoadSceneMode.Single);
-            if (status != SceneEventProgressStatus.Started) return false;
-            NotifyHostActionClientRpc(HostAction.ReturnToRoom);
-            _gameResumeEvent?.Raise();
+            if (!IsServer || !IsSpawned || _isChangingScene) return false;
+            _isChangingScene = true;
+            ReturnToLobbyAfterCoverAsync();
             return true;
+        }
+
+        private async void ReturnToLobbyAfterCoverAsync()
+        {
+            // Client được báo trước để cũng che đen kịp, rồi host mới đổi scene sau khi đã che kín.
+            NotifyHostActionClientRpc(HostAction.ReturnToRoom);
+            await SceneCover.CoverForMenuAsync("Returning to lobby…");
+            if (this == null || !IsServer || !IsSpawned) return;
+
+            var status = NetworkManager.SceneManager.LoadScene(_mainMenuScene, UnityEngine.SceneManagement.LoadSceneMode.Single);
+            if (status != SceneEventProgressStatus.Started)
+            {
+                SceneCover.CancelCover();
+                NotifyHostActionClientRpc(HostAction.Cancelled);
+                _isChangingScene = false;
+                DongChiMin.Shared.ToastData.Error("The room is still changing scenes. Please try again.");
+                return;
+            }
+            _gameResumeEvent?.Raise();
+        }
+
+        private async void LoadGameplayAfterCoverAsync()
+        {
+            await SceneCover.CoverForGameplayAsync();
+            if (this == null || !IsServer || !IsSpawned) return;
+            NetworkManager.SceneManager.LoadScene(_gameplayScene, UnityEngine.SceneManagement.LoadSceneMode.Single);
         }
 
         public override void OnNetworkSpawn()
@@ -88,6 +115,13 @@ namespace PanicKitchen.Network.Gameplay
 
                 // Next Level chỉ hiện khi có kết quả đạt ít nhất 1 sao.
                 SetCanGoNext(false);
+
+                // Tutorial một mình: chỉ còn Return to Menu + Retry (không có phòng để quay về, không có level kế).
+                if (GameplaySessionData.IsSolo && _btnReturnToRoom != null)
+                {
+                    TMP_Text label = _btnReturnToRoom.GetComponentInChildren<TMP_Text>(true);
+                    if (label != null) label.text = "RETURN TO MENU";
+                }
                 LevelSummaryController.OnSummaryReceived += HandleSummaryReceived;
             }
         }
@@ -111,8 +145,14 @@ namespace PanicKitchen.Network.Gameplay
         [ClientRpc]
         private void NotifyHostActionClientRpc(HostAction action)
         {
-            if (IsServer || _waitingLabel == null) return;
+            if (IsServer) return;
 
+            // Che đen ngay khi host báo, để lúc scene event tới màn đen đã kín (không lộ scene mới/lobby).
+            if (action == HostAction.Cancelled) SceneCover.CancelCover();
+            else if (action == HostAction.ReturnToRoom) _ = SceneCover.CoverForMenuAsync("Returning to lobby…");
+            else _ = SceneCover.CoverForGameplayAsync();
+
+            if (_waitingLabel == null) return;
             _waitingLabel.text = action switch
             {
                 HostAction.ReturnToRoom => "Host is returning to the room...",
@@ -120,14 +160,14 @@ namespace PanicKitchen.Network.Gameplay
                 HostAction.NextLevel => "Host chose Next Level. Loading...",
                 _ => _defaultWaitingMessage
             };
-            // Host đã quyết định xong, scene sắp đổi: bỏ nút Leave để khỏi rời nhầm giữa lúc load.
-            if (_btnLeave != null) _btnLeave.gameObject.SetActive(false);
+            // Host đã quyết định xong, scene sắp đổi: bỏ nút Leave để khỏi rời nhầm giữa lúc load (huỷ thì hiện lại).
+            if (_btnLeave != null) _btnLeave.gameObject.SetActive(action == HostAction.Cancelled);
         }
 
         // ===== Host-only handlers =====
 
         private void HandleSummaryReceived(LevelSummaryResult result) =>
-            SetCanGoNext(result.StarCount >= 1 && FindNextLevel() != null);
+            SetCanGoNext(!GameplaySessionData.IsSolo && result.StarCount >= 1 && FindNextLevel() != null);
 
         private void SetCanGoNext(bool canGoNext)
         {
@@ -137,29 +177,38 @@ namespace PanicKitchen.Network.Gameplay
 
         private void HandleReturnToRoom()
         {
+            // Tutorial một mình không có phòng để quay về: thoát thẳng ra menu chính.
+            if (DongChiMin.Shared.GameplaySessionData.IsSolo)
+            {
+                DongChiMin.Shared.GameSessionExit.Leave();
+                return;
+            }
+
             if (IsServer && !TryReturnToLobby())
                 DongChiMin.Shared.ToastData.Error("The room is still changing scenes. Please try again.");
         }
 
         private void HandleRetry()
         {
-            if (!IsServer) return;
+            if (!IsServer || _isChangingScene) return;
+            _isChangingScene = true;
 
             NotifyHostActionClientRpc(HostAction.Retry);
             _gameResumeEvent.Raise();
-            // GameplayLevelSelection vẫn giữ level hiện tại (static) nên chỉ cần load lại scene.
-            NetworkManager.SceneManager.LoadScene(_gameplayScene, UnityEngine.SceneManagement.LoadSceneMode.Single);
+            // GameplayLevelSelection vẫn giữ level hiện tại (static) nên chỉ cần load lại scene (sau khi màn đen che kín).
+            LoadGameplayAfterCoverAsync();
         }
 
         private void HandleNextLevel()
         {
-            if (!IsServer || !_canGoNext) return;
+            if (!IsServer || !_canGoNext || _isChangingScene) return;
 
             LevelSO next = FindNextLevel();
             if (next == null) return;
 
             string mapId = !string.IsNullOrWhiteSpace(next.ID) ? next.ID : next.name;
             if (!GameplayLevelSelection.Prepare(next, mapId)) return;
+            _isChangingScene = true;
 
             // Client phải Prepare đúng level mới trước khi scene event tới
             // (cùng connection nên ClientRpc luôn được xử lý trước scene load).
@@ -167,7 +216,7 @@ namespace PanicKitchen.Network.Gameplay
             NotifyHostActionClientRpc(HostAction.NextLevel);
 
             _gameResumeEvent.Raise();
-            NetworkManager.SceneManager.LoadScene(_gameplayScene, UnityEngine.SceneManagement.LoadSceneMode.Single);
+            LoadGameplayAfterCoverAsync();
         }
 
         [ClientRpc]

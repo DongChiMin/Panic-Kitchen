@@ -69,12 +69,13 @@ namespace PanicKitchen.Menu.Runtime
 
         private void HandleGameplayStartRequested()
         {
-            loadingFullPanelEvent?.Raise(new MenuPanelCommand(MenuPanelAction.Open));
+            // Dùng thẳng màn loading xuyên scene (cùng giao diện với lúc load Gameplay) thay vì panel riêng → không nháy 2 màn khác nhau.
+            GameplayLoadingScreen.BeginGameplayLoading();
         }
 
         private void HandleGameplayStartCancelled()
         {
-            loadingFullPanelEvent?.Raise(new MenuPanelCommand(MenuPanelAction.Close));
+            GameplayLoadingScreen.CancelGameplayLoading();
         }
 
         private void HandleLobbyEntered()
