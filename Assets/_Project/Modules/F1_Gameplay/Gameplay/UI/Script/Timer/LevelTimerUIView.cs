@@ -35,6 +35,8 @@ namespace PanicKitchen.Gameplay.UI
         [SerializeField] private Color _urgentColor = new Color(1f, 0.25f, 0.2f, 1f);
         [Tooltip("Số giây cuối cùng: icon lắc nhanh hơn và phình nhịp tim.")]
         [SerializeField] private float _criticalThreshold = 10f;
+        [Tooltip("Từ giây này trở xuống phát tiếng tích tắc mỗi giây (cũng là nhịp đập của vignette giờ cao điểm).")]
+        [SerializeField] private float _tickSoundThreshold = 20f;
 
         [Header("Icon Animation (góc xoay độ, nửa chu kỳ giây)")]
         [SerializeField] private float _normalAngle = 4f;
@@ -182,9 +184,9 @@ namespace PanicKitchen.Gameplay.UI
             {
                 _lastDisplayedSeconds = displayedSeconds;
                 PlayTickPunch();
-                if (timeRemaining <= _criticalThreshold && timeRemaining > 0f)
+                if (timeRemaining <= _tickSoundThreshold && timeRemaining > 0f)
                 {
-                    GameFeelEvents.Raise(FeelEvent.TimerTick, Vector3.zero); // beep mỗi giây ở 10s cuối
+                    GameFeelEvents.Raise(FeelEvent.TimerTick, Vector3.zero); // beep mỗi giây ở 20s cuối
                 }
             }
 

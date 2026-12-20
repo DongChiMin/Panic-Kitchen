@@ -12,6 +12,8 @@ namespace PanicKitchen.Player
         [SerializeField] private Material[] _characterMaterials;
         [SerializeField] private float _characterDisplayHeight = 2.2f;
         [SerializeField] private TMP_Text _playerNameLabel;
+        [Tooltip("Tạm ẩn tên trên đầu nhân vật: tắt để ẩn.")]
+        [SerializeField] private bool _showPlayerName = false;
 
         private const string HandPrefix = "Hand_";
         private const string OpenHandPrefix = "Hand_Open_";
@@ -24,6 +26,8 @@ namespace PanicKitchen.Player
         private bool _visible = true;
         private GameObject _activeVisual;
         private Animator _activeAnimator;
+        /// <summary>AudioTrigger nhúng trong clip chef ("Chop", "WashingSplash"…) — chạy ở mọi máy theo animation đang phát.</summary>
+        public event System.Action<string> AudioTriggered;
         private Renderer[] _openHands = System.Array.Empty<Renderer>();
         private Renderer[] _gripHands = System.Array.Empty<Renderer>();
 
@@ -84,6 +88,7 @@ namespace PanicKitchen.Player
         public void ShowPlayerName(string displayName, bool isLocal)
         {
             if (_playerNameLabel == null) return;
+            if (!_showPlayerName) { HidePlayerName(); return; }
 
             _playerNameLabel.text = displayName;
             _playerNameLabel.color = isLocal ? new Color(0.8f, 0.3f, 0.08f) : new Color(0.36f, 0.22f, 0.11f);
@@ -133,6 +138,7 @@ namespace PanicKitchen.Player
                             _activeAnimator.Rebind();
                             _activeAnimator.Update(0f);
                             _currentAnimationState = 0;
+                            EnsureEventReceiver(_activeAnimator);
                         }
                         _characterVisuals[i].transform.localPosition = Vector3.zero;
                         SetWorldHeight(_characterVisuals[i].transform, _characterDisplayHeight);
@@ -149,6 +155,18 @@ namespace PanicKitchen.Player
             {
                 _renderer.enabled = false;
             }
+        }
+
+        private readonly System.Collections.Generic.HashSet<PlayerAnimationEventReceiver> _hookedReceivers = new System.Collections.Generic.HashSet<PlayerAnimationEventReceiver>();
+
+        // Animation event của clip cần receiver cùng GameObject với Animator (prefab thường đã gắn sẵn; thiếu thì thêm).
+        // Mỗi receiver chỉ đăng ký một lần dù SetCharacter được gọi lại nhiều lần.
+        private void EnsureEventReceiver(Animator animator)
+        {
+            if (!animator.TryGetComponent(out PlayerAnimationEventReceiver receiver))
+                receiver = animator.gameObject.AddComponent<PlayerAnimationEventReceiver>();
+            if (_hookedReceivers.Add(receiver))
+                receiver.OnAudioTrigger += name => AudioTriggered?.Invoke(name);
         }
 
         public void SetVisible(bool visible)

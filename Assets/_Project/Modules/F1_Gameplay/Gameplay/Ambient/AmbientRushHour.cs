@@ -17,7 +17,7 @@ namespace PanicKitchen.Gameplay.Ambient
         [SerializeField] private float _flickerSpeedBoost = 2.2f;
         [SerializeField] private float _fadeSeconds = 3f;
         [Tooltip("Mức vignette tối thiểu giữa hai nhịp đập (phần còn lại là nhịp pulse).")]
-        [SerializeField, Range(0f, 1f)] private float _restWeight = 0.6f;
+        [SerializeField, Range(0f, 1f)] private float _restWeight = 0.3f;
 
         private AmbientLightFlicker[] _lights;
         private float _fade;
