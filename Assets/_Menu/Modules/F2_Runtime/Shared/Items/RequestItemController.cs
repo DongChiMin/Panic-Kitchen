@@ -12,8 +12,6 @@ namespace PanicKitchen.Menu.Runtime
     {
         [SerializeField] private RequestItemView view;
         [SerializeField] private MenuPanelEvent profilePanelEvent;
-        [SerializeField] private MenuPanelEvent friendPanelEvent;
-        [SerializeField] private MenuPanelEvent menuPanelEvent;
         private ItemAvatarLoader _avatarLoader;
 
         public RequestItemView View => view;
@@ -75,18 +73,8 @@ namespace PanicKitchen.Menu.Runtime
         {
             if (view != null && view.Data != null)
             {
-                string userId = view.Data.UserId;
-                var newPanel = GetComponentInParent<FriendPanelController>(true);
-                var friend = GetComponentInParent<FriendController>(true);
-                if (newPanel != null)
-                    newPanel.Close(() => menuPanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Close,
-                        onComplete: () => profilePanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Open, targetUserId: userId)))));
-                else if (friend != null)
-                    friendPanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Close, onComplete: () =>
-                        menuPanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Close, onComplete: () =>
-                            profilePanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Open, targetUserId: userId))))));
-                else
-                    profilePanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Open, targetUserId: userId));
+                // Chỉ mở Profile chồng lên: không đóng danh sách bạn bè / menu phía sau.
+                profilePanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Open, targetUserId: view.Data.UserId));
             }
             OnAvatarClicked?.Invoke(view);
         }

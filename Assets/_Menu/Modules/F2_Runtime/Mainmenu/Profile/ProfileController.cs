@@ -8,7 +8,6 @@ namespace PanicKitchen.Menu.Runtime
     {
         [SerializeField] private ProfileView view;
         [SerializeField] private MenuPanelEvent profilePanelEvent;
-        [SerializeField] private MenuPanelEvent menuPanelEvent;
         [SerializeField] private MenuPanelEvent accountPanelEvent;
         [SerializeField] private MenuPanelEvent editProfilePanelEvent;
 
@@ -56,11 +55,9 @@ namespace PanicKitchen.Menu.Runtime
 
         private void OnBackClicked()
         {
-            if (IsFromLobby)
-                profilePanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Close));
-            else
-                profilePanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Close,
-                    onComplete: () => menuPanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Open))));
+            // Profile luôn mở chồng lên các panel khác (không đóng chúng) nên đóng Profile là quay lại đúng panel phía sau,
+            // không cần mở lại menu.
+            profilePanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Close));
         }
 
         private void OnAccountClicked()
@@ -215,7 +212,7 @@ namespace PanicKitchen.Menu.Runtime
                 {
                     _currentProfile.Relationship = FriendRelationshipNames.RequestSent;
                     if (view != null) view.SetOthers(false, true);
-                    DongChiMin.Shared.ToastData.Success("Friend request sent");
+                    DongChiMin.Shared.ToastData.Success("Friend request sent", playSound: false); // chỉ giữ tiếng nút bấm
                 }
                 else if (result == FriendSendResult.BecameFriends)
                 {

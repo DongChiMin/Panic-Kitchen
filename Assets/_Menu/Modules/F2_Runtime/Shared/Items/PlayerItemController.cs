@@ -16,8 +16,6 @@ namespace PanicKitchen.Menu.Runtime
 
         [SerializeField] private PlayerItemView view;
         [SerializeField] private MenuPanelEvent profilePanelEvent;
-        [SerializeField] private MenuPanelEvent friendPanelEvent;
-        [SerializeField] private MenuPanelEvent menuPanelEvent;
 
         private Coroutine _inviteCooldownRoutine;
         private ItemAvatarLoader _avatarLoader;
@@ -101,18 +99,8 @@ namespace PanicKitchen.Menu.Runtime
         {
             if (view != null && view.Data != null)
             {
-                string userId = view.Data.UserId;
-                var newPanel = GetComponentInParent<FriendPanelController>(true);
-                var friend = GetComponentInParent<FriendController>(true);
-                if (newPanel != null)
-                    newPanel.Close(() => menuPanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Close,
-                        onComplete: () => profilePanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Open, targetUserId: userId)))));
-                else if (friend != null)
-                    friendPanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Close, onComplete: () =>
-                        menuPanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Close, onComplete: () =>
-                            profilePanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Open, targetUserId: userId))))));
-                else
-                    profilePanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Open, targetUserId: userId));
+                // Chỉ mở Profile chồng lên: không đóng danh sách bạn bè / menu phía sau.
+                profilePanelEvent.Raise(new MenuPanelCommand(MenuPanelAction.Open, targetUserId: view.Data.UserId));
             }
             OnAvatarClicked?.Invoke(view);
         }
@@ -149,7 +137,7 @@ namespace PanicKitchen.Menu.Runtime
             if (result == FriendSendResult.Sent)
             {
                 target.SetRequestSent(true);
-                DongChiMin.Shared.ToastData.Success("Friend request sent");
+                DongChiMin.Shared.ToastData.Success("Friend request sent", playSound: false); // chỉ giữ tiếng nút bấm
             }
             else if (result == FriendSendResult.BecameFriends)
                 DongChiMin.Shared.ToastData.Success($"You and {target.Data.FullName} are now friends!"); // danh sách tự làm mới
