@@ -49,6 +49,8 @@ namespace PanicKitchen.Menu.Presentation
         [SerializeField] private TMP_Text levelStars;
         [SerializeField] private TMP_Text levelTime;
         [SerializeField] private LevelCardView selectedLevelCardPrefab;
+        [Tooltip("Thông tin nhanh của level đang chọn (thời gian, số người, đĩa bẩn, số đơn, icon món) nằm dưới thẻ level.")]
+        [SerializeField] private LevelDetailInfoView levelDetails;
 
         private LevelCardView _selectedLevelCard;
         private bool _isHost = true;
@@ -257,6 +259,7 @@ namespace PanicKitchen.Menu.Presentation
             {
                 EnsureSelectedLevelCard();
                 if (_selectedLevelCard != null) _selectedLevelCard.ShowEmpty("NO LEVEL SELECTED");
+                if (levelDetails != null) levelDetails.Bind(null);
             }
         }
 
@@ -270,6 +273,8 @@ namespace PanicKitchen.Menu.Presentation
             SetLevelName(string.IsNullOrWhiteSpace(level.levelName)
                 ? $"Level {Mathf.Max(1, level.unlockOrder)}"
                 : level.levelName);
+
+            if (levelDetails != null) levelDetails.Bind(level);
 
             EnsureSelectedLevelCard();
             if (_selectedLevelCard != null)

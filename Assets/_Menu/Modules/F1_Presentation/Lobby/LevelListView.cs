@@ -34,34 +34,26 @@ namespace PanicKitchen.Menu.Presentation
         public Button NextChapterButton => nextChapterButton;
         public LevelCardView CardPrefab => cardPrefab;
 
-#if UNITY_EDITOR
-        private Button _editorUnlockButton;
+        [Header("Detail (level đang chọn)")]
+        [Tooltip("Thẻ lớn chỉ-xem của level đang chọn (LevelCard_Large).")]
+        [SerializeField] private LevelCardView detailCard;
+        [Tooltip("Thông tin nhanh của level (thời gian, số người, đĩa bẩn, số đơn, icon món).")]
+        [SerializeField] private LevelDetailInfoView detailInfo;
 
-        public Button GetEditorUnlockButton()
-        {
-            if (_editorUnlockButton != null) return _editorUnlockButton;
-            if (confirmButton == null) return null;
+        [Header("Debug")]
+        [Tooltip("Nút UNLOCK ALL (DEBUG): mở mọi level + hiện level debug (Mechanic Test). Chỉ hiện ở Editor / Development Build.")]
+        [SerializeField] private Button debugUnlockButton;
 
-            _editorUnlockButton = Instantiate(confirmButton, confirmButton.transform.parent);
-            _editorUnlockButton.name = "Btn_UnlockAllEditor";
-            RectTransform rect = (RectTransform)_editorUnlockButton.transform;
-            rect.sizeDelta = new Vector2(240f, 56f);
-            rect.anchoredPosition = new Vector2(-300f, -360f);
-            TMP_Text label = _editorUnlockButton.GetComponentInChildren<TMP_Text>(true);
-            if (label != null)
-            {
-                label.text = "UNLOCK ALL";
-                label.enableAutoSizing = false;
-                label.fontSize = 24f;
-            }
-            return _editorUnlockButton;
-        }
-#endif
+        public Button DebugUnlockButton => debugUnlockButton;
 
         protected override void Awake()
         {
             base.Awake();
             SetVisible(false);
+            if (debugUnlockButton != null)
+            {
+                debugUnlockButton.gameObject.SetActive(Debug.isDebugBuild);
+            }
         }
 
         public override void Show()
@@ -105,15 +97,35 @@ namespace PanicKitchen.Menu.Presentation
             for (int i = 0; i < _sections.Count; i++)
                 _sections[i].gameObject.SetActive(i == index);
             if (chapterTitle != null) chapterTitle.text = title;
-            // Chương đầu/cuối: ẩn hẳn nút tương ứng.
-            if (previousChapterButton != null) previousChapterButton.gameObject.SetActive(index > 0);
-            if (nextChapterButton != null) nextChapterButton.gameObject.SetActive(index + 1 < count);
+            // Chương đầu/cuối: giữ nút ở nguyên chỗ nhưng tắt tương tác (làm mờ) để tiêu đề luôn cân giữa hai mũi tên.
+            if (previousChapterButton != null)
+            {
+                previousChapterButton.gameObject.SetActive(true);
+                previousChapterButton.interactable = index > 0;
+            }
+            if (nextChapterButton != null)
+            {
+                nextChapterButton.gameObject.SetActive(true);
+                nextChapterButton.interactable = index + 1 < count;
+            }
             if (scrollRect != null) scrollRect.verticalNormalizedPosition = 1f;
         }
 
         public void SetSelectedLevel(LevelSO level)
         {
             if (confirmButton != null) confirmButton.interactable = level != null;
+        }
+
+        /// <summary>Khung chi tiết bên phải: thẻ lớn của level đang chọn + bảng mốc sao theo số người.</summary>
+        public void SetDetail(LevelSO level, int earnedStars, int playerCount)
+        {
+            if (detailCard != null)
+            {
+                if (level == null) detailCard.ShowEmpty("SELECT A LEVEL");
+                else detailCard.BindPreview(level, earnedStars, playerCount);
+            }
+
+            if (detailInfo != null) detailInfo.Bind(level);
         }
     }
 }

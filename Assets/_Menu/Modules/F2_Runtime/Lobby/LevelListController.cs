@@ -23,9 +23,12 @@ namespace PanicKitchen.Menu.Runtime
         private int _chapterIndex;
         private LevelSO _pendingLevel;
         private int _maxUnlockedOrder = 1;
-#if UNITY_EDITOR
-        private bool _editorUnlockAll;
-#endif
+        // UNLOCK ALL (DEBUG): mở mọi level và hiện cả level debug (Mechanic Test). Chỉ có nút này ở Editor / Development Build.
+        private bool _debugUnlockAll
+        {
+            get => PanicKitchen.Menu.Data.DebugUnlockState.UnlockAll;
+            set => PanicKitchen.Menu.Data.DebugUnlockState.UnlockAll = value;
+        }
 
         private void Awake()
         {
@@ -72,9 +75,7 @@ namespace PanicKitchen.Menu.Runtime
         private void AddListeners()
         {
             if (view == null) return;
-#if UNITY_EDITOR
-            view.GetEditorUnlockButton()?.onClick.AddListener(UnlockAllInEditor);
-#endif
+            view.DebugUnlockButton?.onClick.AddListener(UnlockAllDebug);
             view.CloseButton?.onClick.AddListener(Close);
             view.PreviousChapterButton?.onClick.AddListener(PreviousChapter);
             view.NextChapterButton?.onClick.AddListener(NextChapter);
@@ -84,9 +85,7 @@ namespace PanicKitchen.Menu.Runtime
         private void RemoveListeners()
         {
             if (view == null) return;
-#if UNITY_EDITOR
-            view.GetEditorUnlockButton()?.onClick.RemoveListener(UnlockAllInEditor);
-#endif
+            view.DebugUnlockButton?.onClick.RemoveListener(UnlockAllDebug);
             view.CloseButton?.onClick.RemoveListener(Close);
             view.PreviousChapterButton?.onClick.RemoveListener(PreviousChapter);
             view.NextChapterButton?.onClick.RemoveListener(NextChapter);
@@ -106,9 +105,7 @@ namespace PanicKitchen.Menu.Runtime
 
             gameObject.SetActive(true);
             transform.SetAsLastSibling();
-            _pendingLevel = inGameMode
-                ? GameplayLevelSelection.Resolve(null)
-                : lobbyController != null ? lobbyController.FindLevel(lobbyController.SelectedLevelName) : null;
+            _pendingLevel = ResolveCurrentLevel();
             _chapterIndex = FindSelectedChapter();
             Refresh();
             view.Show();
@@ -142,12 +139,10 @@ namespace PanicKitchen.Menu.Runtime
                 {
                     LevelSO level = visible[i];
                     int earnedStars = LevelProgressData.GetStars(level.ID);
-                    // Level đã có sao (vd chơi cùng bạn bè ở level cao hơn tiến trình) thì hiện mở và hiện số sao.
-                    bool unlocked = Mathf.Max(1, level.unlockOrder) <= _maxUnlockedOrder || earnedStars > 0;
-#if UNITY_EDITOR
-                    unlocked |= _editorUnlockAll;
-#endif
-                    cards[i].Bind(level, unlocked, unlocked && level == _pendingLevel, () => SelectLevel(level), earnedStars, playerCount);
+                    // Mở khóa CHỈ theo tiến trình (MaxStage do server tính). Sao kiếm được ở level còn khóa (chơi cùng bạn bè)
+                    // vẫn được lưu, nhưng chưa hiện và không mở level; khi tới lượt mở thì sao hiện ra.
+                    bool unlocked = Mathf.Max(1, level.unlockOrder) <= _maxUnlockedOrder || _debugUnlockAll;
+                    cards[i].Bind(level, unlocked, unlocked && level == _pendingLevel, () => SelectLevel(level), unlocked ? earnedStars : 0, playerCount);
                 }
             }
 
@@ -155,6 +150,7 @@ namespace PanicKitchen.Menu.Runtime
             LevelChapter current = levelDatabase.GetChapter(_chapterIndex);
             view.ShowChapter(_chapterIndex, chapterCount, current != null ? current.ChapterName : "NO CHAPTER");
             view.SetSelectedLevel(_pendingLevel);
+            view.SetDetail(_pendingLevel, _pendingLevel != null ? LevelProgressData.GetStars(_pendingLevel.ID) : 0, playerCount);
         }
 
         private int FindSelectedChapter()
@@ -185,22 +181,44 @@ namespace PanicKitchen.Menu.Runtime
             Refresh();
         }
 
-#if UNITY_EDITOR
-        private void UnlockAllInEditor()
+        // Level đang áp dụng (lobby: level host đã chọn; trong ván: level của ván).
+        private LevelSO ResolveCurrentLevel()
         {
-            _editorUnlockAll = true;
+            return inGameMode
+                ? GameplayLevelSelection.Resolve(null)
+                : lobbyController != null ? lobbyController.FindLevel(lobbyController.SelectedLevelName) : null;
+        }
+
+        private bool IsUnlockedByProgress(LevelSO level) =>
+            level != null && !level.isDebug && Mathf.Max(1, level.unlockOrder) <= _maxUnlockedOrder;
+
+        // Bấm lần nữa để khóa lại; tiến trình mở khóa thật (MaxStage) không bị ảnh hưởng.
+        private void UnlockAllDebug()
+        {
+            if (!Debug.isDebugBuild) return;
+            _debugUnlockAll = !_debugUnlockAll;
+            // Bỏ chọn nút để nó không kẹt ở trạng thái Selected/Pressed sau khi bấm.
+            if (UnityEngine.EventSystems.EventSystem.current != null)
+                UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(null);
+            if (!_debugUnlockAll && !IsUnlockedByProgress(_pendingLevel))
+            {
+                // Level đang chọn chỉ mở nhờ debug → quay về level đang áp dụng (hoặc bỏ chọn nếu nó cũng không hợp lệ).
+                LevelSO current = ResolveCurrentLevel();
+                _pendingLevel = IsUnlockedByProgress(current) ? current : null;
+                _chapterIndex = FindSelectedChapter();
+            }
             Refresh();
         }
-#endif
 
-        private static System.Collections.Generic.List<LevelSO> VisibleLevels(LevelChapter chapter)
+        // Level debug (vd Mechanic Test) mặc định ẩn; chỉ hiện sau khi bấm UNLOCK ALL (DEBUG).
+        private System.Collections.Generic.List<LevelSO> VisibleLevels(LevelChapter chapter)
         {
             var result = new System.Collections.Generic.List<LevelSO>();
             if (chapter == null) return result;
-            bool showDebug = Debug.isDebugBuild; // true ở Editor và Development Build; release build thì ẩn level debug (vd Mechanic Test)
             foreach (LevelSO level in chapter.Levels)
             {
-                if (level != null && (showDebug || !level.isDebug)) result.Add(level);
+                // Tutorial chơi riêng từ nút ở menu chính, không phải level để chọn / tính sao.
+                if (level != null && !level.isTutorial && (!level.isDebug || _debugUnlockAll)) result.Add(level);
             }
             return result;
         }
@@ -217,6 +235,8 @@ namespace PanicKitchen.Menu.Runtime
 
         private async void ConfirmSelection()
         {
+            // Level khóa (hoặc level debug khi đã khóa lại) không được xác nhận.
+            if (_pendingLevel != null && !_debugUnlockAll && !IsUnlockedByProgress(_pendingLevel)) return;
             if (inGameMode) { ConfirmInGame(); return; }
             if (_pendingLevel == null || lobbyController == null || lobbyController.IsStartingGame ||
                 LobbyData.Instance == null || !LobbyData.Instance.IsHost) return;

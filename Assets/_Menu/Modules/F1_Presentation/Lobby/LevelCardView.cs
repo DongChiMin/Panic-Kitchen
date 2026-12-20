@@ -69,10 +69,14 @@ namespace PanicKitchen.Menu.Presentation
             foreach (Button cardButton in GetComponentsInChildren<Button>(true))
             {
                 cardButton.enabled = true;
-                cardButton.transition = Selectable.Transition.ColorTint;
+                bool clickable = hasLevel && unlocked;
+                // Thẻ khóa giữ nguyên màu (chỉ phần ảnh được thay bằng mảng màu + ổ khóa), không để ColorTint làm mờ cả thẻ.
+                cardButton.transition = clickable ? Selectable.Transition.ColorTint : Selectable.Transition.None;
                 cardButton.onClick.RemoveListener(HandleClicked);
                 cardButton.onClick.AddListener(HandleClicked);
-                cardButton.interactable = hasLevel && unlocked;
+                cardButton.interactable = clickable;
+                if (!clickable && cardButton.targetGraphic != null)
+                    cardButton.targetGraphic.CrossFadeColor(Color.white, 0f, true, true);
             }
 
             if (thumbnail != null)
