@@ -48,7 +48,9 @@ public class LobbyCleanupService : BackgroundService
             if (lobby == null || lobby.Status == LobbyStatus.Inactive) continue;
             if (lobby.HostUserId == user.Id)
             {
-                db.Lobbies.Remove(lobby);
+                db.LobbyMembers.RemoveRange(lobby.Members);
+                lobby.Status = LobbyStatus.Inactive;
+                lobby.RelayJoinCode = null;
             }
             else
             {
@@ -67,24 +69,23 @@ public class LobbyCleanupService : BackgroundService
 
         var cutoff = DateTime.UtcNow - HeartbeatTimeout;
 
-        // Phòng Inactive còn sót từ trước (không còn được tạo mới) -> xóa hẳn.
-        var legacy = await db.Lobbies
-            .Where(l => l.Status == LobbyStatus.Inactive)
-            .ExecuteDeleteAsync();
-        if (legacy > 0)
-            _logger.LogInformation("Xóa {Count} phòng Inactive cũ.", legacy);
-
         var expired = await db.Lobbies
-            .Where(l => l.LastHeartbeatAt < cutoff)
+            .Include(l => l.Members)
+            .Where(l => l.Status != LobbyStatus.Inactive && l.LastHeartbeatAt < cutoff)
             .ToListAsync();
 
         if (expired.Count == 0) return;
 
-        // Members + invites bị xóa theo cascade.
-        db.Lobbies.RemoveRange(expired);
+        foreach (var lobby in expired)
+        {
+            db.LobbyMembers.RemoveRange(lobby.Members);
+            lobby.Status        = LobbyStatus.Inactive;
+            lobby.RelayJoinCode = null;
+            lobby.UpdatedAt     = DateTime.UtcNow;
+        }
 
         await db.SaveChangesAsync();
-        _logger.LogInformation("Xóa {Count} phòng hết hạn heartbeat.", expired.Count);
+        _logger.LogInformation("Dọn {Count} phòng hết hạn heartbeat.", expired.Count);
     }
 }
 

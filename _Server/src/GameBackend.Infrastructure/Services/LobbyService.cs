@@ -65,7 +65,7 @@ public class LobbyService : ILobbyService
             .FirstOrDefaultAsync();
 
         if (lobby == null)
-            throw new InvalidOperationException("Phòng không tồn tại hoặc đã đóng.");
+            throw new InvalidOperationException("Phòng không tồn tại.");
 
         if (lobby.Status != LobbyStatus.Pending)
             throw new InvalidOperationException(lobby.Status == LobbyStatus.Playing
@@ -268,8 +268,11 @@ public class LobbyService : ILobbyService
 
     private async Task CloseLobbyInternalAsync(Lobby lobby)
     {
-        // Phòng đã đóng không còn giá trị lưu trữ: xóa hẳn (members + invites cascade).
-        _db.Lobbies.Remove(lobby);
+
+        _db.LobbyMembers.RemoveRange(lobby.Members);
+        lobby.Status        = LobbyStatus.Inactive;
+        lobby.RelayJoinCode = null;
+        lobby.UpdatedAt     = DateTime.UtcNow;
         await _db.SaveChangesAsync();
     }
 
