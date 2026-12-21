@@ -13,6 +13,9 @@ namespace PanicKitchen.Network.Gameplay
         /// <summary>True từ lúc hết giờ tới khi rời scene — chặn mọi lệnh resume (nút Setting, v.v.).</summary>
         public static bool HasLevelEnded { get; private set; }
 
+        /// <summary>Tăng mỗi lần một lượt chơi (scene gameplay) bắt đầu — định danh lượt để báo kết quả đúng một lần.</summary>
+        public static int RunId { get; private set; }
+
         [SerializeField] private Data.LevelTimerEvent _onLevelTimeOut;
         [SerializeField] private GamePauseEvent _gamePauseEvent;
 
@@ -20,6 +23,7 @@ namespace PanicKitchen.Network.Gameplay
         {
             base.OnNetworkSpawn();
             HasLevelEnded = false;
+            RunId++;
             _onLevelTimeOut.Register(HandleLevelTimeOut);
         }
 

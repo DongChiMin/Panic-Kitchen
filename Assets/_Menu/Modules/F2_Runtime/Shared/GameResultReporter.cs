@@ -20,12 +20,17 @@ namespace PanicKitchen.Menu.Core
             LevelSummaryController.OnSummaryReceived += Report;
         }
 
+        private static int _reportedRunId = -1;
+
         private static async void Report(LevelSummaryResult result)
         {
+            // Một lượt chơi chỉ báo kết quả một lần, dù sự kiện tổng kết bị phát nhiều lần.
+            if (_reportedRunId == LevelEndController.RunId) return;
             LevelSO level = GameplayLevelSelection.Resolve(null);
             if (level == null || level.isDebug || string.IsNullOrEmpty(level.ID)) return;
             if (DongChiMin.Shared.GameplaySessionData.IsSolo) return; // tutorial offline: không có phòng, không tính tiến trình
             if (!UserSession.IsLoggedIn || string.IsNullOrEmpty(UserSession.UserId)) return;
+            _reportedRunId = LevelEndController.RunId;
             LastPlayedLevelData.Set(level.ID); // cả khi đổi level trong ván (Next/Select Level) — lobby tự chọn theo level này
 
             // Server tự tính sao và mở khoá từ điểm + số người (bảng level của server).

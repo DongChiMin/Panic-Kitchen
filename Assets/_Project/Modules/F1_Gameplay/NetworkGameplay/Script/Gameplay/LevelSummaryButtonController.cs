@@ -208,6 +208,7 @@ namespace PanicKitchen.Network.Gameplay
 
             string mapId = !string.IsNullOrWhiteSpace(next.ID) ? next.ID : next.name;
             if (!GameplayLevelSelection.Prepare(next, mapId)) return;
+            SyncSnapshotMapId(mapId); // FindNextLevel tính từ Snapshot.MapId: không cập nhật thì Next lần sau lặp lại cùng level.
             _isChangingScene = true;
 
             // Client phải Prepare đúng level mới trước khi scene event tới
@@ -228,9 +229,18 @@ namespace PanicKitchen.Network.Gameplay
             foreach (LevelSO level in _levelOrder)
             {
                 if (level == null) continue;
-                if (GameplayLevelSelection.Prepare(level, mapId)) return;
+                if (GameplayLevelSelection.Prepare(level, mapId))
+                {
+                    SyncSnapshotMapId(mapId);
+                    return;
+                }
             }
             Debug.LogWarning($"[LevelSummaryButton] Client không tìm thấy level '{mapId}' trong _levelOrder.");
+        }
+
+        private static void SyncSnapshotMapId(string mapId)
+        {
+            if (GameplaySessionData.Snapshot != null) GameplaySessionData.Snapshot.MapId = mapId;
         }
 
         private LevelSO FindNextLevel()
