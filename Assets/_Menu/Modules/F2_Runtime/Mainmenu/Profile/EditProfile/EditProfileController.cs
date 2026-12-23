@@ -38,28 +38,53 @@ namespace PanicKitchen.Menu.Runtime
             view.BTN_ChangeAvatar.onClick.RemoveListener(OnChangeAvatarClicked);
         }
 
-        private void OnChangeAvatarClicked()
+#if UNITY_STANDALONE_WIN && !UNITY_EDITOR
+        private bool _pickingAvatar;
+
+        // NativeFilePicker không hỗ trợ bản build PC nên dùng hộp thoại của Windows.
+        private async void OnChangeAvatarClicked()
         {
-            NativeFilePicker.PickFile(path =>
+            if (_pickingAvatar) return;
+            _pickingAvatar = true;
+            try
             {
-                if (string.IsNullOrEmpty(path)) return;
-                var bytes = System.IO.File.ReadAllBytes(path);
-                if (bytes.Length > MaxAvatarBytes)
-                {
-                    ToastData.Error($"Avatar must be under 5MB (yours is {bytes.Length / 1048576f:0.0}MB).");
-                    return;
-                }
-                var texture = new Texture2D(2, 2);
-                if (!texture.LoadImage(bytes))
-                {
-                    ToastData.Error("That file isn't a valid image. Please choose a PNG or JPG.");
-                    return;
-                }
-                _pendingAvatarBytes = bytes;
-                _pendingAvatarFileName = System.IO.Path.GetFileName(path);
-                _pendingAvatarSprite = Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), new Vector2(0.5f, 0.5f));
-                view.SetAvatar(_pendingAvatarSprite);
-            }, new[] { "image/*" });
+                string path = await WindowsFileDialog.OpenFileAsync("Choose your avatar", "Images", "*.png;*.jpg;*.jpeg");
+                if (this == null || !isActiveAndEnabled) return; // panel đã đóng trong lúc chọn ảnh
+                OnAvatarPicked(path);
+            }
+            catch (System.Exception ex)
+            {
+                Debug.LogError($"[EditProfile] Pick avatar failed: {ex.Message}");
+                ToastData.Error("Couldn't open that image. Please try again.");
+            }
+            finally
+            {
+                _pickingAvatar = false;
+            }
+        }
+#else
+        private void OnChangeAvatarClicked() => NativeFilePicker.PickFile(OnAvatarPicked, "image/*");
+#endif
+
+        private void OnAvatarPicked(string path)
+        {
+            if (string.IsNullOrEmpty(path)) return;
+            var bytes = System.IO.File.ReadAllBytes(path);
+            if (bytes.Length > MaxAvatarBytes)
+            {
+                ToastData.Error($"Avatar must be under 5MB (yours is {bytes.Length / 1048576f:0.0}MB).");
+                return;
+            }
+            var texture = new Texture2D(2, 2);
+            if (!texture.LoadImage(bytes))
+            {
+                ToastData.Error("That file isn't a valid image. Please choose a PNG or JPG.");
+                return;
+            }
+            _pendingAvatarBytes = bytes;
+            _pendingAvatarFileName = System.IO.Path.GetFileName(path);
+            _pendingAvatarSprite = Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), new Vector2(0.5f, 0.5f));
+            view.SetAvatar(_pendingAvatarSprite);
         }
 
         private void OnCloseClicked()
