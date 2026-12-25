@@ -84,8 +84,9 @@ namespace PanicKitchen.Gameplay.UI
                     DeliveredCount = 5,
                     DeliveredScore = _debugTotalScore + 40,
                     MissedCount = 2,
-                    MissedScore = -40, // xem trước dòng giá trị âm
-
+                    MissedScore = -20, // xem trước dòng giá trị âm
+                    WrongCount = 2,
+                    WrongScore = -20,
                     Tips = 0,
                     Total = _debugTotalScore,
                 };

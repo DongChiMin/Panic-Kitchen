@@ -13,8 +13,10 @@ namespace PanicKitchen.Network.Gameplay
     {
         public int DeliveredCount;
         public int DeliveredScore;   // tổng điểm từ các món giao đúng
-        public int MissedCount;
-        public int MissedScore;
+        public int MissedCount;      // chỉ đơn bị hết thời gian
+        public int MissedScore;      // điểm bị trừ vì đơn hết thời gian (<= 0)
+        public int WrongCount;       // số lần giao sai món
+        public int WrongScore;       // điểm bị trừ vì giao sai món (<= 0)
         public int Tips;
         public int Total;
         public int StarCount;        // 0-3, tính từ Total so với ngưỡng sao trong LevelSO
@@ -25,6 +27,8 @@ namespace PanicKitchen.Network.Gameplay
             serializer.SerializeValue(ref DeliveredScore);
             serializer.SerializeValue(ref MissedCount);
             serializer.SerializeValue(ref MissedScore);
+            serializer.SerializeValue(ref WrongCount);
+            serializer.SerializeValue(ref WrongScore);
             serializer.SerializeValue(ref Tips);
             serializer.SerializeValue(ref Total);
             serializer.SerializeValue(ref StarCount);

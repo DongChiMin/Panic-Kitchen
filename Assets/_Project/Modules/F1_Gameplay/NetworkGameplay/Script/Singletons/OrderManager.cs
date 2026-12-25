@@ -37,13 +37,17 @@ namespace PanicKitchen.Network.Gameplay
 
         /// <summary>Số đơn bị hết thời gian trong lượt chơi này (dùng cho panel tổng kết).</summary>
         public int ExpiredOrderCount { get; private set; }
+        /// <summary>Tổng điểm thực bị trừ vì đơn hết thời gian (chỉ server).</summary>
+        public int ExpiredPenaltyTotal { get; private set; }
+        /// <summary>Số lần giao sai món trong lượt chơi này (chỉ server).</summary>
+        public int WrongOrderCount { get; private set; }
+        /// <summary>Tổng điểm thực bị trừ vì giao sai món (chỉ server).</summary>
+        public int WrongPenaltyTotal { get; private set; }
 
         /// <summary>Số đơn đã giao đúng trong lượt chơi này (server authority, dùng cho panel tổng kết).</summary>
         public int CompletedOrderCount => _completedOrders != null ? _completedOrders.Count : 0;
         /// <summary>Tổng BaseScore của các món đã giao đúng (server).</summary>
         public int CompletedOrderScore => _completedOrders != null ? _completedOrders.Sum(d => d.BaseScore) : 0;
-        /// <summary>Số đơn sinh ra mà chưa kịp giao khi hết giờ (dùng cho panel tổng kết).</summary>
-        public int MissedOrderCount => _currentOrders != null ? _currentOrders.Count : 0;
 
         [SerializeField] private DishDatabaseSO _dishDatabase;
         [SerializeField] private LevelSO _levelData;
@@ -53,6 +57,8 @@ namespace PanicKitchen.Network.Gameplay
         [SerializeField] private int _minOrdersOnScreen = 2;
         [Tooltip("Điểm bị trừ mỗi khi một đơn hết thời gian (điểm không xuống dưới 0).")]
         [SerializeField, Min(0)] private int _expiredOrderPenalty = 10;
+        [Tooltip("Điểm bị trừ mỗi lần giao sai món (điểm không xuống dưới 0).")]
+        [SerializeField, Min(0)] private int _wrongOrderPenalty = 10;
         private bool _spawningStarted;
         private List<DishSO> _activeOrders;     //Danh sách món có thể xuất hiện
         private int _maxConcurrentOrders;       //Số lượng đơn tối đa có thể xuất hiện cùng lúc
@@ -119,7 +125,7 @@ namespace PanicKitchen.Network.Gameplay
         private void Update()
         {
             if (!IsServer || !IsSpawned) return;
-            // Hết giờ là chốt điểm: đơn còn lại tính là "missed" trong tổng kết, không trừ thêm sau khi đã công bố kết quả.
+            // Hết giờ là chốt điểm: đơn còn lại không tính là missed, không trừ thêm sau khi đã công bố kết quả.
             if (LevelEndController.HasLevelEnded) return;
 
             for (int i = _pendingOrders.Count - 1; i >= 0; i--)
@@ -131,7 +137,7 @@ namespace PanicKitchen.Network.Gameplay
                 _pendingOrders.RemoveAt(i);
                 _currentOrdersNet.Remove(pending.Dish.DishID);
                 ExpiredOrderCount++;
-                if (ScoreManager.Instance != null) ScoreManager.Instance.Server_ApplyPenalty(_expiredOrderPenalty);
+                if (ScoreManager.Instance != null) ExpiredPenaltyTotal += ScoreManager.Instance.Server_ApplyPenalty(_expiredOrderPenalty);
                 ExpireOrderClientRPC(pending.Dish.DishID);
             }
 
@@ -219,6 +225,12 @@ namespace PanicKitchen.Network.Gameplay
             }
             else
             {
+                // Hết giờ là đã chốt điểm, không phạt thêm.
+                if (IsServer && !LevelEndController.HasLevelEnded)
+                {
+                    WrongOrderCount++;
+                    if (ScoreManager.Instance != null) WrongPenaltyTotal += ScoreManager.Instance.Server_ApplyPenalty(_wrongOrderPenalty);
+                }
                 DeliverWrongOrderClientRPC();
             }
         }

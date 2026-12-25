@@ -49,7 +49,7 @@ namespace PanicKitchen.Network.Gameplay
             _currentScore.OnValueChanged -= HandleCurrentScoreChange;
         }
 
-        /// <summary>Điểm cộng trực tiếp ngoài đơn hàng (cheat/debug), chỉ server giữ — để màn tổng kết không tính nhầm vào dòng Missed.</summary>
+        /// <summary>Điểm cộng trực tiếp ngoài đơn hàng (cheat/debug), chỉ server giữ — để màn tổng kết tách riêng khỏi điểm món giao.</summary>
         public int BonusScore { get; private set; }
 
         /// <summary>Cộng điểm trực tiếp (server). Dùng cho cheat/debug.</summary>
@@ -60,12 +60,15 @@ namespace PanicKitchen.Network.Gameplay
             _currentScore.Value += amount;
         }
 
-        /// <summary>Trừ điểm phạt (server), không bao giờ xuống dưới 0. Gọi một lần cho mỗi đơn quá hạn nên nhiều đơn
-        /// hết hạn cùng frame vẫn được trừ lần lượt. Không tính vào BonusScore để màn tổng kết hiện ở dòng Missed.</summary>
-        public void Server_ApplyPenalty(int amount)
+        /// <summary>Trừ điểm phạt (server), không bao giờ xuống dưới 0. Gọi một lần cho mỗi đơn quá hạn / lần giao sai nên nhiều đơn
+        /// hết hạn cùng frame vẫn được trừ lần lượt. Trả về số điểm THỰC trừ (ít hơn amount khi điểm sắp chạm 0)
+        /// để màn tổng kết cộng các dòng ra đúng Total.</summary>
+        public int Server_ApplyPenalty(int amount)
         {
-            if (!IsServer || !IsSpawned || amount <= 0) return;
-            _currentScore.Value = Mathf.Max(0, _currentScore.Value - amount);
+            if (!IsServer || !IsSpawned || amount <= 0) return 0;
+            int deducted = Mathf.Min(amount, Mathf.Max(0, _currentScore.Value));
+            _currentScore.Value -= deducted;
+            return deducted;
         }
 
         private void HandleCorrectOrderDelivered(DishSO dish)

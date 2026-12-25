@@ -28,7 +28,7 @@ namespace PanicKitchen.Gameplay.UI
         [SerializeField] private TextMeshProUGUI _textLevelName;
 
         [Header("Score Rows")]
-        [Tooltip("Nhãn + số lượng của từng dòng (0 = Delivered, 1 = Missed, 2 = Tips).")]
+        [Tooltip("Nhãn + số lượng của từng dòng (0 = Delivered, 1 = Missed, 2 = Wrong).")]
         [SerializeField] private List<TMP_Text> _rowTexts = new List<TMP_Text>();
         [Tooltip("Tổng giá trị (điểm) của từng dòng, cùng thứ tự với _rowTexts. Âm (vd phạt món bị lỡ) hiện '-N' màu _negativeColor.")]
         [SerializeField] private List<TMP_Text> _rowValueTexts = new List<TMP_Text>();
@@ -122,16 +122,16 @@ namespace PanicKitchen.Gameplay.UI
             {
                 case 0: _rowTexts[0].text = $"Plate delivered: {Lerp(_result.DeliveredCount, t)}"; break;
                 case 1: _rowTexts[1].text = $"Plate missed: {Lerp(_result.MissedCount, t)}"; break;
-                case 2: _rowTexts[2].text = $"Tips: {Lerp(_result.Tips, t)}"; break;
+                case 2: _rowTexts[2].text = $"Wrong orders: {Lerp(_result.WrongCount, t)}"; break;
             }
             RenderRowValue(index, t);
         }
 
-        // Giá trị của dòng: Delivered → DeliveredScore, Missed → MissedScore (âm khi có phạt), Tips → Tips.
+        // Giá trị của dòng: Delivered → DeliveredScore, Missed → MissedScore, Wrong → WrongScore (âm khi có phạt).
         private void RenderRowValue(int index, float t)
         {
             if (index >= _rowValueTexts.Count || _rowValueTexts[index] == null) return;
-            int value = index == 0 ? _result.DeliveredScore : index == 1 ? _result.MissedScore : _result.Tips;
+            int value = index == 0 ? _result.DeliveredScore : index == 1 ? _result.MissedScore : _result.WrongScore;
             string shown = FormatSigned(Lerp(value, t));
             // Âm tô màu cảnh báo; dương/0 giữ màu đặt trên scene.
             _rowValueTexts[index].text = value < 0 ? $"<color=#{ColorUtility.ToHtmlStringRGB(_negativeColor)}>{shown}</color>" : shown;
@@ -182,7 +182,7 @@ namespace PanicKitchen.Gameplay.UI
             for (int i = 0; i < _rowTexts.Count; i++)
             {
                 TMP_Text row = _rowTexts[i];
-                if (row == null || !row.gameObject.activeSelf) continue; // dòng bị ẩn (vd Tips) không chiếm thời gian animation
+                if (row == null || !row.gameObject.activeSelf) continue; // dòng bị ẩn không chiếm thời gian animation
 
                 int rowIndex = i;
                 row.transform.localScale = Vector3.zero;
