@@ -89,8 +89,7 @@ namespace PanicKitchen.Menu.Runtime
                 LobbyNetworkManager.Instance.RebindMessageHandlers();
             }
 
-            _pendingJoinExpire.Clear();
-            _lastPlayerCount = -1;
+            _pendingJoins.Clear();
             _starsPlayerCount = -1;
             if (LobbyInviteData.Instance != null) LobbyInviteData.Instance.OnJoinRequestAccepted += HandleJoinRequestAccepted;
 
@@ -355,20 +354,61 @@ namespace PanicKitchen.Menu.Runtime
         }
 
         // Slot "đang chờ người chơi vào": theo dõi người chơi mà host vừa đồng ý, tự gỡ khi họ vào hoặc hết thời gian chờ.
-        private const float PendingJoinSeconds = 25f;
-        private readonly List<float> _pendingJoinExpire = new();
-        private int _lastPlayerCount = -1;
+        // Dài hơn hạn 15s của phía người xin vào (LobbyManager.connectTimeoutSeconds) vài giây để không báo lỗi oan người vào sát giờ.
+        private const float PendingJoinSeconds = 18f;
 
-        private void HandleJoinRequestAccepted()
+        private sealed class PendingJoin
         {
-            _pendingJoinExpire.Add(Time.realtimeSinceStartup + PendingJoinSeconds);
+            public string UserId;
+            public string PlayerName;
+            public float ExpireAt;
+        }
+
+        private readonly List<PendingJoin> _pendingJoins = new();
+
+        private void HandleJoinRequestAccepted(LobbyInviteDto request)
+        {
+            _pendingJoins.RemoveAll(p => p.UserId == request.SenderId);
+            _pendingJoins.Add(new PendingJoin
+            {
+                UserId = request.SenderId,
+                PlayerName = string.IsNullOrEmpty(request.SenderName) ? "The player" : request.SenderName,
+                ExpireAt = Time.realtimeSinceStartup + PendingJoinSeconds
+            });
             UpdateUIWithPlayers(LobbyNetworkManager.Instance != null ? LobbyNetworkManager.Instance.LobbyPlayers : null);
         }
 
         private void Update()
         {
-            if (_pendingJoinExpire.Count > 0 && _pendingJoinExpire.Exists(expire => expire <= Time.realtimeSinceStartup))
+            if (_pendingJoins.Count > 0 && _pendingJoins.Exists(p => p.ExpireAt <= Time.realtimeSinceStartup))
                 UpdateUIWithPlayers(LobbyNetworkManager.Instance != null ? LobbyNetworkManager.Instance.LobbyPlayers : null);
+        }
+
+        /// <summary>
+        /// Gỡ người đã vào phòng khỏi danh sách chờ; ai quá hạn mà chưa vào thì báo cho host. Trả số slot "đang vào" cần hiện.
+        /// </summary>
+        private int RefreshPendingJoins(IReadOnlyList<PlayerLobbyState> players)
+        {
+            // Người vừa kết nối gửi UserId chậm hơn một nhịp: trong lúc đó coi như một người đang chờ đã vào.
+            int unidentified = 0;
+            if (players != null)
+            {
+                foreach (var player in players)
+                {
+                    if (string.IsNullOrEmpty(player.UserId)) unidentified++;
+                    else _pendingJoins.RemoveAll(p => string.Equals(p.UserId, player.UserId, System.StringComparison.OrdinalIgnoreCase));
+                }
+            }
+
+            for (int i = _pendingJoins.Count - 1; i >= 0; i--)
+            {
+                if (_pendingJoins[i].ExpireAt > Time.realtimeSinceStartup) continue;
+                string playerName = _pendingJoins[i].PlayerName;
+                _pendingJoins.RemoveAt(i);
+                if (unidentified == 0)
+                    ToastData.Error($"{playerName} couldn't join the room. They may have lost connection or left the game.");
+            }
+            return Mathf.Max(0, _pendingJoins.Count - unidentified);
         }
 
         private void UpdateUIWithPlayers(IReadOnlyList<PlayerLobbyState> players)
@@ -383,11 +423,7 @@ namespace PanicKitchen.Menu.Runtime
             bool isHost = (LobbyData.Instance != null && LobbyData.Instance.IsHost) ||
                           (NetworkManager.Singleton != null && (NetworkManager.Singleton.IsServer || NetworkManager.Singleton.IsHost));
 
-            // Người chơi đã được đồng ý vừa vào phòng => bỏ bớt trạng thái "đang chờ vào" (cũ nhất trước).
-            if (_lastPlayerCount >= 0 && total > _lastPlayerCount)
-                _pendingJoinExpire.RemoveRange(0, Mathf.Min(total - _lastPlayerCount, _pendingJoinExpire.Count));
-            _lastPlayerCount = total;
-            _pendingJoinExpire.RemoveAll(expire => expire <= Time.realtimeSinceStartup);
+            int pendingJoins = RefreshPendingJoins(players);
 
             for (int i = 0; i < 4; i++)
             {
@@ -420,7 +456,7 @@ namespace PanicKitchen.Menu.Runtime
             }
 
             view.SetReadyCount(readyCount, total);
-            view.SetPendingJoins(isHost ? _pendingJoinExpire.Count : 0);
+            view.SetPendingJoins(isHost ? pendingJoins : 0);
 
             if (visualManager != null)
             {

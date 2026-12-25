@@ -140,7 +140,14 @@ namespace PanicKitchen.Network.Gameplay
         // ===== Client-only =====
 
         private void HandleLeaveClicked() =>
-            ConfirmData.Ask("LEAVE GAME", "Are you sure you want to leave this game?", GameSessionExit.Leave, "LEAVE");
+            ConfirmData.Ask("LEAVE GAME", "Are you sure you want to leave this game?", ConfirmLeave, "LEAVE");
+
+        // Hộp hỏi có thể còn mở khi host đã đưa cả phòng về lobby: lúc đó scene này không còn, nút Leave của lobby mới là chỗ rời phòng.
+        private void ConfirmLeave()
+        {
+            if (this == null) return;
+            GameSessionExit.Leave();
+        }
 
         [ClientRpc]
         private void NotifyHostActionClientRpc(HostAction action)

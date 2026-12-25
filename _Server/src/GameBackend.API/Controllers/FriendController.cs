@@ -117,7 +117,7 @@ public class FriendController : ControllerBase
         var friendIds = friends.Select(f => f.UserId1 == userId ? f.UserId2 : f.UserId1).ToHashSet();
 
         // Lọc và giới hạn ngay trong DB (tối đa MaxSearchResults dòng), không tải toàn bộ bảng Users.
-        var usersQuery = _context.Users.AsNoTracking().Where(u => u.Id != userId);
+        var usersQuery = _context.Users.AsNoTracking().Where(u => u.Id != userId && u.IsActive);
         if (excludeFriends)
         {
             var friendIdList = friendIds.ToList();

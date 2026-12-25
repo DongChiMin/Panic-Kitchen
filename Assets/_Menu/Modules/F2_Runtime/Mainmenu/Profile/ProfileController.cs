@@ -182,6 +182,7 @@ namespace PanicKitchen.Menu.Runtime
             {
                 Debug.Log($"[ProfileController] Unfriending user {targetUserId}...");
                 bool success = await FriendRequestData.Instance.RemoveFriendAsync(targetUserId);
+                if (_currentProfile == null) return;
                 if (success)
                 {
                     _currentProfile.Relationship = "Stranger";

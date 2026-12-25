@@ -84,8 +84,8 @@ namespace PanicKitchen.Menu.Runtime
             {
                 if (view.Btn_Accept != null) view.Btn_Accept.interactable = false;
                 if (view.Btn_Reject != null) view.Btn_Reject.interactable = false;
-                if (!await LobbyInviteData.Instance.RespondJoinRequestAsync(invite.InviteId, true))
-                    DongChiMin.Shared.ToastData.Error("Couldn't answer that request. It may have expired.");
+                string error = await LobbyInviteData.Instance.RespondJoinRequestAsync(invite.InviteId, true);
+                if (error != null) DongChiMin.Shared.ToastData.Error(error);
                 return;
             }
 

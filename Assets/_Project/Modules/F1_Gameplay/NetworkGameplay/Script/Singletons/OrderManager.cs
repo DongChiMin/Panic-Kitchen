@@ -51,6 +51,8 @@ namespace PanicKitchen.Network.Gameplay
         [Tooltip("Số đơn tối thiểu luôn có trên màn: thiếu là ra đơn mới ngay, không chờ nhịp _spawnInterval " +
                  "(không vượt MaxConcurrentOrders của level).")]
         [SerializeField] private int _minOrdersOnScreen = 2;
+        [Tooltip("Điểm bị trừ mỗi khi một đơn hết thời gian (điểm không xuống dưới 0).")]
+        [SerializeField, Min(0)] private int _expiredOrderPenalty = 10;
         private bool _spawningStarted;
         private List<DishSO> _activeOrders;     //Danh sách món có thể xuất hiện
         private int _maxConcurrentOrders;       //Số lượng đơn tối đa có thể xuất hiện cùng lúc
@@ -117,6 +119,8 @@ namespace PanicKitchen.Network.Gameplay
         private void Update()
         {
             if (!IsServer || !IsSpawned) return;
+            // Hết giờ là chốt điểm: đơn còn lại tính là "missed" trong tổng kết, không trừ thêm sau khi đã công bố kết quả.
+            if (LevelEndController.HasLevelEnded) return;
 
             for (int i = _pendingOrders.Count - 1; i >= 0; i--)
             {
@@ -127,6 +131,7 @@ namespace PanicKitchen.Network.Gameplay
                 _pendingOrders.RemoveAt(i);
                 _currentOrdersNet.Remove(pending.Dish.DishID);
                 ExpiredOrderCount++;
+                if (ScoreManager.Instance != null) ScoreManager.Instance.Server_ApplyPenalty(_expiredOrderPenalty);
                 ExpireOrderClientRPC(pending.Dish.DishID);
             }
 

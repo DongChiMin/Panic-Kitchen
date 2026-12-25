@@ -27,6 +27,10 @@ namespace PanicKitchen.Network.Gameplay
             base.OnNetworkSpawn();
 
             if (IsServer && IsPickedUp) _carrierRef.Value = default;
+            // Nguyên liệu chặt xong bị despawn khi _isChopping vẫn true. Netcode giữ nguyên giá trị khi pool cấp lại object
+            // → không reset thì nguyên liệu tái sử dụng không chặt/ném được nữa (thớt từ chối nhận).
+            if (IsServer && _isChopping.Value) _isChopping.Value = false;
+            ResetChopProgress();
             ApplyCarriedPhysics(IsPickedUp);
             _carrierRef.OnValueChanged += OnCarrierChanged;
             _isChopping.OnValueChanged += OnChoppingChanged;
@@ -184,6 +188,15 @@ namespace PanicKitchen.Network.Gameplay
             _currentChopProgress = 0f;
             slider.value = 0f;
             ChopProgressCanvas.SetActive(false);
+        }
+
+        private void ResetChopProgress()
+        {
+            chopCoroutine = null;
+            OnChopCompleted = null;
+            _currentChopProgress = 0f;
+            if (slider != null) slider.value = 0f;
+            if (ChopProgressCanvas != null) ChopProgressCanvas.SetActive(false);
         }
 
         private bool _isChopFeelPlaying;

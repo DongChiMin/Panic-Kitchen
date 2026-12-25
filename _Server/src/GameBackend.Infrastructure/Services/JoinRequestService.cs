@@ -77,6 +77,11 @@ public sealed class JoinRequestService : IJoinRequestService
 
         if (accept)
         {
+            // Người xin đã thoát game / rớt mạng: đồng ý lúc này chỉ làm host chờ một người không bao giờ vào.
+            var requester = await _presence.GetPresence(entry.RequesterId.ToString());
+            if (requester == null || requester.Status == UserStatus.Offline)
+                throw new InvalidOperationException("That player is no longer online.");
+
             var lobby = await _db.Lobbies.Include(x => x.Members)
                 .FirstOrDefaultAsync(x => x.Id == entry.LobbyCode && x.Status == LobbyStatus.Pending);
             if (lobby == null || lobby.HostUserId != hostId)
@@ -97,6 +102,15 @@ public sealed class JoinRequestService : IJoinRequestService
             return Task.FromResult<Guid?>(entry.HostId);
         }
         return Task.FromResult<Guid?>(null);
+    }
+
+    public Task<IReadOnlyList<JoinRequestCancelled>> CancelAllAsync(Guid requesterId)
+    {
+        var cancelled = new List<JoinRequestCancelled>();
+        foreach (var entry in Requests.Values)
+            if (entry.RequesterId == requesterId && Requests.TryRemove(entry.Id, out _) && entry.ExpiresAt > DateTime.UtcNow)
+                cancelled.Add(new JoinRequestCancelled(entry.Id, entry.HostId));
+        return Task.FromResult<IReadOnlyList<JoinRequestCancelled>>(cancelled);
     }
 
     public async Task<bool> CanJoinAsync(Guid userId, string lobbyCode)

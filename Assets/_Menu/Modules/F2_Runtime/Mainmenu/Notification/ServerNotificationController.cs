@@ -230,9 +230,15 @@ namespace PanicKitchen.Menu.Runtime
         private void HandleHostDisconnected()
         {
             var lobby = LobbyData.Instance;
-            if (lobby == null || string.IsNullOrEmpty(lobby.LobbyCode) || lobby.IsHost ||
+            if (lobby == null || string.IsNullOrEmpty(lobby.LobbyCode) ||
                 LobbyManager.Instance != null && LobbyManager.Instance.IsConnecting) return;
-            ServerNotificationData.Instance.ReportHostDisconnected();
+            if (lobby.IsHost)
+            {
+                // Host chỉ nhận sự kiện này khi transport hỏng (mất Relay): Netcode đã tự tắt, ở lại là phòng chết không ai vào được.
+                if (!_handlingHostLoss)
+                    DongChiMin.Shared.ToastData.Error("Lost connection to the relay server. The room has been closed.");
+            }
+            else ServerNotificationData.Instance.ReportHostDisconnected();
 
             if (_handlingHostLoss) return;
             _handlingHostLoss = true;

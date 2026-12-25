@@ -60,6 +60,14 @@ namespace PanicKitchen.Network.Gameplay
             _currentScore.Value += amount;
         }
 
+        /// <summary>Trừ điểm phạt (server), không bao giờ xuống dưới 0. Gọi một lần cho mỗi đơn quá hạn nên nhiều đơn
+        /// hết hạn cùng frame vẫn được trừ lần lượt. Không tính vào BonusScore để màn tổng kết hiện ở dòng Missed.</summary>
+        public void Server_ApplyPenalty(int amount)
+        {
+            if (!IsServer || !IsSpawned || amount <= 0) return;
+            _currentScore.Value = Mathf.Max(0, _currentScore.Value - amount);
+        }
+
         private void HandleCorrectOrderDelivered(DishSO dish)
         {
             if(IsServer)

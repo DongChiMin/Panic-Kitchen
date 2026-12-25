@@ -169,7 +169,10 @@ namespace PanicKitchen.Network.Gameplay
             //Tìm công thức, nếu ko có nguyên liệu thì matchingRecipe = null
             _matchingRecipe = GetFirstMatchRecipe(_carryingItemsLocal);
 
-            UpdateDishVisualLocally();
+            // Callback này chạy ngay trong NetworkList.Add (server) / ReadDelta (client): lỗi hình ảnh không được phép
+            // làm dở dang thao tác trút/ghép món đang chạy.
+            try { UpdateDishVisualLocally(); }
+            catch (Exception exception) { Debug.LogException(exception, this); }
         }
 
         private void UpdateDishVisualLocally()
@@ -285,6 +288,8 @@ namespace PanicKitchen.Network.Gameplay
             PotNetworkAdapter potAdapter = holdable?.GetTransform().GetComponent<PotNetworkAdapter>();
             if(potAdapter != null)
             {
+                //Chốt chín/cháy theo đồng hồ nấu ngay lúc này, không dùng trạng thái của frame trước
+                potAdapter.Server_SyncCookState();
                 if(!potAdapter.IsAllIngredientsCooked || potAdapter.MatchingRecipe == null) return false;
 
                 //Đĩa đã có đồ (vd bánh): đồ trong nồi cộng đồ trên đĩa phải ghép được món và không trùng nguyên liệu
@@ -341,7 +346,10 @@ namespace PanicKitchen.Network.Gameplay
                 }
 
                 //Cập nhật lại danh sách nguyên liệu đang được mang theo
-                List<IngredientRequirement> ingredientsInPot = potAdapter.IngredientsInPot;                
+                //Chụp danh sách rồi làm rỗng nồi TRƯỚC: mọi đường trút món (cầm nồi, cầm đĩa, nồi rơi cạnh đĩa) đều kết thúc
+                //với nồi sạch, đã dừng nấu — không còn đồng hồ cháy chạy tiếp trên món đã ra đĩa.
+                List<IngredientRequirement> ingredientsInPot = new List<IngredientRequirement>(potAdapter.IngredientsInPot);
+                potAdapter.Server_DropItem();
                 foreach(var ingredient in ingredientsInPot)
                 {
                     _carryingItemsNet.Add(new IngredientRequirementNet { ingredientId = ingredient.ingredient.IngredientId, requiredState = ingredient.requiredState });

@@ -131,18 +131,19 @@ namespace PanicKitchen.Menu.Data
             if (hub != null) await hub.DismissLobbyInviteAsync(inviteId);
         }
 
-        /// <summary>Host trả lời yêu cầu xin vào phòng (Accept/Decline) rồi gỡ thẻ.</summary>
-        public async Task<bool> RespondJoinRequestAsync(string requestId, bool accept)
+        /// <summary>Host trả lời yêu cầu xin vào phòng (Accept/Decline) rồi gỡ thẻ. Trả null khi thành công, ngược lại là lý do lỗi.</summary>
+        public async Task<string> RespondJoinRequestAsync(string requestId, bool accept)
         {
+            var request = _invites.Find(item => item.InviteId == requestId);
             Remove(requestId);
             var hub = MenuRealtimeData.Instance?.HubClient;
-            bool ok = hub != null && await hub.RespondJoinRequestAsync(requestId, accept);
-            if (ok && accept) OnJoinRequestAccepted?.Invoke();
-            return ok;
+            string error = hub != null ? await hub.RespondJoinRequestAsync(requestId, accept) : "You're offline. Check your connection and try again.";
+            if (error == null && accept && request != null) OnJoinRequestAccepted?.Invoke(request);
+            return error;
         }
 
-        /// <summary>Host vừa đồng ý một yêu cầu xin vào: lobby dùng để đánh dấu một slot đang chờ người chơi vào.</summary>
-        public event Action OnJoinRequestAccepted;
+        /// <summary>Host vừa đồng ý một yêu cầu xin vào: lobby dùng để đánh dấu một slot đang chờ đúng người chơi đó vào.</summary>
+        public event Action<LobbyInviteDto> OnJoinRequestAccepted;
 
         public async Task RejectAsync(string inviteId)
         {

@@ -28,7 +28,12 @@ namespace PanicKitchen.LocalObjectSpawner
         IEnumerator RegisterPrefabDelay(GameObject prefab, int prewarmSize = 10)
         {
             yield return null;
-            if (prefab == null || _pools.ContainsKey(prefab)) yield break;
+            CreatePool(prefab, prewarmSize);
+        }
+
+        private void CreatePool(GameObject prefab, int prewarmSize)
+        {
+            if (prefab == null || _pools.ContainsKey(prefab)) return;
 
             GameObject obj = new GameObject();
             obj.transform.SetParent(transform);
@@ -44,7 +49,7 @@ namespace PanicKitchen.LocalObjectSpawner
         {
             if (!_pools.ContainsKey(prefab))
             {
-                RegisterPrefab(prefab, 5); // Tự động đăng ký nếu chưa có
+                CreatePool(prefab, 5); // Tự động đăng ký nếu chưa có (tạo ngay vì dùng liền ở dưới)
             }
 
             GameObject item = _pools[prefab].Get(position, rotation).gameObject;

@@ -26,33 +26,28 @@ namespace PanicKitchen.LocalObjectSpawner
         {
             for (int i = 0; i < count; i++)
             {
-                CreateNewInstance();
+                _inactivePool.Enqueue(CreateNewInstance());
                 yield return null; // Wait for the next frame to avoid freezing
             }
         }
 
+        // Chỉ tạo, không đưa vào hàng đợi: instance Get() giao đi mà vẫn nằm trong hàng đợi thì lần Get sau
+        // trả lại chính nó dù đang được dùng (hoặc đã bị hủy theo đĩa) → NullReference làm hỏng cả trạm đang xử lý.
         private LocalPoolableObject CreateNewInstance()
         {
             LocalPoolableObject go = Instantiate(_prefab, transform);
             go.SetOwnerPool(this);
             go.gameObject.SetActive(false);
-
-            _inactivePool.Enqueue(go);
             return go;
         }
 
         public LocalPoolableObject Get(Vector3 position, Quaternion rotation)
         {
-            LocalPoolableObject item;
+            LocalPoolableObject item = null;
 
-            if (_inactivePool.Count > 0)
-            {
-                item = _inactivePool.Dequeue();
-            }
-            else
-            {
-                item = CreateNewInstance();
-            }
+            // Bỏ qua instance đã bị hủy từ bên ngoài
+            while (item == null && _inactivePool.Count > 0) item = _inactivePool.Dequeue();
+            if (item == null) item = CreateNewInstance();
 
             item.transform.position = position;
             item.transform.rotation = rotation;

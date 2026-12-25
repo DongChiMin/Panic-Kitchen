@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using GameBackend.Application.DTOs.Lobby;
 using GameBackend.Application.Interfaces;
 using GameBackend.Domain.Entities;
@@ -10,7 +11,6 @@ namespace GameBackend.Infrastructure.Services;
 public class LobbyService : ILobbyService
 {
     private readonly GameDbContext _db;
-    private static readonly Random _rng = new();
 
     public LobbyService(GameDbContext db)
     {
@@ -301,9 +301,9 @@ public class LobbyService : ILobbyService
         string code;
         do
         {
-            code = _rng.Next(100000, 999999).ToString();
+            code = RandomNumberGenerator.GetInt32(100000, 1000000).ToString();
         }
-        while (await _db.Lobbies.AnyAsync(l => l.Id == code && l.Status != LobbyStatus.Inactive));
+        while (await _db.Lobbies.AnyAsync(l => l.Id == code));
 
         return code;
     }

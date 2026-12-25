@@ -63,6 +63,10 @@ namespace PanicKitchen.Stations
         {
             if(_carryingItem == null) return;
 
+            // Người khác lấy đồ đi giữa lúc đang chặt: dừng chặt trước, nếu không thớt kẹt ở trạng thái "đang chặt"
+            // và lúc chặt xong sẽ gọi vào thớt trống. (Chặt xong bình thường thì _isInteracting đã là false.)
+            if(_isInteracting) Server_StopInteract();
+
             // Gỡ transform khỏi điểm giữ đồ của Carrier
             _carryingItem.GetTransform().SetParent(null);
             _carryingItem = null;

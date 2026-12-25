@@ -254,7 +254,13 @@ namespace PanicKitchen.Menu.Data
             return success;
         }
 
-        public Task<bool> RemoveFriendAsync(string targetUserId) => FriendClient.RemoveFriendAsync(targetUserId);
+        /// <summary>Server chỉ báo realtime cho người BỊ xóa, nên phía chủ động xóa phải tự làm mới các danh sách đang mở.</summary>
+        public async Task<bool> RemoveFriendAsync(string targetUserId)
+        {
+            bool success = await FriendClient.RemoveFriendAsync(targetUserId);
+            if (success && this != null) HandleFriendRemoved(targetUserId);
+            return success;
+        }
 
         public void Clear()
         {

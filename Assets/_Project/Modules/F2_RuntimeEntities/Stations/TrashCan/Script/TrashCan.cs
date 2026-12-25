@@ -40,7 +40,9 @@ namespace PanicKitchen.Stations
 
         public bool CanCarry(IHoldable holdable)
         {
-            return true; //TrashCan có thể nhận bất kỳ vật phẩm nào từ người chơi
+            // Chỉ nhận nguyên liệu (chỉ nguyên liệu mới IThrowable). Đĩa, nồi, chảo thả gần/vào thùng không được xóa;
+            // đổ bỏ món trong đĩa/nồi đang cầm do PlayerInputNetworkAdapter xử lý riêng.
+            return holdable != null && holdable.GetTransform().TryGetComponent(out IThrowable _);
         }
 
         public void Server_CarryItem(IHoldable holdable)

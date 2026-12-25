@@ -153,6 +153,7 @@ namespace PanicKitchen.Menu.Core
                 Time.timeScale = 1f;
 
                 bool returnedFromGameplay = _isStarting;
+                PruneDisconnectedPlayers();
 
                 if (_isStarting)
                 {
@@ -254,6 +255,7 @@ namespace PanicKitchen.Menu.Core
                                  "có thể đứng trùng station.");
             }
 
+            PruneDisconnectedPlayers();
             int playerCount = _lobbyPlayers.Count;
             if (playerCount == 0) yield break;
 
@@ -612,9 +614,10 @@ namespace PanicKitchen.Menu.Core
             return true;
         }
 
-        public void StartClient(JoinAllocation joinAllocation)
+        /// <returns>false nếu Netcode không khởi động được client (caller báo lỗi ngay, không chờ hết timeout).</returns>
+        public bool StartClient(JoinAllocation joinAllocation)
         {
-            if (NetworkManager.Singleton == null) return;
+            if (NetworkManager.Singleton == null) return false;
             _intentionalShutdown = false;
             ServerNotificationData.Instance?.ResetHostDisconnect();
             SilenceNetworkLogs();
@@ -627,8 +630,9 @@ namespace PanicKitchen.Menu.Core
                 NetworkManager.Singleton.NetworkConfig.ConnectionApproval = true;
 
             BindEventCallbacks();
-            NetworkManager.Singleton.StartClient();
+            bool started = NetworkManager.Singleton.StartClient();
             BindMessageHandlers();
+            return started;
         }
 
         public void RebindMessageHandlers()
@@ -796,8 +800,10 @@ namespace PanicKitchen.Menu.Core
                     _sessionInvalid = true;
                     _snapshotAcknowledged?.TrySetResult(false);
                 }
-                DespawnPlayerForClient(clientId);
+                // Xóa khỏi danh sách trước: lỗi khi despawn nhân vật không được để lại "người chơi ảo" trong phòng.
                 _lobbyPlayers.RemoveAll(p => p.ClientId == clientId);
+                try { DespawnPlayerForClient(clientId); }
+                catch (Exception exception) { Debug.LogException(exception); }
                 BroadcastLobbyState();
             }
             else if (!_intentionalShutdown && NetworkManager.Singleton != null &&
@@ -805,6 +811,47 @@ namespace PanicKitchen.Menu.Core
             {
                 OnDisconnected?.Invoke();
             }
+        }
+
+        /// <summary>
+        /// Host: đối chiếu danh sách phòng với kết nối Netcode thật, gỡ người đã ngắt kết nối mà vẫn còn trong danh sách.
+        /// Chạy ở các mốc quan trọng (về lobby, spawn nhân vật, bắt đầu ván, kick) làm lớp bảo vệ thứ hai cho callback ngắt kết nối.
+        /// </summary>
+        public void PruneDisconnectedPlayers()
+        {
+            var network = NetworkManager.Singleton;
+            if (network == null || !network.IsServer || !network.IsListening || network.ShutdownInProgress) return;
+
+            var connected = new HashSet<ulong>(network.ConnectedClientsIds);
+            int removed = _lobbyPlayers.RemoveAll(p => p.ClientId != NetworkManager.ServerClientId && !connected.Contains(p.ClientId));
+            if (removed == 0) return;
+            Debug.LogWarning($"[LobbyNetworkManager] Removed {removed} disconnected player(s) from the lobby list.");
+            BroadcastLobbyState();
+        }
+
+        /// <summary>
+        /// Host: đưa người vừa bị kick (backend đã xóa thành viên + gửi thông báo) ra khỏi phiên Netcode. Chờ một nhịp để client
+        /// tự rời theo thông báo kick; quá hạn thì ngắt kết nối từ phía host nên luôn kick được.
+        /// </summary>
+        public void RemoveKickedPlayer(string userId)
+        {
+            PruneDisconnectedPlayers();
+            var network = NetworkManager.Singleton;
+            if (network == null || !network.IsServer || string.IsNullOrEmpty(userId)) return;
+            var player = _lobbyPlayers.Find(p => string.Equals(p.UserId, userId, StringComparison.OrdinalIgnoreCase));
+            if (player != null && player.ClientId != NetworkManager.ServerClientId)
+                StartCoroutine(DisconnectKickedPlayer(player));
+        }
+
+        private IEnumerator DisconnectKickedPlayer(PlayerLobbyState player)
+        {
+            yield return new WaitForSecondsRealtime(3f);
+            var network = NetworkManager.Singleton;
+            // So sánh đúng object: người này rời rồi vào lại (được mời) thì là một mục khác, không được ngắt nhầm.
+            if (network == null || !network.IsServer || !_lobbyPlayers.Contains(player)) yield break;
+            if (network.ConnectedClients.ContainsKey(player.ClientId))
+                network.DisconnectClient(player.ClientId, "You were removed from the lobby.");
+            if (_lobbyPlayers.Remove(player)) BroadcastLobbyState();
         }
 
         public void PrepareForShutdown() => _intentionalShutdown = true;
@@ -890,6 +937,7 @@ namespace PanicKitchen.Menu.Core
         public async Task<bool> PrepareGameSessionAsync(string lobbyCode, string mapId, LevelSO level)
         {
             var network = NetworkManager.Singleton;
+            if (!_isStarting) PruneDisconnectedPlayers(); // người đã mất kết nối không bao giờ trả ACK
             if (network == null || !network.IsServer || _isStarting || _lobbyPlayers.Count == 0 ||
                 string.IsNullOrWhiteSpace(lobbyCode) || !GameplayLevelSelection.Prepare(level, mapId))
                 return false;

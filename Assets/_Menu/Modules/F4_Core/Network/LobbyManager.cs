@@ -43,7 +43,46 @@ namespace PanicKitchen.Menu.Core
 
         public static void NotifyGameplayStartRequested() => GameplayStartRequested?.Invoke();
         public static void NotifyGameplayStartCancelled() => GameplayStartCancelled?.Invoke();
+        // Hạn chung cho một lần tạo / vào phòng (UGS → Relay → Netcode). Quá hạn thì dọn dẹp và báo lỗi thay vì treo màn loading.
         [SerializeField] private float connectTimeoutSeconds = 15f;
+        // Vào phòng mà các bước trước đã ngốn gần hết hạn thì vẫn chừa chừng này giây cho bước kết nối Netcode cuối.
+        private const float MinNetcodeConnectSeconds = 3f;
+        private const string RelayTimeoutMessage = "The relay server didn't respond in time. Check your connection and try again.";
+
+        /// <summary>Chờ <paramref name="task"/> tới <paramref name="deadline"/> (Time.realtimeSinceStartup). Quá hạn ném <see cref="TimeoutException"/>;
+        /// kết quả về muộn bị bỏ qua.</summary>
+        private static async Task WaitUntilAsync(Task task, float deadline, string timeoutMessage)
+        {
+            float remaining = Mathf.Max(0f, deadline - Time.realtimeSinceStartup);
+            if (!task.IsCompleted && await Task.WhenAny(task, Task.Delay(TimeSpan.FromSeconds(remaining))) != task)
+            {
+                _ = task.ContinueWith(late => _ = late.Exception, TaskContinuationOptions.OnlyOnFaulted); // đã quan sát lỗi muộn
+                throw new TimeoutException(timeoutMessage);
+            }
+            await task;
+        }
+
+        private static async Task<T> WaitUntilAsync<T>(Task<T> task, float deadline, string timeoutMessage)
+        {
+            await WaitUntilAsync((Task)task, deadline, timeoutMessage);
+            return await task;
+        }
+
+        private static string DescribeConnectionError(Exception exception)
+        {
+            switch (exception)
+            {
+                case TimeoutException _:
+                    return exception.Message;
+                case RelayServiceException relay when relay.Reason == RelayExceptionReason.JoinCodeNotFound ||
+                                                      relay.Reason == RelayExceptionReason.AllocationNotFound:
+                    return "That room is no longer available.";
+                case RequestFailedException _: // Relay, Authentication, Unity Services
+                    return "Couldn't reach the relay server. Check your connection and try again.";
+                default:
+                    return exception.Message;
+            }
+        }
 
         private Coroutine _timeoutCoroutine;
         private Coroutine _heartbeatCoroutine;
@@ -408,14 +447,15 @@ namespace PanicKitchen.Menu.Core
             try
             {
                 Debug.Log("[LobbyManager] Initializing Unity Services before creating Relay allocation.");
-                await EnsureUgsAsync();
+                float deadline = Time.realtimeSinceStartup + connectTimeoutSeconds;
+                await WaitUntilAsync(EnsureUgsAsync(), deadline, RelayTimeoutMessage);
                 if (IsStale()) return false;
 
-                Allocation allocation = await ExecuteRelayRequestWithAuthRefreshAsync(
-                    () => RelayService.Instance.CreateAllocationAsync(maxPlayers - 1));
+                Allocation allocation = await WaitUntilAsync(ExecuteRelayRequestWithAuthRefreshAsync(
+                    () => RelayService.Instance.CreateAllocationAsync(maxPlayers - 1)), deadline, RelayTimeoutMessage);
                 if (IsStale()) return false;
-                string relayJoinCode = await ExecuteRelayRequestWithAuthRefreshAsync(
-                    () => RelayService.Instance.GetJoinCodeAsync(allocation.AllocationId));
+                string relayJoinCode = await WaitUntilAsync(ExecuteRelayRequestWithAuthRefreshAsync(
+                    () => RelayService.Instance.GetJoinCodeAsync(allocation.AllocationId)), deadline, RelayTimeoutMessage);
                 if (IsStale()) return false;
 
                 Debug.Log("[LobbyManager] Relay allocation created. Registering lobby with backend.");
@@ -470,7 +510,7 @@ namespace PanicKitchen.Menu.Core
             {
                 if (IsStale()) return false;
                 Debug.LogException(ex);
-                onComplete?.Invoke(false, $"Lỗi tạo phòng: {ex.Message}");
+                onComplete?.Invoke(false, $"Couldn't create the room. {DescribeConnectionError(ex)}");
                 return false;
             }
             finally
@@ -505,12 +545,16 @@ namespace PanicKitchen.Menu.Core
             if (NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening)
                 LobbyNetworkManager.Instance?.Shutdown();
 
+            float deadline = Time.realtimeSinceStartup + connectTimeoutSeconds;
+            int attempt = ++_joinAttempt;
+            Task<LobbyResponseDto> membership = null; // khác null = có thể đã là thành viên trên backend, thất bại sau đó phải rời
             try
             {
-                await EnsureUgsAsync();
+                await WaitUntilAsync(EnsureUgsAsync(), deadline, RelayTimeoutMessage);
                 if (IsStale()) return false;
 
-                var response = await LobbyApiClient.JoinLobbyAsync(lobbyCode);
+                membership = LobbyApiClient.JoinLobbyAsync(lobbyCode);
+                var response = await WaitUntilAsync(membership, deadline, "The server didn't respond in time. Please try again.");
                 if (IsStale()) return false;
                 if (response == null || string.IsNullOrEmpty(response.RelayJoinCode))
                 {
@@ -518,19 +562,20 @@ namespace PanicKitchen.Menu.Core
                     return false;
                 }
 
-                JoinAllocation joinAlloc = await ExecuteRelayRequestWithAuthRefreshAsync(
-                    () => RelayService.Instance.JoinAllocationAsync(response.RelayJoinCode));
+                JoinAllocation joinAlloc = await WaitUntilAsync(ExecuteRelayRequestWithAuthRefreshAsync(
+                    () => RelayService.Instance.JoinAllocationAsync(response.RelayJoinCode)), deadline, RelayTimeoutMessage);
                 if (IsStale()) return false;
 
                 LobbyData.EnsureInstance().SetupAsClient(response.LobbyCode, response.SessionId, response.RelayJoinCode, response.MaxPlayers);
                 LobbyData.Instance.SetSelectedMap(response.SelectedMap);
 
                 BindNetworkCallbacks();
-                StartTimeoutCheck();
+                StartTimeoutCheck(Mathf.Max(MinNetcodeConnectSeconds, deadline - Time.realtimeSinceStartup));
 
                 if (LobbyNetworkManager.Instance != null)
                 {
-                    LobbyNetworkManager.Instance.StartClient(joinAlloc);
+                    if (!LobbyNetworkManager.Instance.StartClient(joinAlloc))
+                        throw new InvalidOperationException("Could not start the lobby connection.");
                 }
                 else if (NetworkManager.Singleton != null)
                 {
@@ -552,8 +597,8 @@ namespace PanicKitchen.Menu.Core
             catch (LobbyApiException ex)
             {
                 if (IsStale()) return false;
-                CancelTimeoutCheck();
-                UnbindNetworkCallbacks();
+                await AbortJoinAsync(membership, lobbyCode, attempt);
+                if (IsStale()) return false;
                 FinishJoin(false, ex.Message);
                 return false;
             }
@@ -561,10 +606,41 @@ namespace PanicKitchen.Menu.Core
             {
                 if (IsStale()) return false;
                 Debug.LogException(ex);
-                CancelTimeoutCheck();
-                UnbindNetworkCallbacks();
-                FinishJoin(false, $"Lỗi tham gia phòng: {ex.Message}");
+                await AbortJoinAsync(membership, lobbyCode, attempt);
+                if (IsStale()) return false;
+                FinishJoin(false, $"Couldn't join the room. {DescribeConnectionError(ex)}");
                 return false;
+            }
+        }
+
+        private int _joinAttempt;
+
+        // Vào phòng dở dang (Relay lỗi / quá hạn): tắt Netcode và rời phòng trên backend, nếu không host vẫn thấy
+        // một thành viên không bao giờ kết nối và người này kẹt trong phòng cũ.
+        private async Task AbortJoinAsync(Task<LobbyResponseDto> membership, string lobbyCode, int attempt)
+        {
+            CancelTimeoutCheck();
+            UnbindNetworkCallbacks();
+            if (NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening)
+                LobbyNetworkManager.Instance?.Shutdown();
+            if (membership == null) return;
+
+            Task leave = LeaveAfterFailedJoinAsync(membership, lobbyCode, attempt);
+            // Chờ có hạn để lần thử lại ngay sau đó không bị lệnh rời phòng này đuổi ra; quá hạn thì cho chạy nền.
+            await Task.WhenAny(leave, Task.Delay(TimeSpan.FromSeconds(3)));
+        }
+
+        private async Task LeaveAfterFailedJoinAsync(Task<LobbyResponseDto> membership, string lobbyCode, int attempt)
+        {
+            try
+            {
+                if (await membership == null) return;
+                if (attempt != _joinAttempt) return; // người chơi đã thử vào phòng lại: lần mới tự quản lý
+                await LobbyApiClient.LeaveLobbyAsync(lobbyCode);
+            }
+            catch (Exception exception)
+            {
+                Debug.LogWarning($"[LobbyManager] Cleanup after failed join: {exception.Message}");
             }
         }
 
@@ -575,6 +651,14 @@ namespace PanicKitchen.Menu.Core
             bool   isHost = LobbyData.Instance != null && LobbyData.Instance.IsHost;
             int session = DongChiMin.Shared.PlaySession.Id;
             bool IsStale() => this == null || DongChiMin.Shared.PlaySession.IsStale(session);
+
+            // Client rời phòng: ngắt Netcode TRƯỚC khi gọi backend. Nếu chờ backend, host có thể bấm Return to Lobby / Retry trong lúc đó
+            // và kéo người đã bấm rời quay lại phòng; danh sách của host cũng cập nhật ngay. (Đổi phòng thì phải chắc backend đã cho rời.)
+            if (!isHost && !requireServerLeave)
+            {
+                LobbyNetworkManager.Instance?.PrepareForShutdown();
+                LobbyNetworkManager.Instance?.Shutdown();
+            }
 
             if (!string.IsNullOrEmpty(code))
             {
@@ -679,6 +763,7 @@ namespace PanicKitchen.Menu.Core
             if (NetworkManager.Singleton == null) return;
             if (clientId == NetworkManager.Singleton.LocalClientId || clientId == NetworkManager.ServerClientId)
             {
+                string reason = NetworkManager.Singleton.DisconnectReason; // lý do host từ chối (phòng đầy, ván đang bắt đầu...)
                 CancelTimeoutCheck();
                 UnbindNetworkCallbacks();
                 LobbyNetworkManager.Instance?.Shutdown();
@@ -687,14 +772,16 @@ namespace PanicKitchen.Menu.Core
                 if (!string.IsNullOrEmpty(code))
                     _ = LobbyApiClient.LeaveLobbyAsync(code);
 
-                FinishJoin(false, "Không thể kết nối hoặc chủ phòng đã hủy kết nối.");
+                FinishJoin(false, string.IsNullOrEmpty(reason)
+                    ? "Couldn't connect to the host, or the host closed the connection."
+                    : reason);
             }
         }
 
-        private void StartTimeoutCheck()
+        private void StartTimeoutCheck(float seconds)
         {
             CancelTimeoutCheck();
-            _timeoutCoroutine = StartCoroutine(TimeoutCoroutine());
+            _timeoutCoroutine = StartCoroutine(TimeoutCoroutine(seconds));
         }
 
         private void CancelTimeoutCheck()
@@ -706,9 +793,10 @@ namespace PanicKitchen.Menu.Core
             }
         }
 
-        private IEnumerator TimeoutCoroutine()
+        private IEnumerator TimeoutCoroutine(float seconds)
         {
-            yield return new WaitForSecondsRealtime(connectTimeoutSeconds);
+            yield return new WaitForSecondsRealtime(seconds);
+            _timeoutCoroutine = null;
             UnbindNetworkCallbacks();
             LobbyNetworkManager.Instance?.Shutdown();
 
@@ -716,21 +804,21 @@ namespace PanicKitchen.Menu.Core
             if (!string.IsNullOrEmpty(code))
                 _ = LobbyApiClient.LeaveLobbyAsync(code);
 
-            FinishJoin(false, "Quá thời gian kết nối tới phòng chơi.");
+            FinishJoin(false, "Connecting to the room timed out. Check your connection and try again.");
         }
 
         private void FinishJoin(bool success, string error)
         {
             _isConnecting = false;
-            if (!success) LobbyOperationFailed?.Invoke();
+            if (!success)
+            {
+                LobbyData.Instance?.Clear(); // mã phòng chưa vào được không được sót lại, nếu không máy này tưởng đang ở trong phòng
+                LobbyOperationFailed?.Invoke();
+            }
             if (_switchingLobby)
             {
                 _switchingLobby = false;
-                if (!success)
-                {
-                    LobbyData.Instance?.Clear();
-                    ExitedLobby?.Invoke();
-                }
+                if (!success) ExitedLobby?.Invoke();
             }
             var cb = _pendingJoinCallback;
             _pendingJoinCallback = null;

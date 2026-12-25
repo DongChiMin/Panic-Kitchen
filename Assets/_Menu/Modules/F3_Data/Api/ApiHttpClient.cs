@@ -31,6 +31,7 @@ namespace PanicKitchen.Menu.Data
             if (request.result == UnityWebRequest.Result.Success ||
                 request.responseCode >= 400 && request.responseCode < 500)
             {
+
                 ServerNotificationData.Instance?.ReportRestRecovered();
                 return true;
             }

@@ -142,7 +142,8 @@ namespace PanicKitchen.Network.Gameplay
         private void PotCook()
         {
             //Nếu nồi có nhiều hơn 1 nguyên liệu -> ra lệnh cho nồi tự nấu
-            PotNetworkAdapter carryingPot = _carryingItem.GetTransform().GetComponent<PotNetworkAdapter>();
+            //Nồi có thể đã bị nhấc đi trong 0.1s chờ
+            PotNetworkAdapter carryingPot = _carryingItem?.GetTransform().GetComponent<PotNetworkAdapter>();
             if (carryingPot != null && carryingPot.IsCarrying)
             {
                 carryingPot.Server_StartCooking();
@@ -156,11 +157,13 @@ namespace PanicKitchen.Network.Gameplay
         #endregion
 
         #region IDropper Implementation
-        public bool CanDropItem => true;
+        public bool CanDropItem => _carryingItem != null;
         public IHoldable ItemToDrop => _carryingItem;
 
         public void Server_DropItem()
         {
+            if (_carryingItem == null) return;
+
             //Nếu đang có nồi, ra lệnh cho nồi dừng nấu
             PotNetworkAdapter carryingPot = _carryingItem?.GetTransform().GetComponent<PotNetworkAdapter>();
             if (carryingPot != null)

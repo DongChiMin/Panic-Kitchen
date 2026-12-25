@@ -30,10 +30,16 @@ namespace PanicKitchen.Network.Gameplay
         /// <summary>Bắn khi số người đã load hoặc số người cần chờ đổi (UI intro dùng để hiện "đang chờ" / nút Start của host).</summary>
         public static event System.Action OnLoadProgressChanged;
 
+        // NetworkManager và các event asset sống qua scene. Component này nằm TRƯỚC NetworkObject trên GameObject nên khi đổi
+        // scene Netcode không gọi OnNetworkDespawn cho nó → phải dọn cả ở OnDestroy. Sót lại thì controller đã hủy vẫn nhận
+        // callback ngắt kết nối ở lobby sau, ném lỗi và chặn LobbyNetworkManager xóa người vừa thoát ("người chơi ảo").
+        private NetworkManager _subscribedManager;
+
         public override void OnNetworkSpawn()
         {
             Instance = this;
-            NetworkManager.Singleton.OnClientDisconnectCallback += OnClientDisconnected;
+            _subscribedManager = NetworkManager;
+            _subscribedManager.OnClientDisconnectCallback += OnClientDisconnected;
             _clientIds.OnListChanged += HandleClientListChanged;
             _readyClientIds.OnListChanged += HandleReadyClientListChanged;
             _expectedPlayers.OnValueChanged += HandleExpectedChanged;
@@ -44,7 +50,7 @@ namespace PanicKitchen.Network.Gameplay
             // host add trực tiếp, client báo về server qua ServerRpc (id lấy từ sender thật).
             if (IsServer)
             {
-                NetworkManager.Singleton.OnClientConnectedCallback += OnClientConnected;
+                _subscribedManager.OnClientConnectedCallback += OnClientConnected;
                 _expectedPlayers.Value = NetworkManager.ConnectedClients.Count;
                 MarkLoaded(NetworkManager.LocalClientId);
             }
@@ -68,14 +74,28 @@ namespace PanicKitchen.Network.Gameplay
                 _introRoutine = null;
             }
 
-            if (Instance == this) Instance = null;
-            if (NetworkManager.Singleton == null) return;
-            NetworkManager.Singleton.OnClientDisconnectCallback -= OnClientDisconnected;
-            NetworkManager.Singleton.OnClientConnectedCallback -= OnClientConnected;
+            UnsubscribePersistentEvents();
             _clientIds.OnListChanged -= HandleClientListChanged;
             _readyClientIds.OnListChanged -= HandleReadyClientListChanged;
             _expectedPlayers.OnValueChanged -= HandleExpectedChanged;
-            _onClientReady.Unregister(HandleClientReady);
+        }
+
+        private void UnsubscribePersistentEvents()
+        {
+            if (ReferenceEquals(Instance, this)) Instance = null;
+            if (_subscribedManager != null)
+            {
+                _subscribedManager.OnClientDisconnectCallback -= OnClientDisconnected;
+                _subscribedManager.OnClientConnectedCallback -= OnClientConnected;
+            }
+            _subscribedManager = null;
+            if (_onClientReady != null) _onClientReady.Unregister(HandleClientReady);
+        }
+
+        public override void OnDestroy()
+        {
+            UnsubscribePersistentEvents();
+            base.OnDestroy();
         }
 
         private void HandleExpectedChanged(int previous, int current) => OnLoadProgressChanged?.Invoke();
@@ -120,9 +140,10 @@ namespace PanicKitchen.Network.Gameplay
                 _expectedPlayers.Value = NetworkManager.ConnectedClients.Count;
                 HandlePresentationPeerDisconnected(clientId);
             }
-            catch (System.ObjectDisposedException)
+            catch (System.Exception exception) when (exception is System.ObjectDisposedException || exception is System.NullReferenceException)
             {
-                // shortcut: lúc Shutdown, Netcode dispose NetworkList trước khi bắn callback mà các cờ IsSpawned/ShutdownInProgress chưa kịp đổi
+                // Lúc Shutdown, Netcode dispose NetworkList trước khi bắn callback mà các cờ IsSpawned/ShutdownInProgress chưa kịp đổi.
+                // Editor ném ObjectDisposedException, bản build ném NullReferenceException. Không để lọt ra ngoài vì sẽ chặn các listener sau.
             }
         }
 

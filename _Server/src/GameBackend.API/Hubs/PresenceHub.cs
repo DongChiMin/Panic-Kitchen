@@ -84,6 +84,10 @@ public class PresenceHub : Hub
                 await Clients.Others.SendAsync("UserIsOffline", userId);
                 if (Guid.TryParse(userId, out var id))
                 {
+                    // Đang xin vào phòng mà offline: báo host gỡ thẻ yêu cầu để không đồng ý một người đã thoát.
+                    foreach (var request in await _joinRequestService.CancelAllAsync(id))
+                        await Clients.User(request.HostId.ToString()).SendAsync("JoinRequestCancelled", new { RequestId = request.RequestId.ToString() });
+
                     var lobby = await _lobbyService.GetCurrentLobbyByUserAsync(id);
                     if (lobby != null)
                         await _lobbyService.LeaveLobbyAsync(id, lobby.LobbyCode);

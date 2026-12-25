@@ -90,16 +90,20 @@ namespace PanicKitchen.Menu.Runtime
             if (LobbyData.Instance == null || !LobbyData.Instance.IsHost) return;
 
             string lobbyCode = LobbyData.Instance.LobbyCode;
-            if (string.IsNullOrEmpty(lobbyCode) || view.UserId == UserSession.UserId) return;
+            string userId = view.UserId; // slot có thể đã đổi người trong lúc chờ backend
+            if (string.IsNullOrEmpty(lobbyCode) || userId == UserSession.UserId) return;
 
             if (view.KickButton != null) view.KickButton.interactable = false;
             try
             {
-                await LobbyApiClient.KickPlayerAsync(lobbyCode, view.UserId);
+                await LobbyApiClient.KickPlayerAsync(lobbyCode, userId);
+                LobbyNetworkManager.Instance?.RemoveKickedPlayer(userId);
             }
             catch (LobbyApiException ex)
             {
                 Debug.LogWarning($"[PlayerFrameItemController] Kick failed: {ex.Message}");
+                LobbyNetworkManager.Instance?.PruneDisconnectedPlayers();
+                DongChiMin.Shared.ToastData.Error("Couldn't kick that player. Please try again.");
             }
             finally
             {

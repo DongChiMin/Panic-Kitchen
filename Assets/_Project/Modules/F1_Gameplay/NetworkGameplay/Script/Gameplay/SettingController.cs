@@ -40,9 +40,18 @@ namespace PanicKitchen.Network.Gameplay
             _subscribedManager = null;
         }
 
+        // Đổi scene: Netcode không gọi OnNetworkDespawn cho component nằm trước NetworkObject → controller cũ vẫn gửi ServerRpc
+        // với NetworkObjectId đã bị cấp lại cho object khác ở ván sau.
+        private void UnregisterPanelRequests()
+        {
+            if (_settingPanelRequestOpenEvent != null) _settingPanelRequestOpenEvent.Unregister(RequestOpenServerRpc);
+            if (_settingPanelRequestCloseEvent != null) _settingPanelRequestCloseEvent.Unregister(RequestCloseServerRpc);
+        }
+
         public override void OnDestroy()
         {
             UnsubscribeDisconnect();
+            UnregisterPanelRequests();
             base.OnDestroy();
         }
 
@@ -72,8 +81,7 @@ namespace PanicKitchen.Network.Gameplay
         {
             base.OnNetworkDespawn();
 
-            _settingPanelRequestOpenEvent.Unregister(RequestOpenServerRpc);
-            _settingPanelRequestCloseEvent.Unregister(RequestCloseServerRpc);
+            UnregisterPanelRequests();
 
             _isSettingPanelOpen.OnValueChanged -= HandleIsSettingPanelOpenChanged;
 

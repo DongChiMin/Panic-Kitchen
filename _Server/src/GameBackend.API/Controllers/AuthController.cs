@@ -2,6 +2,7 @@ using GameBackend.API.Constants;
 using GameBackend.Application.DTOs.Auth;
 using GameBackend.Application.Interfaces;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.SignalR;
 using GameBackend.API.Hubs;
 using GameBackend.Application.DTOs.Lobby;
@@ -25,6 +26,7 @@ public class AuthController : ControllerBase
     }
 
     [HttpPost(ApiRoutes.Auth.Register)]
+    [EnableRateLimiting("auth")]
     public async Task<IActionResult> Register([FromBody] RegisterRequest request)
     {
         try
@@ -39,6 +41,7 @@ public class AuthController : ControllerBase
     }
 
     [HttpPost(ApiRoutes.Auth.Login)]
+    [EnableRateLimiting("auth")]
     public async Task<IActionResult> Login([FromBody] LoginRequest request)
     {
         try
@@ -58,6 +61,7 @@ public class AuthController : ControllerBase
     }
 
     [HttpPost(ApiRoutes.Auth.Google)]
+    [EnableRateLimiting("auth")]
     public async Task<IActionResult> GoogleLogin([FromBody] GoogleLoginRequest request)
     {
         try
@@ -77,6 +81,7 @@ public class AuthController : ControllerBase
     }
 
     [HttpPost(ApiRoutes.Auth.Refresh)]
+    [EnableRateLimiting("auth")]
     public async Task<IActionResult> Refresh([FromBody] RefreshTokenRequest request)
     {
         try

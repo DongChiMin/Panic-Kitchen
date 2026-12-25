@@ -17,6 +17,7 @@ namespace PanicKitchen.Menu.Data
         private bool _connectInProgress;
         private volatile bool _stopRequested;
         private volatile bool _disposed;
+        private const double RequestTimeoutSeconds = 15;
 
         public bool IsConnected => _connection.State == HubConnectionState.Connected;
 
@@ -173,15 +174,24 @@ namespace PanicKitchen.Menu.Data
         public async Task<LobbyInviteDto> RequestJoinLobbyAsync(string lobbyCode)
         {
             if (!IsConnected) throw new InvalidOperationException("You're offline. Check your connection and try again.");
-            try { return await _connection.InvokeAsync<LobbyInviteDto>("RequestJoinLobby", lobbyCode); }
+            using var timeout = new System.Threading.CancellationTokenSource(TimeSpan.FromSeconds(RequestTimeoutSeconds));
+            try { return await _connection.InvokeAsync<LobbyInviteDto>("RequestJoinLobby", lobbyCode, timeout.Token); }
             catch (Exception ex) { throw new InvalidOperationException(ExtractHubMessage(ex)); }
         }
 
-        public async Task<bool> RespondJoinRequestAsync(string requestId, bool accept)
+        /// <summary>Host trả lời yêu cầu xin vào. Trả null khi thành công, ngược lại là lý do để hiện cho host (vd người xin đã offline).</summary>
+        public async Task<string> RespondJoinRequestAsync(string requestId, bool accept)
         {
-            if (!IsConnected || string.IsNullOrWhiteSpace(requestId)) return false;
-            try { await _connection.InvokeAsync("RespondJoinRequest", requestId, accept); return true; }
-            catch (Exception ex) { Debug.LogWarning($"[PresenceHubClient] RespondJoinRequest failed: {ExtractHubMessage(ex)}"); return false; }
+            if (!IsConnected) return "You're offline. Check your connection and try again.";
+            if (string.IsNullOrWhiteSpace(requestId)) return "This join request is no longer available.";
+            using var timeout = new System.Threading.CancellationTokenSource(TimeSpan.FromSeconds(RequestTimeoutSeconds));
+            try { await _connection.InvokeAsync("RespondJoinRequest", requestId, accept, timeout.Token); return null; }
+            catch (Exception ex)
+            {
+                string reason = ExtractHubMessage(ex);
+                Debug.LogWarning($"[PresenceHubClient] RespondJoinRequest failed: {reason}");
+                return reason;
+            }
         }
 
         public async Task<bool> CancelJoinRequestAsync(string requestId) =>

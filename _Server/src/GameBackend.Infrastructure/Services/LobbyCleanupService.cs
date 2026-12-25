@@ -25,9 +25,20 @@ public class LobbyCleanupService : BackgroundService
     {
         while (!stoppingToken.IsCancellationRequested)
         {
-            await Task.Delay(ScanInterval, stoppingToken);
-            await CleanupExpiredLobbiesAsync();
-            await CleanupExpiredRecoveriesAsync();
+            try
+            {
+                await Task.Delay(ScanInterval, stoppingToken);
+                await CleanupExpiredLobbiesAsync();
+                await CleanupExpiredRecoveriesAsync();
+            }
+            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+            {
+                break;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Lobby cleanup iteration failed; will retry next cycle.");
+            }
         }
     }
 

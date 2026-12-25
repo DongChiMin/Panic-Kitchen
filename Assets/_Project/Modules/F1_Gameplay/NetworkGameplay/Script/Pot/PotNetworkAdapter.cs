@@ -87,6 +87,9 @@ namespace PanicKitchen.Network.Gameplay
 
         public void Server_StartCooking()
         {
+            // Nồi rỗng hoặc không nằm trên bếp (vd bị nhấc/đổ trong lúc pause rồi resume) thì không nấu.
+            if (!IsServer || _carryingItemsNet.Count == 0 || !IsOnStove()) return;
+
             // Đã cháy thì đặt lại lên bếp cũng không nấu nữa
             if(!_cookingProgress.Value.IsStarted && !IsBurnt)
             {
@@ -104,10 +107,10 @@ namespace PanicKitchen.Network.Gameplay
 
         public void Server_StopCooking()
         {
-            if (_cookingProgress.Value.IsStarted)
+            if (IsServer && _cookingProgress.Value.IsStarted)
             {
                 // Cộng dồn thời gian đã chạy trước khi pause
-                float newProgress = _cookingProgress.Value.Progress + (float)((NetworkManager.ServerTime.Time - _cookingProgress.Value.StartTime) / _cookingProgress.Value.TotalTime);
+                float newProgress = CurrentServerProgress();
                 
                 _cookingProgress.Value = new ProgressNet
                 {
@@ -116,26 +119,63 @@ namespace PanicKitchen.Network.Gameplay
                     TotalTime = _cookingProgress.Value.TotalTime,
                     Progress = newProgress
                 };
+
+                // Nhấc nồi đúng lúc chuyển chín/cháy: đồng hồ dừng trước khi coroutine kịp báo → tự chốt trạng thái ở đây.
+                ApplyCookState(newProgress, _cookingProgress.Value.TotalTime);
             }
         }
+
+        private float CurrentServerProgress()
+        {
+            ProgressNet cooking = _cookingProgress.Value;
+            if (!cooking.IsStarted || cooking.TotalTime <= 0) return cooking.Progress;
+            return cooking.Progress + Mathf.Max(0f, (float)((NetworkManager.ServerTime.Time - cooking.StartTime) / cooking.TotalTime));
+        }
+
+        /// <summary>Server: chốt trạng thái chín/cháy theo đồng hồ nấu ngay lúc này (không chờ coroutine của frame sau).</summary>
+        public void Server_SyncCookState()
+        {
+            if (!IsServer || !_cookingProgress.Value.IsStarted) return;
+            float progress = CurrentServerProgress();
+            if (_potLogic.IsBurntAt(progress, _cookingProgress.Value.TotalTime)) Server_StopCooking(); // cháy: dừng nấu + chốt cháy
+            else ApplyCookState(progress, _cookingProgress.Value.TotalTime);
+        }
+
+        private void ApplyCookState(float progress, double totalTime)
+        {
+            if (_potLogic.IsBurntAt(progress, totalTime)) SetAllIngredients(PreparationState.Burnt);
+            else if (progress >= 1f) SetAllIngredients(PreparationState.Cooked);
+        }
+
+        private void SetAllIngredients(PreparationState state)
+        {
+            for (int i = 0; i < _carryingItemsNet.Count; i++)
+            {
+                var item = _carryingItemsNet[i];
+                // Đã cháy thì không quay lại "chín"; trùng trạng thái thì khỏi ghi (mỗi lần ghi là một event cho mọi máy)
+                if (item.requiredState == state || item.requiredState == PreparationState.Burnt) continue;
+                item.requiredState = state;
+                _carryingItemsNet[i] = item;
+            }
+        }
+
+        private bool IsOnStove() =>
+            _carrierRef.Value.TryGet(out NetworkObject carrier) && carrier.GetComponentInChildren<StoveStationNetworkAdapter>() != null;
 
         private void HandleCarrierChanged(NetworkObjectReference previousCarrier, NetworkObjectReference newCarrier)
         {
             GameFeelEvents.Raise(newCarrier.Equals(default) ? FeelEvent.PutDown : FeelEvent.PickUp, transform.position);
 
             //Nếu newCarrier khác null, -> vật phẩm được nhặt
-            if (!newCarrier.Equals(default))
-            {
-                // Nếu vật phẩm được nhặt, Tắt physics và collider
-                _pot.Rigidbody.isKinematic = true;
-                _pot.Collider.enabled = false;
-            }
-            else
-            {
-                // Nếu vật phẩm bị thả, bật physics và collider
-                _pot.Rigidbody.isKinematic = false;
-                _pot.Collider.enabled = true;
-            }
+            ApplyCarriedPhysics(!newCarrier.Equals(default));
+        }
+
+        // Nhặt: tắt physics và collider. Thả: bật lại.
+        // Server gọi thêm trực tiếp khi nhặt/thả, vì ghi cùng giá trị _carrierRef sẽ không kích hoạt OnValueChanged.
+        private void ApplyCarriedPhysics(bool carried)
+        {
+            _pot.Rigidbody.isKinematic = carried;
+            _pot.Collider.enabled = !carried;
         }
 
         private void HandleCarryingItemsChanged(NetworkListEvent<IngredientRequirementNet> changeEvent)
@@ -203,25 +243,14 @@ namespace PanicKitchen.Network.Gameplay
         {
             if(!IsServer) return;
 
-            //Set trạng thái nguyên liệu thành Cooked
-            for(int i = 0; i < _carryingItemsNet.Count; i++)
-            {
-                var item = _carryingItemsNet[i];
-                item.requiredState = PreparationState.Cooked;
-                _carryingItemsNet[i] = item;
-            }
+            SetAllIngredients(PreparationState.Cooked);
         }
 
         private void Server_HandleBurnt()
         {
-            if(!IsServer || _carryingItemsNet.Count == 0) return;
+            if(!IsServer) return;
 
-            for(int i = 0; i < _carryingItemsNet.Count; i++)
-            {
-                var item = _carryingItemsNet[i];
-                item.requiredState = PreparationState.Burnt;
-                _carryingItemsNet[i] = item;
-            }
+            SetAllIngredients(PreparationState.Burnt);
 
             // Tắt lửa + tiếng xèo; giữ nguyên progress để biết đã cháy
             Server_StopCooking();
@@ -248,6 +277,7 @@ namespace PanicKitchen.Network.Gameplay
         public void Server_OnDropped()
         {
             _carrierRef.Value = default;
+            ApplyCarriedPhysics(false);
         }
 
         public void Server_OnPickedUp(ICarrier newCarrier)
@@ -256,6 +286,7 @@ namespace PanicKitchen.Network.Gameplay
             if(NetworkManager.Singleton.SpawnManager.SpawnedObjects.TryGetValue(carrierId, out NetworkObject netObj))
             {
                 _carrierRef.Value = new NetworkObjectReference(netObj);
+                ApplyCarriedPhysics(true);
                 return;
             }
             Debug.LogError($"Cannot find NetworkObject for carrierId {carrierId}. Pickup failed.");
@@ -270,6 +301,8 @@ namespace PanicKitchen.Network.Gameplay
         
         public bool CanCarry(IHoldable holdable)
         {
+            Server_SyncCookState(); // món vừa cháy trong frame này thì không nhận thêm nguyên liệu
+
             //Nếu holdable không phải là nguyên liệu -> không thể đặt vào nồi
             IngredientNetworkAdapter ingredientAdapter = holdable?.GetTransform().GetComponent<IngredientNetworkAdapter>();
             if(ingredientAdapter == null) return false;

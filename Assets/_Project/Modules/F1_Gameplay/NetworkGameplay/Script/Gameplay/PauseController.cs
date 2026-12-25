@@ -24,6 +24,14 @@ namespace PanicKitchen.Network.Gameplay
             _gameResumeEvent.Unregister(HandleGameResume);
         }
 
+        // Đổi scene: Netcode không gọi OnNetworkDespawn cho component nằm trước NetworkObject → gỡ event asset ở đây.
+        public override void OnDestroy()
+        {
+            if (_gamePauseEvent != null) _gamePauseEvent.Unregister(HandleGamePause);
+            if (_gameResumeEvent != null) _gameResumeEvent.Unregister(HandleGameResume);
+            base.OnDestroy();
+        }
+
         private void HandleGamePause()
         {
             Time.timeScale = 0f;

@@ -171,9 +171,35 @@ namespace PanicKitchen.Network.Gameplay
             }
         }
 
+        // Server: nhân vật biến mất giữa trận (rớt mạng / rời phòng) → nhả trạm đang thao tác và đặt đồ đang cầm xuống,
+        // nếu không vật đó vẫn trỏ tới người đã thoát (collider tắt) và không ai nhặt được nữa.
+        private void Server_ReleaseHeldThings()
+        {
+            // Đóng phiên hoặc đổi scene: mọi thứ đều bị hủy, không được đụng vào parent/NetworkVariable.
+            if (!IsServer || NetworkManager == null || NetworkManager.ShutdownInProgress || !gameObject.scene.isLoaded) return;
+
+            try
+            {
+                if (_currentInteractable is Object station && station != null) _currentInteractable.Server_StopInteract();
+                _currentInteractable = null;
+
+                IHoldable item = _playerActionNetwork.CarryingItem;
+                if (!(item is NetworkBehaviour itemBehaviour) || itemBehaviour == null || !itemBehaviour.IsSpawned) return;
+
+                item.Server_OnDropped();
+                _playerActionNetwork.Server_DropItem();
+            }
+            catch (System.Exception exception)
+            {
+                // Không được chặn phần dọn dẹp ngắt kết nối phía sau.
+                Debug.LogException(exception, this);
+            }
+        }
+
         public override void OnNetworkDespawn()
         {
             base.OnNetworkDespawn();
+            Server_ReleaseHeldThings();
             if (_playerSkin != null) _playerSkin.AudioTriggered -= HandleSkinAudioTrigger;
 
             if (IsOwner)
@@ -484,9 +510,6 @@ namespace PanicKitchen.Network.Gameplay
                             //plate nhận item
                             carryingPlate.Server_CarryItem(holdablePot);
 
-                            //Pot xóa món
-                            carrierPot.Server_DropItem();
-
                             return;
                         }
                     }
@@ -500,9 +523,6 @@ namespace PanicKitchen.Network.Gameplay
                         {
                             //plate nhận item
                             carryingPlate.Server_CarryItem(holdablePot);
-
-                            //Pot xóa món
-                            potOnCarrier.Server_DropItem();
 
                             return;
                         }
@@ -543,9 +563,6 @@ namespace PanicKitchen.Network.Gameplay
                             //plate nhận item
                             carrierPlate.Server_CarryItem(holdablePot);
 
-                            //Pot xóa món
-                            carryingPot.Server_DropItem();
-
                             return;
                         }
                     }
@@ -562,9 +579,6 @@ namespace PanicKitchen.Network.Gameplay
                             {
                                 //plate nhận item
                                 plateOnCarrier.Server_CarryItem(holdablePot);
-
-                                //Pot xóa món
-                                carryingPot.Server_DropItem();
 
                                 return;
                             }
@@ -599,6 +613,7 @@ namespace PanicKitchen.Network.Gameplay
                     if (carryingPlate == null && dropper != null && dropper.CanDropItem)
                     {
                         IHoldable itemToTake = dropper.ItemToDrop;
+                        if (itemToTake == null) return;
                         //carrier thả item
                         dropper.Server_DropItem();
 

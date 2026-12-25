@@ -34,6 +34,13 @@ namespace PanicKitchen.Network.Gameplay
             HasLevelEnded = false;
         }
 
+        // Đổi scene: Netcode không gọi OnNetworkDespawn cho component nằm trước NetworkObject → gỡ event asset ở đây.
+        public override void OnDestroy()
+        {
+            if (_onLevelTimeOut != null) _onLevelTimeOut.Unregister(HandleLevelTimeOut);
+            base.OnDestroy();
+        }
+
         private void HandleLevelTimeOut()
         {
             HasLevelEnded = true;

@@ -11,34 +11,40 @@ namespace GameBackend.Infrastructure.SignalR;
 public class PresenceTracker : IPresenceTracker
 {
     private readonly ConcurrentDictionary<string, UserPresence> _users = new();
+    private readonly object _gate = new();
 
     public Task ReplaceSession(string userId)
     {
-        if (_users.TryGetValue(userId, out var presence)) presence.ReplaceConnections();
+        lock (_gate)
+        {
+            if (_users.TryRemove(userId, out var presence)) presence.ReplaceConnections();
+        }
         return Task.CompletedTask;
     }
 
     public Task<bool> UserConnected(string userId, string connectionId)
     {
-        // Thread-safe GetOrAdd
-        var presence = _users.GetOrAdd(userId, id => new UserPresence(id));
-        
-        // Delegate logic cập nhật state cho UserPresence tự xử lý
-        bool wentOnline = presence.AddConnection(connectionId);
-        
-        return Task.FromResult(wentOnline);
+        lock (_gate)
+        {
+            var presence = _users.GetOrAdd(userId, id => new UserPresence(id));
+            bool wentOnline = presence.AddConnection(connectionId);
+            return Task.FromResult(wentOnline);
+        }
     }
 
     public Task<bool> UserDisconnected(string userId, string connectionId)
     {
-        if (_users.TryGetValue(userId, out var presence))
+        lock (_gate)
         {
-            // Delegate logic dọn dẹp state cho UserPresence tự xử lý
-            bool wentOffline = presence.RemoveConnection(connectionId);
-            return Task.FromResult(wentOffline);
-        }
+            if (_users.TryGetValue(userId, out var presence))
+            {
+                bool wentOffline = presence.RemoveConnection(connectionId);
+                if (wentOffline) _users.TryRemove(userId, out _);
+                return Task.FromResult(wentOffline);
+            }
 
-        return Task.FromResult(false);
+            return Task.FromResult(false);
+        }
     }
 
     public Task SetStatus(string userId, UserStatus status)

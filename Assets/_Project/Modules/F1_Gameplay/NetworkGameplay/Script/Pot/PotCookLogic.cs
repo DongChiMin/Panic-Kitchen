@@ -53,6 +53,10 @@ namespace PanicKitchen.Network.Gameplay
 
         public float BurnThresholdSeconds => _safeSeconds + _warningSeconds;
 
+        /// <summary>Progress này (có thể > 1) đã vượt ngưỡng cháy chưa.</summary>
+        public bool IsBurntAt(float progress, double totalTime) =>
+            progress >= 1f && (progress - 1f) * (float)totalTime >= BurnThresholdSeconds;
+
         void Awake()
         {
             _cookProgressUI.SetActive(false);

@@ -21,6 +21,8 @@
 **Relay flow (production, `LobbyManager`):**
 1. **Host**: init UGS → `RelayService.CreateAllocationAsync(3)` → `GetJoinCodeAsync` → backend `LobbyApiClient.CreateLobbyAsync(relayJoinCode, 4)` (nhận LobbyCode 6 số) → `LobbyNetworkManager.StartHost(allocation)` (`SetRelayServerData(allocation, "dtls")`). Heartbeat 15s giữ lobby.
 2. **Client**: nhập LobbyCode 6 số hoặc chọn Join bạn bè → `JoinRequestFlow` xin vào qua SignalR. Sau khi host duyệt, người chơi gọi REST join để lấy `RelayJoinCode`. Backend cũng cho phép thành viên hiện có hoặc người được mời hợp lệ gọi REST join. Tiếp theo client gọi `RelayService.JoinAllocationAsync` → `SetRelayServerData(joinAlloc, "dtls")` → `StartClient()`.
+   Tạo phòng và vào phòng có hạn chung 15s (`LobbyManager.connectTimeoutSeconds`, gồm UGS + Relay + kết nối Netcode; vào phòng chừa tối thiểu 3s cho bước Netcode). Vào phòng thất bại → `AbortJoinAsync` tắt Netcode và rời lobby trên backend. Client rời phòng ngắt Netcode trước rồi mới gọi backend.
+   ⚠️ Đổi scene: NetworkBehaviour đặt **trước** `NetworkObject` trên GameObject KHÔNG nhận `OnNetworkDespawn` → callback của `NetworkManager`/event asset phải gỡ cả trong `OnDestroy`.
 3. **Offline host**: `SetConnectionData("127.0.0.1", 7777)` không Relay — không có caller production.
 
 **3 tầng auth riêng biệt:**

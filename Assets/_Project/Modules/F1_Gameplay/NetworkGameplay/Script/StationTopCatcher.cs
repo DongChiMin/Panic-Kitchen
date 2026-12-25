@@ -39,12 +39,17 @@ namespace PanicKitchen.Network.Gameplay
             {
                 // Giống nhánh player đặt đồ lên carrier: carrier nhận trước, rồi item đổi trạng thái đã được nhặt
                 _carrier.Server_CarryItem(holdable);
-                // A pot, plate or bin can consume the ingredient and return it to the pool.
-                if (item.IsSpawned) holdable.Server_OnPickedUp(_carrier);
-                return;
+                // Nồi rơi cạnh trạm đang có đĩa: món được trút ra đĩa nhưng trạm KHÔNG giữ cái nồi. Đánh dấu nồi "đã được nhặt"
+                // ở đây sẽ tắt collider của nó mãi mãi → nồi kẹt, không ai tương tác được. Đẩy nồi (đã rỗng) ra ngoài như vật bị từ chối.
+                bool pouredOnly = holdable is PotNetworkAdapter && !ReferenceEquals(_carrier.CarryingItem, holdable);
+                if (!pouredOnly)
+                {
+                    // A pot, plate or bin can consume the ingredient and return it to the pool.
+                    if (item.IsSpawned) holdable.Server_OnPickedUp(_carrier);
+                    return;
+                }
             }
-
-            if (!rejectIfIncompatible) return;
+            else if (!rejectIfIncompatible) return;
 
             // A single impulse lets collision response and gravity move the item out of the zone.
             Vector3 away = other.bounds.center - _zone.bounds.center;

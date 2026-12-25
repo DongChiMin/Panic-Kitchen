@@ -48,7 +48,7 @@ namespace PanicKitchen.Network.Gameplay
             ScoreManager scoreManager = ScoreManager.Instance;
 
             int delivered = orderManager != null ? orderManager.CompletedOrderCount : 0;
-            int missed = orderManager != null ? orderManager.MissedOrderCount : 0;
+            int missed = orderManager != null ? orderManager.MissedOrderCount + orderManager.ExpiredOrderCount : 0; // chưa kịp giao + đã quá hạn
             int deliveredScore = orderManager != null ? orderManager.CompletedOrderScore : 0;
             int total = scoreManager != null ? scoreManager.CurrentScore : deliveredScore;
             // Chưa có hệ thống tip: dòng Tips hiện điểm cộng ngoài đơn (cheat) để không bị tính vào Missed.
@@ -59,7 +59,7 @@ namespace PanicKitchen.Network.Gameplay
                 DeliveredCount = delivered,
                 DeliveredScore = deliveredScore,
                 MissedCount = missed,
-                // Phần chênh giữa điểm thực và điểm món giao = phạt (âm) — sau này trừ điểm khi lỡ đơn thì dòng Missed tự hiện số âm.
+                // Phần chênh giữa điểm thực và điểm món giao = phạt đơn quá hạn (âm), hiện ở dòng Missed.
                 MissedScore = total - deliveredScore - tips,
                 Tips = tips,
                 Total = total,

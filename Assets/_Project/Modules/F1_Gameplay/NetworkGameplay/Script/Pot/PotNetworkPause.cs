@@ -29,6 +29,7 @@ namespace PanicKitchen.Network.Gameplay
 
         private void HandlePotPause()
         {
+            if (!IsServer) return; // tiến độ nấu do server ghi
             _wasCookingBeforePause = _potNetworkAdapter.IsCooking;
 
             _potNetworkAdapter.Server_StopCooking();
@@ -36,6 +37,7 @@ namespace PanicKitchen.Network.Gameplay
 
         private void HandlePotResume()
         {
+            if (!IsServer) return;
             if(_wasCookingBeforePause)
             {
                 _wasCookingBeforePause = false;
