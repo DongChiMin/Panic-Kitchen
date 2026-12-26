@@ -1,0 +1,31 @@
+<!doctype html><meta charset=utf-8><title>Ghi chú bổ sung</title><style>body{max-width:760px;margin:40px auto;padding:0 24px;font:18px/1.65 system-ui}h2{color:#be1429}p{white-space:pre-wrap}</style><h2>Trang 1 · Mở đầu</h2><p>Kính thưa các thầy cô trong hội đồng, thưa toàn thể các bạn.
+
+Hôm nay, em xin đại diện nhóm gồm ba thành viên là Bùi Ngọc Hiếu, Phạm Văn Đức và Phùng Đình Dũng trình bày đồ án tốt nghiệp với đề tài “Xây dựng game phối hợp trực tuyến nhiều người chơi áp dụng cơ chế đồng bộ trạng thái mạng với Unity Netcode”. Đồ án được thực hiện dưới sự hướng dẫn của Thạc sĩ Trịnh Thị Vân Anh.
+
+Trước khi đi vào nội dung chính, em xin giới thiệu bố cục bài báo cáo.</p><h2>Trang 9 · Kiến trúc gameplay</h2><p>Để giải thích cách nhóm em tổ chức gameplay, em xin lấy ví dụ một chiếc nồi trong bếp. Người chơi có thể nhấc chiếc nồi lên, đặt nó xuống bàn, rồi cho nguyên liệu vào. Như vậy, cùng một chiếc nồi vừa là vật có thể cầm, vừa là nơi chứa đồ.
+
+Nhóm em dùng các interface để mô tả từng vai trò. IHoldable dành cho vật có thể cầm, ICarrier dành cho đối tượng có thể chứa hoặc mang vật khác, còn IDropper cho phép lấy vật đang được giữ ra. Cách chia này giúp nhóm tái sử dụng các thao tác cầm, đặt và chuyển đồ giữa nhiều loại đối tượng.
+
+Với dữ liệu màn chơi, món ăn và nguyên liệu, nhóm em dùng ScriptableObject. Chẳng hạn, khi thêm một món dùng lại cơ chế nấu sẵn có, nhóm có thể khai báo công thức và thời gian nấu trong dữ liệu.
+
+Ở phạm vi cả ván, các Manager phụ trách đơn hàng, điểm và thời gian. Các Network Adapter kết nối phần xử lý tương tác với cơ chế đồng bộ mạng. Vậy cụ thể, những trạng thái nào cần được đồng bộ giữa các máy?</p><h2>Trang 11 · Nhặt vật phẩm</h2><p>Trước hết, em xin tạm bỏ qua phần mạng và xét thao tác nhặt một quả cà chua trên một máy.
+
+Khi người chơi nhấn Space, hệ thống lấy đối tượng đang được chọn trong phạm vi tương tác. Bộ phát hiện đã quét định kỳ từ trước, nên ngay cả khi chưa bấm phím, người chơi đã thấy đối tượng được làm nổi bật.
+
+Ở đây có hai điều kiện cần kiểm tra. Thứ nhất, đối tượng này có cầm được không? Một trạm bếp cũng có thể được làm nổi bật vì có IHighlightable, nhưng để nhặt lên thì đối tượng cần có IHoldable. Thứ hai, tay nhân vật có đang trống không?
+
+Khi đủ điều kiện, hệ thống ghi nhận nhân vật đang cầm quả cà chua và quả cà chua đã được nhặt. Cuối cùng, người chơi nhìn thấy nó trên tay nhân vật.
+
+Bây giờ, nếu hai người ở hai máy cùng thấy quả cà chua còn trên bàn và cùng bấm Space, điều gì sẽ xảy ra?</p><h2>Trang 17 · Gửi tiến độ liên tục</h2><p>Cách đơn giản nhất là để Host tính phần trăm đã nấu rồi liên tục gửi giá trị này cho các máy khác. Cách làm này có hai vấn đề.
+
+Thứ nhất, nếu Client chỉ cập nhật thanh tiến độ khi nhận được dữ liệu mới, các lần cập nhật đến không đều có thể khiến thanh tiến độ nhảy từng nấc.
+
+Thứ hai, nếu tăng tần suất gửi để thanh chạy mượt hơn thì lượng dữ liệu truyền cũng tăng. Ví dụ, một món cần 8 giây để nấu. Với 30 tick mỗi giây, nếu gửi một lần mỗi tick thì riêng một nồi đã có 240 lần cập nhật. Đây là số lần cập nhật theo giả định, còn số gói tin thực tế phụ thuộc vào cách hệ thống đóng gói dữ liệu.
+
+Trong khi đó, nếu nồi vẫn ở trên bếp, tiến độ tăng theo một quy luật đã biết. Vậy mỗi máy có thể tự tính phần tiến độ này từ những thông tin nào?</p><h2>Trang 19 · Đồng bộ theo mốc</h2><p>Điểm chung của các ví dụ trên màn hình là giữa hai lần thay đổi trạng thái, tiến độ có thể được suy ra từ thời gian đã trôi qua.
+
+Chẳng hạn, với đồng hồ màn chơi và thời hạn đơn hàng, mỗi máy có thể dựa vào mốc kết thúc để tính thời gian còn lại. Với các thao tác có thể bị ngắt như nấu, chặt hay rửa đĩa, điều cần chú ý là thời điểm bắt đầu, lúc dừng và phần công việc đã hoàn thành.
+
+Trong khuôn khổ bài báo cáo, em xin tập trung vào ba ví dụ vừa trình bày. Với vật phẩm dùng chung, Host phân xử để các máy thống nhất kết quả. Với di chuyển, nhóm ưu tiên phản hồi ngay cho người điều khiển. Với tiến độ, mỗi máy có thể tự tính giữa các mốc để giảm số lần truyền dữ liệu.
+
+Đến đây, chúng ta đang giả sử mọi người đã ở trong cùng một trận. Vậy trước đó, làm thế nào để họ tìm thấy nhau và kết nối vào cùng một phòng?</p>

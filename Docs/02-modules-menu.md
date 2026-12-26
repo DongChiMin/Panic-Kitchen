@@ -58,7 +58,7 @@
 
 **Friend** (3 tab): `FriendController` (máy trạng thái tab) · `AddFriendController` · `RequestController`.
 
-**Profile**: `ProfileController` (own vs other qua targetUserId) · `EditProfileController` (sửa profile, chọn và upload avatar: Windows standalone dùng `WindowsImagePicker` trong `_Shared/Script` gọi hộp thoại Win32 Unicode; Editor/Android/iOS dùng NativeFilePicker; giới hạn 5 MB) · `AccountController` · `ChangePasswordController` · `DeleteAccountController` (gõ "DeleteAccount" xác nhận) · `ProfilePanelController` (⚠️ dead code).
+**Profile**: `ProfileController` (own vs other qua targetUserId) · `EditProfileController` (sửa profile, chọn và upload avatar: build Windows dùng `WindowsFileDialog` trong `_Shared/Script/File` gọi hộp thoại Win32 Unicode; Editor/Android/iOS dùng NativeFilePicker; giới hạn 5 MB) · `AccountController` · `ChangePasswordController` · `DeleteAccountController` (gõ "DeleteAccount" xác nhận) · `ProfilePanelController` (⚠️ dead code).
 
 **Notification**: `ServerNotificationController` (**tự tạo canvas overlay persistent** từ Resources qua `RuntimeInitializeOnLoadMethod`, xử lý kick/host-disconnect → về MainMenu) · `InviteController`.
 

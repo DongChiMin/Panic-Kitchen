@@ -1,0 +1,85 @@
+<!doctype html><meta charset=utf-8><title>Ghi chú thuyết trình · Panic Kitchen</title><style>body{max-width:820px;margin:40px auto;padding:0 22px;color:#21212b;font:18px/1.65 system-ui}h1{color:#b41729}article{border-top:1px solid #ddd;padding:14px 0;break-inside:avoid}b{color:#be1525}p{white-space:pre-wrap}small{float:right;color:#666}</style><h1>Panic Kitchen · Ghi chú trang 1–32</h1>18 trang bổ sung · 14 trang giữ nguyên<br><br><article><small>Giữ nguyên</small><b>Trang 1</b><p>Xin chào thầy cô và tất cả các bạn, em xin tự giới thiệu, em là </p></article><article><small>Bổ sung</small><b>Trang 2</b><p>Bài báo cáo của nhóm em gồm bốn phần. Sau phần giới thiệu đề tài, em sẽ đi vào trọng tâm là cách đồng bộ các hành động trong một phiên chơi. Tiếp đó, em sẽ trình bày cách người chơi tìm thấy nhau và kết nối vào cùng một phòng. Cuối cùng, nhóm em xin demo sản phẩm và tổng kết những kết quả đã đạt được.</p></article><article><small>Bổ sung</small><b>Trang 3</b><p>Để bắt đầu, em xin mời hội đồng cùng nhìn vào một trải nghiệm rất quen thuộc khi chơi game cùng bạn bè. Từ đó, em sẽ giới thiệu trò chơi nhóm em xây dựng và những công nghệ được sử dụng trong đồ án.</p></article><article><small>Giữ nguyên</small><b>Trang 4</b><p>Kính thưa hội đồng, trong cuộc sống hiện đại, giải trí là một trong những nhu cầu thiết yếu của con người. Trong đó, trò chơi điện tử là một hình thức giải trí phổ biến, đặc biệt đối với giới trẻ.
+
+Trong thời đại số, bên cạnh nhu cầu giải trí cá nhân, con người ngày càng có xu hướng tìm kiếm những trải nghiệm mang tính tương tác, giao lưu và kết nối. Chính xu hướng này đã thúc đẩy sự nở rộ của các thể loại game trực tuyến, tiêu biểu là thể loại phối hợp – hay còn gọi là game Co-op.
+
+Đặc điểm của thể loại này thay vì đối kháng với nhau, hiều người chơi cùng tham gia vào một môi trường, chia sẻ tài nguyên, phân chia nhiệm vụ và phối hợp với nhau để hoàn thành một mục tiêu chung.
+</p></article><article><small>Giữ nguyên</small><b>Trang 5</b><p>Tuy nhiên, việc xây dựng một trò chơi phối hợp trực tuyến thời gian thực đặt ra nhiều thách thức về mặt kỹ thuật.
+
+Trong khi người chơi có cảm giác đang cùng tương tác trong một thế giới duy nhất, thì trên thực tế, mỗi máy tính lại duy trì một bản sao riêng của thế giới trò chơi. Các máy xử lý độc lập và trao đổi dữ liệu thông qua mạng luôn tồn tại độ trễ.
+
+Điều này đặt ra yêu cầu làm thế nào để duy trì tính nhất quán giữa các máy, đảm bảo trải nghiệm điều khiển và tối ưu lượng dữ liệu truyền tải trong suốt quá trình chơi.
+
+Xuất phát từ những vấn đề trên, em lựa chọn đề tài “Xây dựng Game phối hợp trực tuyến nhiều người chơi áp dụng cơ chế đồng bộ trạng thái mạng với Unity Netcode”.</p></article><article><small>Bổ sung</small><b>Trang 6</b><p>Đây là Panic Kitchen, trò chơi nấu ăn phối hợp trực tuyến dành cho một đến bốn người. Cả đội cùng hoàn thành các đơn hàng để ghi điểm trước khi hết giờ.
+
+Ví dụ, với một món súp, một người có thể lấy và sơ chế nguyên liệu, người khác phụ trách nấu, còn đồng đội chuẩn bị đĩa và giao món. Các vai trò có thể thay đổi ngay trong lúc chơi. Vì thế, một nguyên liệu có thể lần lượt qua tay nhiều người trước khi trở thành món ăn.</p></article><article><small>Bổ sung</small><b>Trang 7</b><p>Để xây dựng trò chơi, nhóm em dùng Unity 6. Trong phiên chơi, Netcode đồng bộ trạng thái giữa các máy, còn Relay chuyển tiếp dữ liệu qua Internet.
+
+Ngoài phiên chơi, nhóm em xây dựng backend bằng ASP.NET Core, lưu dữ liệu trên PostgreSQL và dùng SignalR cho các thông báo cần gửi ngay. Nhóm em cũng tích hợp Firebase cho đăng nhập Google, Cloudinary cho ảnh đại diện và Docker để triển khai backend.</p></article><article><small>Bổ sung</small><b>Trang 8</b><p>Bây giờ, em xin đi vào phần trọng tâm của đồ án. Khi nhiều người cùng thao tác trong một căn bếp, mỗi máy cần biết những gì đã thay đổi và ai có quyền quyết định kết quả của từng thao tác?</p></article><article><small>Giữ nguyên</small><b>Trang 9</b><p>Trước khi đi vào từng bài toán, em giới thiệu cách phần gameplay được tổ chức.
+Dữ liệu màn chơi, món ăn, nguyên liệu khai báo bằng ScriptableObject, nên thêm nội dung mới chủ yếu là thêm dữ liệu.
+Trong màn có nhân vật, vật phẩm và trạm. Chúng trao đồ qua cùng một bộ interface: vật cầm được là IHoldable, nơi nhận đồ là ICarrier, nơi lấy đồ ra là IDropper. Nhờ vậy người chơi không cần biết mình đang đặt đồ lên bàn, vào nồi hay vào đĩa.
+Lớp mạng gồm các NetworkAdapter: luật chạy ở Host, trạng thái được đồng bộ, mọi máy hiển thị.
+Phần chung của cả ván do các Manager quản lý: đơn hàng, điểm và thời gian.</p></article><article><small>Bổ sung</small><b>Trang 10</b><p>Mời hội đồng theo dõi một quả cà chua từ lúc được nhặt lên đến khi cho vào nồi. Các máy cần biết nhân vật đang ở đâu, ai đang cầm quả cà chua và chiếc nồi đã chứa những nguyên liệu nào.
+
+Mỗi loại dữ liệu có yêu cầu khác nhau. Với vật phẩm, các máy phải thống nhất ai đang cầm. Với di chuyển, người chơi cần phản hồi nhanh. Còn với tiến độ nấu, nhóm em cần cân nhắc lượng dữ liệu phải gửi. Em xin bắt đầu với thao tác nhặt đồ.</p></article><article><small>Giữ nguyên</small><b>Trang 11</b><p>Điều kiện:
+
+- Vật có cầm được không? (vì em sử dụng IHighlightable, các trạm cũng cần Ihighlightable)
+- Tay đang trống ?
+
+
+
+Cập nhật trạng thái:
+
+Nhân vật đang cầm cà chua, cà chua đã được nhặt</p></article><article><small>Bổ sung</small><b>Trang 12</b><p>Giả sử mỗi chiều truyền mất 50 mili giây và mỗi máy tự xác nhận mình đã nhặt được cà chua. A bấm ở mốc 0, B bấm sau 10 mili giây. Lúc này cả hai máy đều hiển thị nhân vật của mình đang cầm quả cà chua.
+
+Nếu Host chỉ ghi nhận rồi chuyển tiếp thông báo, B nhận tin của A ở mốc 100 mili giây, còn A nhận tin của B ở mốc 110. Khi mỗi máy ghi đè theo tin vừa nhận, A lại thấy B cầm, còn B thấy A cầm. Vậy ai sẽ quyết định kết quả cuối cùng?</p></article><article><small>Bổ sung</small><b>Trang 13</b><p>Nhóm em giao quyền phân xử cho Host. Khi bấm Space, mỗi máy gửi yêu cầu nhặt. Ở mốc 50 mili giây, Host xử lý yêu cầu của A, kiểm tra thấy vật còn trống và ghi nhận A đã cầm. Đến mốc 60, yêu cầu của B không còn hợp lệ. Hai máy cuối cùng đều thấy A cầm quả cà chua.
+
+Điểm cần lưu ý là Host xét yêu cầu hợp lệ được xử lý trước. Nếu mạng của B có độ trễ thấp hơn, B vẫn có thể thắng dù bấm sau. Đây là giới hạn về tính công bằng của cách xử lý hiện tại.</p></article><article><small>Bổ sung</small><b>Trang 14</b><p>Nhóm em áp dụng cùng nguyên tắc này cho các thao tác làm thay đổi vật phẩm dùng chung. Ví dụ, nếu một người vừa đặt nguyên liệu lên bàn và người khác muốn nhặt ngay, Host phải kiểm tra trạng thái hiện tại của cả bàn lẫn nguyên liệu. Tương tự, khi giao món, hệ thống phải tránh tính điểm hai lần cho cùng một lần giao.</p></article><article><small>Bổ sung</small><b>Trang 15</b><p>Với di chuyển, nếu mỗi lần bấm phím đều phải chờ Host phản hồi thì người chơi sẽ cảm thấy nhân vật đi sau thao tác của mình. Vì vậy, máy điều khiển nhân vật xử lý chuyển động ngay tại chỗ rồi đồng bộ vị trí qua Host tới các máy khác. Còn khi nhân vật nhặt một vật phẩm dùng chung, quyền phân xử vẫn thuộc về Host.</p></article><article><small>Bổ sung</small><b>Trang 16</b><p>Bài toán thứ ba liên quan đến lượng dữ liệu truyền qua mạng. Khi đặt nồi lên bếp, thanh tiến độ tăng dần. Nhấc nồi ra thì thanh dừng lại. Đặt trở lại, nồi tiếp tục nấu từ mức đã đạt được. Nếu để quá lâu, món có thể cháy.
+
+Vậy để mọi máy đều hiển thị đúng thanh tiến độ, Host có cần liên tục gửi từng phần trăm đã nấu hay không?</p></article><article><small>Giữ nguyên</small><b>Trang 17</b><p>Nêu 2 vấn đề:
+- Thanh tiến trình không tăng một cách mượt mà 
+- Gửi quá nhiều gói tin, món nấu càng lâu thì gửi càng nặng</p></article><article><small>Bổ sung</small><b>Trang 18</b><p>Nhóm em đồng bộ theo các mốc thay đổi trạng thái. Host ghi lại thời điểm bắt đầu, phần đã nấu và tổng thời gian cần thiết. Mỗi máy dùng đồng hồ mạng để tự tính tiến độ giữa các mốc.
+
+Ví dụ, món súp cần 10 giây. Sau 4 giây, người chơi nhấc nồi ra thì tiến độ dừng ở 40%. Khi đặt nồi trở lại, hệ thống lấy mốc thời gian mới và giữ nguyên 40% đã nấu. Món chỉ cần thêm 6 giây trên bếp. Nhờ vậy, thanh tiến độ vẫn chuyển động mà Host không cần gửi từng giá trị phần trăm.</p></article><article><small>Giữ nguyên</small><b>Trang 19</b><p>Nêu thêm còn rất nhiều hệ thống khác, nhưng để đảm bảo thời lượng...</p></article><article><small>Bổ sung</small><b>Trang 20</b><p>Ở phần trước, các máy đã ở trong cùng một trận đấu. Bây giờ, em xin lùi lại một bước. Nếu hai người bạn đang ở hai mạng khác nhau, làm thế nào để họ tìm thấy nhau, gửi lời mời và cùng vào một căn bếp?</p></article><article><small>Bổ sung</small><b>Trang 21</b><p>Giả sử A muốn mời B chơi cùng. A cần đăng nhập để hệ thống biết ai đang gửi lời mời, tìm B trong danh sách bạn bè, xem B có trực tuyến hay không rồi tạo phòng. Sau trận, cả hai có thể xem lại thành tích.
+
+Đằng sau hành trình đó là các nhóm chức năng trên màn hình. Điều đáng chú ý là thao tác đăng nhập, nhận lời mời và điều khiển nhân vật có yêu cầu rất khác nhau về cách truyền dữ liệu.</p></article><article><small>Giữ nguyên</small><b>Trang 22</b><p>Bài toán đầu tiên đặt ra là làm thế nào để thiết kế kiến trúc giao tiếp phù hợp giữa các thành phần trong hệ thống.
+
+Chẳng hạn, khi đăng nhập, người chơi chỉ cần gửi yêu cầu lên Server và chờ kết quả trả về.
+
+Tuy nhiên, đối với chức năng mời chơi, người nhận cần được thông báo ngay khi có lời mời mới mà không cần chủ động gửi yêu cầu kiểm tra.
+
+Trong khi đó, các dữ liệu như vị trí nhân vật và tương tác trong trò chơi lại cần được cập nhật liên tục với yêu cầu cao về độ trễ.
+
+Có thể thấy, mỗi nhóm dữ liệu có những đặc điểm và yêu cầu truyền tải khác nhau.</p></article><article><small>Giữ nguyên</small><b>Trang 23</b><p>Từ những đặc điểm trên, nhóm em chia kiến trúc giao tiếp thành ba luồng.
+
+Thứ nhất, gameplay sử dụng Unity Netcode kết hợp với Relay của Unity Gaming Services. Netcode đồng bộ trạng thái trò chơi, còn Relay chuyển tiếp dữ liệu giữa các máy. Máy người chơi đăng nhập ẩn danh vào Unity Services để sử dụng Relay. Khi tạo phòng, Relay cấp mã tham gia.
+
+Thứ hai, REST API của Backend xử lý các nghiệp vụ theo mô hình yêu cầu - phản hồi: tài khoản, hồ sơ, bạn bè, phòng chơi, kết quả và xếp hạng. Như vậy việc tạo phòng là sự phối hợp: Relay tạo kết nối, Backend quản lý thông tin phòng.
+
+Thứ ba, SignalR duy trì kết nối để Server chủ động đẩy trạng thái, lời mời và thông báo.
+
+Backend lưu dữ liệu trên PostgreSQL, dùng Firebase để xác minh đăng nhập Google và Cloudinary để lưu ảnh đại diện.</p></article><article><small>Giữ nguyên</small><b>Trang 24</b><p>Bài toán thứ hai là thiết lập kết nối giữa những người chơi ở các mạng khác nhau.
+
+Trong mạng nội bộ, việc kết nối giữa các máy tương đối đơn giản. Tuy nhiên trên Internet, các thiết bị thường nằm sau NAT hoặc Firewall, nên Client khó kết nối trực tiếp tới địa chỉ IP của Host.
+
+Để giải quyết, nhóm em dùng Unity Relay làm trung gian chuyển tiếp dữ liệu. Cả hai máy đều chủ động kết nối tới Relay, Host tạo phiên và nhận Relay Join Code, Client dùng mã đó để vào cùng phiên. Dữ liệu được truyền qua UDP và mã hóa bằng DTLS. Người chơi không phải cấu hình mạng.</p></article><article><small>Giữ nguyên</small><b>Trang 25</b><p>Tuy nhiên, Unity Relay mới chỉ giải quyết vấn đề kết nối mạng. Để quản lý thành viên, tìm kiếm phòng và mời bạn bè, nhóm em cần tích hợp dịch vụ này với hệ thống backend đã xây dựng.
+
+Cụ thể, khi người chơi A tạo phòng, hệ thống sẽ khởi tạo một phiên Relay và nhận về một Relay Join Code.
+
+Mã này được gửi tới Backend để đăng ký phòng chơi. Backend lưu thông tin phòng, tạo Lobby Code và trả về cho người chơi A. Sau đó, máy A tiến hành khởi động Host.
+
+Khi người chơi B tham gia phòng, Backend kiểm tra yêu cầu tham gia và trả về Relay Join Code tương ứng. Máy B sử dụng mã này để thiết lập kết nối tới Relay và khởi động Client.
+
+Như vậy, toàn bộ quá trình thiết lập kết nối giữa nhiều thành phần được hệ thống xử lý tự động phía sau thao tác tạo và tham gia phòng của người chơi.</p></article><article><small>Giữ nguyên</small><b>Trang 26</b><p>Ở phần trước, người chơi vào phòng bằng RelayJoinCode rồi mới giao tiếp được qua Netcode. Nhưng thực tế không thể ai có mã cũng vào. Ví dụ A có 100 bạn bè, thấy A tạo phòng ai cũng vào thì A không còn chỗ cho người mình muốn rủ. Vì vậy A cần biết ai đang muốn vào để chấp nhận hoặc từ chối, còn B cần biết khi được mời. Thông tin giữa hai máy đi qua Server.
+
+Với REST API, Server chỉ trả lời khi được hỏi, không tự báo cho A được. Netcode thì chưa dùng được vì B chưa vào chung phiên Relay với A. Do đó nhóm em dùng SignalR.
+
+SignalR giữ kết nối hai chiều, trong dự án dùng WebSocket. Hai bên gọi hàm của nhau theo tên, Server gửi được đúng người cần nhận, và có sự kiện khi một người kết nối hoặc ngắt kết nối để cập nhật trạng thái.</p></article><article><small>Giữ nguyên</small><b>Trang 27</b><p>Đây là luồng khi B xin vào phòng của A.
+
+B gửi yêu cầu qua SignalR. Server kiểm tra phòng còn đang chờ, còn chỗ và chủ phòng đang online, rồi đẩy thông báo tới A. A chấp nhận hoặc từ chối, Server báo kết quả lại cho B. Yêu cầu chỉ có hiệu lực trong 15 giây.
+
+Nếu được chấp nhận, B gọi REST để vào phòng. Server kiểm tra lại và khóa bản ghi phòng để hai người không cùng chiếm chỗ cuối, sau đó trả về RelayJoinCode. B kết nối qua Relay và từ đây Netcode bắt đầu hoạt động.
+
+Như vậy SignalR làm nhiệm vụ đưa tin, còn thao tác vào phòng vẫn do REST thực hiện.</p></article><article><small>Giữ nguyên</small><b>Trang 28</b><p>Ngoài xin vào phòng, nhóm em áp dụng cùng cơ chế SignalR cho lời mời vào phòng, kết bạn, cập nhật trạng thái bạn bè và báo cả phòng khi trận bắt đầu. Với kết bạn, thao tác được gửi qua REST, sau đó Server dùng SignalR để báo cho người nhận.
+
+Bên cạnh đó, phần ngoài phiên chơi còn có hệ thống tài khoản, hồ sơ và bạn bè, lưu tiến độ và bảng xếp hạng, cùng phòng chờ trước trận. Do thời lượng có hạn nên nhóm em không đi sâu vào phần này, thầy cô quan tâm nhóm em xin trình bày thêm ở phần hỏi đáp.</p></article><article><small>Bổ sung</small><b>Trang 29</b><p>Sau đây, nhóm em xin mời hội đồng theo dõi phần demo. Trước tiên, nhóm em sẽ minh họa cách hai người chơi vào cùng một phòng. Khi vào bếp, xin mời hội đồng chú ý hai chi tiết trên hai màn hình. Thứ nhất, khi cả hai cùng nhặt một nguyên liệu, ai sẽ cầm được? Thứ hai, khi nhấc nồi khỏi bếp rồi đặt lại, thanh tiến độ trên hai máy thay đổi như thế nào?</p></article><article><small>Bổ sung</small><b>Trang 30</b><p>Qua phần demo, nhóm em xin tổng kết ba kết quả chính. Thứ nhất, nhóm đã kết nối các chức năng từ tài khoản, bạn bè và phòng chờ đến một phiên chơi trực tuyến. Thứ hai, nhóm tách dữ liệu cấu hình và các hành vi tương tác để có thể bổ sung công thức, nguyên liệu và màn chơi. Thứ ba, nhóm giao cho Host phân xử tranh chấp vật phẩm và dùng các mốc thời gian để giảm số lần cập nhật tiến độ.
+
+Hạn chế hiện tại là trận đấu còn phụ thuộc vào Host và độ trễ có thể ảnh hưởng đến kết quả tranh chấp. Nhóm em muốn nghiên cứu chuyển quyền Host khi mất kết nối, bù độ trễ và đánh giá phương án dùng máy chủ riêng.</p></article><article><small>Bổ sung</small><b>Trang 31</b><p>Phần trình bày của nhóm em xin được kết thúc tại đây. Nhóm em xin lắng nghe và giải đáp các câu hỏi của hội đồng.</p></article><article><small>Bổ sung</small><b>Trang 32</b><p>Nhóm em xin chân thành cảm ơn các thầy cô trong hội đồng đã dành thời gian theo dõi, đặt câu hỏi và góp ý để nhóm em tiếp tục hoàn thiện đồ án. Em xin cảm ơn các thầy cô và các bạn.</p></article>
